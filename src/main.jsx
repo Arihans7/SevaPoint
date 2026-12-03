@@ -9,14 +9,152 @@ import {
 import './styles.css';
 
 const services = [
-  { icon: FileText, title: 'Government Forms', text: 'Certificates, schemes and online government applications.', tag: 'Applications' },
-  { icon: BriefcaseBusiness, title: 'Jobs & Exams', text: 'SSC, Railway, Banking, MPSC, UPSC and competitive exam forms.', tag: 'Recruitment' },
-  { icon: BadgeCheck, title: 'PAN Services', text: 'New PAN applications, corrections and document guidance.', tag: 'Identity' },
-  { icon: FileCheck2, title: 'Passport Assistance', text: 'Online application guidance and document preparation support.', tag: 'Documentation' },
-  { icon: GraduationCap, title: 'Education', text: 'Scholarships, admissions, exam forms and student services.', tag: 'Students' },
-  { icon: Landmark, title: 'Certificates', text: 'Income, domicile, caste, NCL and other certificate assistance.', tag: 'Certificates' },
-  { icon: Printer, title: 'Print & Scan', text: 'Printing, scanning, photocopying, lamination and digital copies.', tag: 'In-store' },
-  { icon: Camera, title: 'Photo & PDF Tools', text: 'Passport photos, signature resizing, image-to-PDF and PDF work.', tag: 'Documents' },
+  {
+    icon: FileText,
+    title: 'Government Forms & Applications',
+    text: 'Online government applications, registrations and renewals.',
+    tag: 'Government',
+    items: [
+      'Online government forms',
+      'Government registrations',
+      'Application submissions',
+      'Application corrections',
+      'Scheme applications',
+      'Online document applications'
+    ]
+  },
+  {
+    icon: BadgeCheck,
+    title: 'Identity & ID Services',
+    text: 'Assistance with identity documents and related applications.',
+    tag: 'Identity',
+    items: [
+      'PAN Card application',
+      'PAN Card correction',
+      'Aadhaar-related assistance',
+      'Voter ID application',
+      'Passport application assistance',
+      'Identity document updates'
+    ]
+  },
+  {
+    icon: FileCheck2,
+    title: 'Certificates & Documents',
+    text: 'Application assistance for important personal and government certificates.',
+    tag: 'Certificates',
+    items: [
+      'Income Certificate',
+      'Caste Certificate',
+      'Non-Creamy Layer Certificate',
+      'Domicile Certificate',
+      'Nationality Certificate',
+      'Birth Certificate',
+      'Death Certificate',
+      'Other government certificates'
+    ]
+  },
+  {
+    icon: BriefcaseBusiness,
+    title: 'Jobs & Recruitment',
+    text: 'Recruitment applications, competitive exams and job-related forms.',
+    tag: 'Recruitment',
+    items: [
+      'SSC recruitment forms',
+      'Railway recruitment forms',
+      'Banking recruitment forms',
+      'MPSC applications',
+      'UPSC applications',
+      'Admit card downloads',
+      'Exam registrations',
+      'Government job applications'
+    ]
+  },
+  {
+    icon: GraduationCap,
+    title: 'Education & Scholarships',
+    text: 'Student applications, admissions, scholarships and examination services.',
+    tag: 'Education',
+    items: [
+      'Scholarship applications',
+      'College admission forms',
+      'University examination forms',
+      'Student registrations',
+      'Education scheme applications',
+      'Online result assistance'
+    ]
+  },
+  {
+    icon: Landmark,
+    title: 'Government Schemes & Farmer Services',
+    text: 'Assistance with government welfare schemes and farmer-related applications.',
+    tag: 'Schemes',
+    items: [
+      'Government welfare schemes',
+      'Farmer registrations',
+      'Agriculture scheme applications',
+      'Farmer document assistance',
+      'PM-KISAN application assistance',
+      'Scheme status checking'
+    ]
+  },
+  {
+    icon: Calculator,
+    title: 'Banking & Financial Services',
+    text: 'Digital assistance with common banking and financial applications.',
+    tag: 'Financial',
+    items: [
+      'Bank account application assistance',
+      'Banking form assistance',
+      'Loan application assistance',
+      'Insurance application assistance',
+      'Financial scheme applications',
+      'Online payment assistance'
+    ]
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Health & Medical Services',
+    text: 'Assistance with health scheme applications and medical-related registrations.',
+    tag: 'Healthcare',
+    items: [
+      'Ayushman Bharat card assistance',
+      'Health scheme applications',
+      'Health card assistance',
+      'Medical registration assistance',
+      'Health benefit scheme applications'
+    ]
+  },
+  {
+    icon: MapPin,
+    title: 'Transport & Utility Services',
+    text: 'Assistance with transport documents and everyday utility applications.',
+    tag: 'Utility',
+    items: [
+      'Driving licence application assistance',
+      'Learner licence assistance',
+      'Vehicle-related applications',
+      'Electricity bill payment assistance',
+      'Gas-related online services',
+      'Railway online booking assistance'
+    ]
+  },
+  {
+    icon: Printer,
+    title: 'Printing, Scanning & Digital Services',
+    text: 'Everyday document, printing and digital file services.',
+    tag: 'Digital',
+    items: [
+      'Black and white printing',
+      'Colour printing',
+      'Photocopying',
+      'Document scanning',
+      'Lamination',
+      'Passport-size photographs',
+      'Photo and signature resizing',
+      'Image to PDF conversion',
+      'PDF editing assistance'
+    ]
+  }
 ];
 const tools = [
   { icon: ScanLine, title: 'Image Resizer', text: 'Prepare photos and signatures for online forms.', action: 'Try tool', key: 'resize' },
@@ -45,7 +183,11 @@ function App() {
   const [calcAmount, setCalcAmount] = useState('1000');
   const [calcRate, setCalcRate] = useState('18');
   const [calcYears, setCalcYears] = useState('2');
-  const filteredServices = services.filter(s => `${s.title} ${s.text}`.toLowerCase().includes(query.toLowerCase()));
+const filteredServices = services.filter(s =>
+  `${s.title} ${s.text} ${s.tag} ${s.items.join(' ')}`
+    .toLowerCase()
+    .includes(query.toLowerCase())
+);
   const filteredNotices = notices.filter(n => noticeFilter === 'All updates' || n.type === noticeFilter);
 
   const openTool = (key) => {
@@ -140,17 +282,101 @@ function App() {
           <div className="container hero-bottom"><span>ASSISTANCE FOR</span><div>Individuals <i/> Students <i/> Job seekers <i/> Families <i/> Local businesses</div><a href="#services">Find your service <ArrowRight size={14}/></a></div>
         </section>
 
-        <section className="section services-section" id="services">
-          <div className="container">
-            <div className="section-heading heading-row"><div><div className="eyebrow">WHAT WE CAN HELP WITH</div><h2>Services for your<br className="desktop-break"/> everyday needs.</h2></div><div className="heading-side"><p>Find the assistance you need, without the confusion. Choose a service to learn more or ask us what to prepare.</p><a className="text-link" href="#contact">Ask about a service <ArrowRight size={16}/></a></div></div>
-            <div className="service-controls"><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search services..." aria-label="Search services"/></div><span>{filteredServices.length} services available</span></div>
-            <div className="service-grid">
-              {filteredServices.map((s, i) => { const Icon = s.icon; return <article className="service-card" key={s.title}><div className={`service-icon icon-${i%4}`}><Icon size={22}/></div><div className="service-tag">{s.tag}</div><h3>{s.title}</h3><p>{s.text}</p><a href="#contact" className="card-link">Enquire about this <ArrowUpRight size={15}/></a></article>; })}
+       <section className="section services-section" id="services">
+  <div className="container">
+
+    <div className="section-heading heading-row">
+      <div>
+        <div className="eyebrow">WHAT WE CAN HELP WITH</div>
+        <h2>
+          Services for your<br className="desktop-break" />
+          everyday needs.
+        </h2>
+      </div>
+
+      <div className="heading-side">
+        <p>
+          Explore our service categories and find the assistance you need.
+          From government applications to everyday digital work, we make
+          the next step easier.
+        </p>
+        <a className="text-link" href="#contact">
+          Ask about a service <ArrowRight size={16} />
+        </a>
+      </div>
+    </div>
+
+    <div className="service-controls">
+      <div className="search-box">
+        <Search size={17} />
+        <input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Search PAN, certificates, jobs..."
+          aria-label="Search services"
+        />
+      </div>
+
+      <span>{filteredServices.length} categories found</span>
+    </div>
+
+    <div className="service-grid">
+      {filteredServices.map((s, i) => {
+        const Icon = s.icon;
+
+        return (
+          <article className="service-card" key={s.title}>
+
+            <div className={`service-icon icon-${i % 4}`}>
+              <Icon size={22} />
             </div>
-            {filteredServices.length === 0 && <div className="empty-state">No services match that search. Try a different keyword.</div>}
-            <div className="service-footnote"><ShieldCheck size={16}/><span>Services and eligibility depend on the relevant department. We provide assistance, not government approval or guaranteed outcomes.</span></div>
-          </div>
-        </section>
+
+            <div className="service-tag">{s.tag}</div>
+
+            <h3>{s.title}</h3>
+
+            <p>{s.text}</p>
+
+            <div className="service-items">
+              {s.items.map(item => (
+                <span key={item}>
+                  <CheckCircle2 size={13} />
+                  {item}
+                </span>
+              ))}
+            </div>
+
+            <a
+              href="#contact"
+              className="card-link"
+              onClick={() => setQuery('')}
+            >
+              Enquire about this <ArrowUpRight size={15} />
+            </a>
+
+          </article>
+        );
+      })}
+    </div>
+
+    {filteredServices.length === 0 && (
+      <div className="empty-state">
+        No services match your search. Try PAN, scholarship, certificate
+        or another keyword.
+      </div>
+    )}
+
+    <div className="service-footnote">
+      <ShieldCheck size={16} />
+      <span>
+        Services and eligibility depend on the relevant department.
+        We provide application assistance, not government approval
+        or guaranteed outcomes.
+      </span>
+    </div>
+
+  </div>
+</section>
 
         <section className="updates-section section" id="updates">
           <div className="container updates-layout">
@@ -194,7 +420,14 @@ function App() {
         <section className="section contact-section" id="contact">
           <div className="container contact-layout">
             <div className="contact-copy"><div className="eyebrow">LET’S GET YOU STARTED</div><h2>What do you<br/>need help with?</h2><p>Send an enquiry or contact the centre directly. We’ll help you figure out the next step.</p><div className="contact-details"><div><span className="contact-icon"><MapPin size={18}/></span><div><strong>Visit the centre</strong><p>[Add full shop address]</p></div></div><div><span className="contact-icon"><MessageCircle size={18}/></span><div><strong>Call or WhatsApp</strong><p>[Add business phone number]</p></div></div><div><span className="contact-icon"><Clock3 size={18}/></span><div><strong>Opening hours</strong><p>Mon–Sat · 9:00 AM–8:00 PM <em>(confirm with owner)</em></p></div></div></div></div>
-            <form className="contact-form" onSubmit={e=>{e.preventDefault();setFormSent(true)}}><div className="form-top"><div><span>CONTACT FORM</span><h3>Tell us what you need.</h3></div><div className="form-asterisk">✳</div></div><div className="form-grid"><label>Your name<input required placeholder="Enter your name"/></label><label>Phone number<input required type="tel" pattern="[0-9+() -]{7,}" placeholder="Enter phone number"/></label><label className="full-field">Service you’re interested in<select defaultValue=""><option value="" disabled>Select a service</option>{services.map(s=><option key={s.title}>{s.title}</option>)}<option>Other enquiry</option></select></label><label className="full-field">A little more detail<textarea rows="3" placeholder="Tell us briefly what you need help with..."/></label></div><button className="button button-primary submit-button" type="submit">Send enquiry <ArrowRight size={16}/></button><p className="form-note"><ShieldCheck size={14}/> Demo form only. It will not send or store your details until a backend is connected.</p>{formSent&&<div className="form-success"><CheckCircle2 size={17}/> Demo submitted successfully. Connect a backend to receive enquiries.</div>}</form>
+            <form className="contact-form" onSubmit={e=>{e.preventDefault();setFormSent(true)}}><div className="form-top"><div><span>CONTACT FORM</span><h3>Tell us what you need.</h3></div><div className="form-asterisk">✳</div></div><div className="form-grid"><label>Your name<input required placeholder="Enter your name"/></label><label>Phone number<input required type="tel" pattern="[0-9+() -]{7,}" placeholder="Enter phone number"/></label><label className="full-field">Service you’re interested in<select defaultValue=""><option value="" disabled>Select a service</option>{services.map(s => (
+  <optgroup key={s.title} label={s.title}>
+    <option value={s.title}>{s.title} — General enquiry</option>
+    {s.items.map(item => (
+      <option key={item} value={item}>{item}</option>
+    ))}
+  </optgroup>
+))}<option>Other enquiry</option></select></label><label className="full-field">A little more detail<textarea rows="3" placeholder="Tell us briefly what you need help with..."/></label></div><button className="button button-primary submit-button" type="submit">Send enquiry <ArrowRight size={16}/></button><p className="form-note"><ShieldCheck size={14}/> Demo form only. It will not send or store your details until a backend is connected.</p>{formSent&&<div className="form-success"><CheckCircle2 size={17}/> Demo submitted successfully. Connect a backend to receive enquiries.</div>}</form>
           </div>
         </section>
       </main>

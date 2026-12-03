@@ -100,3 +100,95 @@ section[id] { scroll-margin-top: 96px; }
 @media (max-width:760px) { .floating-contact { right:16px; bottom:16px; } .floating-contact-button { min-height:50px; padding:0 16px; } .quick-contact-panel { padding:17px; } .back-to-top { right:19px; bottom:80px; width:42px; height:42px; } }
 @media (max-width:390px) { .floating-contact { right:12px; bottom:12px; } .floating-contact-button { min-height:46px; padding:0 14px; font-size:11px; } .quick-contact-panel { width:calc(100vw - 24px); } .back-to-top { right:15px; bottom:72px; } }
 @media (prefers-reduced-motion:reduce) { .floating-contact-button,.quick-contact-panel,.back-to-top,.process-section .process-step,.process-section .process-step > span { animation:none !important; transition:none !important; } .process-section .process-step { opacity:1; transform:none; } html { scroll-behavior:auto; } }
+/* Floating contact: match the navy-blue and amber theme */
+.floating-contact-button {
+  background: #173b57;
+  box-shadow: 0 8px 24px rgba(23, 59, 87, 0.22);
+}
+
+.floating-contact-button:hover {
+  background: #24536f;
+}
+
+.floating-contact-button.is-open {
+  background: #1e6288;
+}
+
+.quick-contact-option:hover {
+  color: #1f648d;
+}
+
+.quick-contact-icon {
+  background: #e8f0f4;
+  color: #286688;
+}
+
+.back-to-top {
+  color: #173b57;
+}
+
+.back-to-top:hover {
+  background: #173b57;
+  color: #fff;
+}
+
+.floating-contact-button:focus-visible,
+.quick-contact-close:focus-visible,
+.back-to-top:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-color: rgba(31, 100, 141, 0.7);
+}
+/* Expanded SevaPoint service catalogue */
+
+.service-items {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 17px;
+  padding-top: 15px;
+  border-top: 1px solid #edf0f2;
+}
+
+.service-items span {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #64727d;
+}
+
+.service-items svg {
+  flex-shrink: 0;
+  color: #28749c;
+  margin-top: 1px;
+}
+
+.service-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.service-card .card-link {
+  margin-top: auto;
+  padding-top: 19px;
+}
+
+.service-card h3 {
+  line-height: 1.45;
+}
+
+@media(max-width:760px) {
+  .service-items {
+    gap: 8px;
+  }
+
+  .service-items span {
+    font-size: 10px;
+  }
+}
