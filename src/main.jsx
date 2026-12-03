@@ -4,9 +4,11 @@ import {
   ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, BadgeCheck, BriefcaseBusiness,
   Calculator, Camera, CheckCircle2, ChevronDown, Clock3, FileCheck2, FileImage,
   FileText, GraduationCap, Landmark, MapPin, Menu, MessageCircle, Printer,
-  ScanLine, Search, ShieldCheck, Sparkles, Stamp, UserRound, X, Zap
+  ScanLine, Search, ShieldCheck, Sparkles, Stamp, UserRound, X, Zap, Eye, EyeOff
 } from 'lucide-react';
 import './styles.css';
+
+const getProfileStorageKey = (email) => `sevapoint_demo_profile_${String(email || 'guest').toLowerCase()}`;
 
 const services = [
   {
@@ -183,12 +185,192 @@ function App() {
   const [calcAmount, setCalcAmount] = useState('1000');
   const [calcRate, setCalcRate] = useState('18');
   const [calcYears, setCalcYears] = useState('2');
+  const [authMode, setAuthMode] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('sevapoint_current_user') || 'null'); }
+    catch { return null; }
+  });
+  const [authMessage, setAuthMessage] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
+  const [activeApplicationService, setActiveApplicationService] = useState(null);
+  const [pendingService, setPendingService] = useState(null);
+  const [applicationMessage, setApplicationMessage] = useState('');
+  const [selectedApplication, setSelectedApplication] = useState(null);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [accountMessage, setAccountMessage] = useState('');
+  const [showPasswordSettings, setShowPasswordSettings] = useState(false);
+  const [applications, setApplications] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('sevapoint_demo_applications') || '[]'); }
+    catch { return []; }
+  });
+  const [profile, setProfile] = useState(() => {
+    try {
+      const savedUser = JSON.parse(localStorage.getItem('sevapoint_current_user') || 'null');
+      const key = getProfileStorageKey(savedUser?.email);
+      return JSON.parse(localStorage.getItem(key) || localStorage.getItem('sevapoint_demo_profile') || '{}');
+    } catch { return {}; }
+  });
 const filteredServices = services.filter(s =>
   `${s.title} ${s.text} ${s.tag} ${s.items.join(' ')}`
     .toLowerCase()
     .includes(query.toLowerCase())
 );
   const filteredNotices = notices.filter(n => noticeFilter === 'All updates' || n.type === noticeFilter);
+
+  const handleRegister = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const fullName = String(form.get('fullName') || '').trim();
+    const mobile = String(form.get('mobile') || '').trim();
+    const email = String(form.get('email') || '').trim().toLowerCase();
+    const password = String(form.get('password') || '');
+    const confirmPassword = String(form.get('confirmPassword') || '');
+
+    if (password !== confirmPassword) {
+      setAuthMessage('Passwords do not match. Please try again.');
+      return;
+    }
+    const users = JSON.parse(localStorage.getItem('sevapoint_demo_users') || '[]');
+    if (users.some(user => user.email === email)) {
+      setAuthMessage('An account with this email already exists. Please log in.');
+      return;
+    }
+    const newUser = { fullName, mobile, email, password };
+    localStorage.setItem('sevapoint_demo_users', JSON.stringify([...users, newUser]));
+    const publicUser = { fullName, mobile, email };
+    localStorage.setItem('sevapoint_current_user', JSON.stringify(publicUser));
+    setCurrentUser(publicUser);
+    setProfile((previous) => ({ ...previous, fullName, mobile, email }));
+    localStorage.setItem(getProfileStorageKey(email), JSON.stringify({ ...profile, fullName, mobile, email }));
+    setAuthMessage('');
+    setShowPassword(false);
+    setAuthMode(null);
+    if (pendingService) { setActiveApplicationService(pendingService); setPendingService(null); setDashboardOpen(false); }
+    else setDashboardOpen(true);
+  };
+
+  const handleLogin = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get('email') || '').trim().toLowerCase();
+    const password = String(form.get('password') || '');
+    const users = JSON.parse(localStorage.getItem('sevapoint_demo_users') || '[]');
+    const matchedUser = users.find(user => user.email === email && user.password === password);
+    if (!matchedUser) {
+      setAuthMessage('Email or password is incorrect. If you are new, create an account first.');
+      return;
+    }
+    const publicUser = { fullName: matchedUser.fullName, mobile: matchedUser.mobile, email: matchedUser.email };
+    localStorage.setItem('sevapoint_current_user', JSON.stringify(publicUser));
+    setCurrentUser(publicUser);
+    let savedProfile = {};
+    try { savedProfile = JSON.parse(localStorage.getItem(getProfileStorageKey(publicUser.email)) || '{}'); } catch { savedProfile = {}; }
+    const nextProfile = { ...savedProfile, fullName: publicUser.fullName, mobile: publicUser.mobile, email: publicUser.email };
+    setProfile(nextProfile);
+    localStorage.setItem(getProfileStorageKey(publicUser.email), JSON.stringify(nextProfile));
+    setAuthMessage('');
+    setShowPassword(false);
+    setAuthMode(null);
+    if (pendingService) { setActiveApplicationService(pendingService); setPendingService(null); setDashboardOpen(false); }
+    else setDashboardOpen(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('sevapoint_current_user');
+    setCurrentUser(null);
+    setDashboardOpen(false);
+    setProfileMessage('');
+    setProfile({});
+    setPendingService(null);
+    setActiveApplicationService(null);
+  };
+
+  const saveProfile = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const nextProfile = Object.fromEntries(form.entries());
+    setProfile(nextProfile);
+    localStorage.setItem(getProfileStorageKey(currentUser.email), JSON.stringify(nextProfile));
+    const nextUser = { fullName: nextProfile.fullName, mobile: nextProfile.mobile, email: currentUser.email };
+    setCurrentUser(nextUser);
+    localStorage.setItem('sevapoint_current_user', JSON.stringify(nextUser));
+    const users = JSON.parse(localStorage.getItem('sevapoint_demo_users') || '[]');
+    const updatedUsers = users.map(user => user.email === currentUser.email ? { ...user, fullName: nextUser.fullName, mobile: nextUser.mobile } : user);
+    localStorage.setItem('sevapoint_demo_users', JSON.stringify(updatedUsers));
+    setProfileMessage('Your profile has been saved in this browser.');
+  };
+
+  const changeDemoPassword = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const currentPassword = String(form.get('currentPassword') || '');
+    const newPassword = String(form.get('newPassword') || '');
+    const confirmNewPassword = String(form.get('confirmNewPassword') || '');
+    const users = JSON.parse(localStorage.getItem('sevapoint_demo_users') || '[]');
+    const userIndex = users.findIndex(user => user.email === currentUser.email);
+    if (userIndex < 0 || users[userIndex].password !== currentPassword) {
+      setAccountMessage('Your current password is incorrect.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setAccountMessage('Your new password must contain at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setAccountMessage('The new passwords do not match.');
+      return;
+    }
+    users[userIndex] = { ...users[userIndex], password: newPassword };
+    localStorage.setItem('sevapoint_demo_users', JSON.stringify(users));
+    event.currentTarget.reset();
+    setAccountMessage('Demo password updated in this browser.');
+  };
+
+  const updateApplicationStatus = (applicationId, nextStatus) => {
+    const updated = applications.map(item => item.id === applicationId && item.email === currentUser.email ? { ...item, status: nextStatus } : item);
+    setApplications(updated);
+    localStorage.setItem('sevapoint_demo_applications', JSON.stringify(updated));
+    setSelectedApplication(null);
+  };
+
+  const startApplication = (serviceName) => {
+    setApplicationMessage('');
+    if (!currentUser) {
+      setPendingService(serviceName);
+      setAuthMessage('Please log in or create an account to continue with this application.');
+      setAuthMode('login');
+      return;
+    }
+    setActiveApplicationService(serviceName);
+    setDashboardOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const submitApplication = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const files = Array.from(form.getAll('documents')).filter(file => file && file.name);
+    const record = {
+      id: `SP-${Date.now().toString().slice(-8)}`,
+      service: activeApplicationService,
+      applicantName: String(form.get('applicantName') || ''),
+      mobile: String(form.get('mobile') || ''),
+      email: String(form.get('email') || ''),
+      address: String(form.get('address') || ''),
+      notes: String(form.get('notes') || ''),
+      documentNames: files.map(file => file.name),
+      status: 'Submitted',
+      submittedAt: new Date().toLocaleString('en-IN'),
+      submittedAtISO: new Date().toISOString()
+    };
+    const next = [record, ...applications];
+    setApplications(next);
+    localStorage.setItem('sevapoint_demo_applications', JSON.stringify(next));
+    setApplicationMessage(`Demo application ${record.id} has been recorded in this browser.`);
+    event.currentTarget.reset();
+  };
 
   const openTool = (key) => {
     if (key === 'typing') {
@@ -226,6 +408,188 @@ const filteredServices = services.filter(s =>
     };
   }, []);
 
+  if (authMode) {
+    return (
+      <div className="auth-page">
+        <div className="auth-topbar">
+          <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setAuthMode(null); setAuthMessage(''); setPendingService(null); setShowPassword(false); }}>
+            <span className="brand-mark"><Sparkles size={20}/></span>
+            <span>Seva<span>Point</span><small> DIGITAL SERVICE CENTRE</small></span>
+          </a>
+          <button className="auth-back" type="button" onClick={() => { setAuthMode(null); setAuthMessage(''); setPendingService(null); setShowPassword(false); }}>
+            <ArrowRight size={15}/> Back to website
+          </button>
+        </div>
+        <div className="auth-layout">
+          <section className="auth-welcome">
+            <div className="auth-welcome-badge"><ShieldCheck size={15}/> YOUR DIGITAL SERVICE COMPANION</div>
+            <h1>{authMode === 'register' ? <>Get started with<br/><span>SevaPoint.</span></> : <>Welcome back<br/><span>to SevaPoint.</span></>}</h1>
+            <p>Keep your service journey organised. Create your account to prepare for applications, save your basic details and access your services in one place.</p>
+            <div className="auth-benefits">
+              <div><CheckCircle2 size={17}/><span>Explore services and application assistance</span></div>
+              <div><CheckCircle2 size={17}/><span>Save your basic details for future forms</span></div>
+              <div><CheckCircle2 size={17}/><span>Keep track of your service requests</span></div>
+            </div>
+            <div className="auth-help-card"><MessageCircle size={18}/><span><strong>Need help?</strong><small>Visit or contact the SevaPoint service centre.</small></span></div>
+          </section>
+          <section className="auth-card">
+            <div className="auth-card-mark"><UserRound size={21}/></div>
+            <div className="eyebrow">{authMode === 'register' ? 'CREATE YOUR ACCOUNT' : 'CUSTOMER ACCOUNT'}</div>
+            <h2>{authMode === 'register' ? 'Create an account' : 'Sign in to continue'}</h2>
+            <p className="auth-card-intro">{authMode === 'register' ? 'A few details to get your SevaPoint account ready.' : 'Enter your account details to continue.'}</p>
+            {pendingService && <div className="auth-redirect-note"><FileCheck2 size={16}/><span>After signing in, you’ll continue to <strong>{pendingService}</strong>.</span></div>}
+            <form className="auth-form" onSubmit={authMode === 'register' ? handleRegister : handleLogin}>
+              {authMode === 'register' && <>
+                <label>Full name<input name="fullName" type="text" autoComplete="name" placeholder="Enter your full name" required minLength="2"/></label>
+                <label>Mobile number<input name="mobile" type="tel" autoComplete="tel" inputMode="numeric" pattern="[0-9+() -]{10,}" placeholder="Enter mobile number" required/></label>
+              </>}
+              <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required/></label>
+              <label>Password<span className="auth-password-wrap"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} placeholder="Enter your password" required minLength="6"/><button type="button" className="auth-password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>
+              {authMode === 'register' && <label>Confirm password<span className="auth-password-wrap"><input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter your password" required minLength="6"/></span></label>}
+              {authMode === 'login' && <button className="auth-forgot" type="button" onClick={() => setAuthMessage('Password recovery is not enabled in this demo. Please contact SevaPoint for account assistance.')}>Forgot password?</button>}
+              {authMessage && <div className="auth-error" role="alert">{authMessage}</div>}
+              <button className="button button-primary auth-submit" type="submit">
+                {authMode === 'register' ? 'Create account' : 'Login to account'} <ArrowRight size={16}/>
+              </button>
+            </form>
+            <div className="auth-switch">
+              {authMode === 'register' ? 'Already have an account?' : 'New to SevaPoint?'}
+              <button type="button" onClick={() => { setAuthMessage(''); setShowPassword(false); setAuthMode(authMode === 'register' ? 'login' : 'register'); }}>
+                {authMode === 'register' ? 'Log in' : 'Create account'}
+              </button>
+            </div>
+            <p className="auth-demo-note">Demo mode: account details are stored only in this browser. This is not secure production authentication. Do not use a real password or upload sensitive identity information.</p>
+          </section>
+        </div>
+        <div className="auth-footer">© {new Date().getFullYear()} SevaPoint Digital Service Centre</div>
+      </div>
+    );
+  }
+
+  if (currentUser && activeApplicationService) {
+    const requiredDocuments = getRequiredDocuments(activeApplicationService);
+    return (
+      <div className="portal-page">
+        <header className="portal-header">
+          <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveApplicationService(null); setDashboardOpen(true); }}>
+            <span className="brand-mark"><Sparkles size={20}/></span><span>Seva<span>Point</span><small> SERVICE APPLICATION</small></span>
+          </a>
+          <div className="portal-header-actions"><span className="portal-user-label"><UserRound size={16}/> {currentUser.fullName}</span><button className="button button-outline" type="button" onClick={() => { setActiveApplicationService(null); setDashboardOpen(true); }}>My Account</button><button className="button button-dark" type="button" onClick={() => setShowLogoutConfirm(true)}>Log out</button></div>
+        </header>
+        <main className="portal-main application-main">
+          <button className="application-back" type="button" onClick={() => { setActiveApplicationService(null); setDashboardOpen(false); requestAnimationFrame(() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}>← Back to services</button>
+          <div className="application-heading"><div><div className="eyebrow">SERVICE APPLICATION</div><h1>{activeApplicationService}</h1><p>Review the checklist, confirm your details and submit a demo service request.</p></div><span className="application-step-badge"><FileCheck2 size={17}/> Application form</span></div>
+          <div className="application-layout">
+            <aside className="requirements-card">
+              <div className="requirements-title"><span><FileCheck2 size={19}/></span><div><h2>Required documents</h2><p>Keep these documents ready before proceeding.</p></div></div>
+              <ul>{requiredDocuments.map((doc, index) => <li key={doc}><span>{String(index + 1).padStart(2, '0')}</span>{doc}</li>)}</ul>
+              <div className="requirements-note"><ShieldCheck size={16}/><p>This is a general guidance checklist. Exact requirements, formats, eligibility and fees can change by department and applicant category. Confirm the latest official requirements with SevaPoint before submitting.</p></div>
+            </aside>
+            <section className="application-form-card">
+              <div className="application-form-heading"><div className="eyebrow">YOUR DETAILS</div><h2>Applicant information</h2><p>We have filled in details from your profile where available. You can edit them for this request.</p></div>
+              <form className="portal-profile-form" onSubmit={submitApplication}>
+                <label className="portal-field">Applicant full name<input name="applicantName" defaultValue={profile.fullName || currentUser.fullName || ''} required/></label>
+                <label className="portal-field">Mobile number<input name="mobile" type="tel" defaultValue={profile.mobile || currentUser.mobile || ''} required/></label>
+                <label className="portal-field">Email address<input name="email" type="email" defaultValue={profile.email || currentUser.email || ''}/></label>
+                <label className="portal-field portal-field-wide">Current address<textarea name="address" rows="2" defaultValue={profile.address || ''} placeholder="Enter your current address"/></label>
+                <label className="portal-field portal-field-wide">Upload supporting documents<input className="application-file-input" name="documents" type="file" multiple accept=".pdf,.jpg,.jpeg,.png"/><small className="application-field-hint">PDF, JPG or PNG. Demo only: files are not uploaded or stored; only selected filenames are recorded.</small></label>
+                <label className="portal-field portal-field-wide">Additional information (optional)<textarea name="notes" rows="3" placeholder="Any details SevaPoint should know about this request"/></label>
+                <label className="application-consent portal-field-wide"><input type="checkbox" required/> I confirm that the information entered above is accurate to the best of my knowledge.</label>
+                {applicationMessage && <div className="application-success portal-field-wide" role="status"><CheckCircle2 size={17}/>{applicationMessage}</div>}
+                <div className="portal-form-actions"><p>Submitting creates a demo request only. It does not submit a government application.</p><button className="button button-primary" type="submit">Submit service request <ArrowRight size={16}/></button></div>
+              </form>
+            </section>
+          </div>
+          <div className="portal-demo-warning"><ShieldCheck size={18}/><p><strong>Privacy notice:</strong> This frontend demo does not upload documents to a secure server. Do not select or enter Aadhaar, PAN, bank or other sensitive personal documents. Real applications require secure authentication, encrypted transfer, controlled document storage and admin review.</p></div>
+        </main>
+        {showLogoutConfirm && <div className="portal-modal-backdrop" role="presentation"><section className="portal-modal logout-modal" role="alertdialog" aria-modal="true" aria-labelledby="application-logout-title"><div className="eyebrow">END SESSION</div><h2 id="application-logout-title">Log out of SevaPoint?</h2><p>Your saved profile and demo application history will remain in this browser.</p><div className="portal-modal-actions"><button type="button" className="button button-outline" onClick={()=>setShowLogoutConfirm(false)}>Stay logged in</button><button type="button" className="button button-dark" onClick={()=>{setShowLogoutConfirm(false);handleLogout();}}>Yes, log out</button></div></section></div>}
+        <footer className="portal-footer">© {new Date().getFullYear()} SevaPoint Digital Service Centre</footer>
+      </div>
+    );
+  }
+
+  if (currentUser && dashboardOpen) {
+    const myApplications = applications.filter(item => item.email === currentUser.email);
+    const profileFields = [
+      ['fullName', 'Full name', 'text', 'Enter your full name'],
+      ['mobile', 'Mobile number', 'tel', 'Enter mobile number'],
+      ['email', 'Email address', 'email', 'Enter email address'],
+      ['fatherName', "Father's / guardian's name", 'text', 'Enter parent or guardian name'],
+      ['dateOfBirth', 'Date of birth', 'date', ''],
+      ['gender', 'Gender', 'select', 'Select gender'],
+      ['address', 'Full address', 'textarea', 'House no., street, area'],
+      ['city', 'City / town', 'text', 'Enter city or town'],
+      ['district', 'District', 'text', 'Enter district'],
+      ['state', 'State', 'text', 'Enter state'],
+      ['pincode', 'PIN code', 'text', 'Enter PIN code'],
+      ['education', 'Education', 'text', 'Highest education'],
+      ['occupation', 'Occupation', 'text', 'Enter occupation']
+    ];
+    const completionFields = ['fullName','mobile','email','fatherName','dateOfBirth','gender','address','city','district','state','pincode','education','occupation'];
+    const completedProfileFields = completionFields.filter(field => String(profile[field] || '').trim()).length;
+    const profileCompletion = Math.round((completedProfileFields / completionFields.length) * 100);
+    const submittedCount = myApplications.length;
+    const inProgressCount = myApplications.filter(item => ['Under review','Information required','In progress'].includes(item.status)).length;
+    const completedCount = myApplications.filter(item => item.status === 'Completed').length;
+    const timelineSteps = ['Submitted','Under review','Information required','In progress','Completed'];
+    const getTimelineIndex = (status) => status === 'Cancelled' ? -1 : Math.max(0, timelineSteps.indexOf(status));
+    return (
+      <div className="portal-page">
+        <header className="portal-header">
+          <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setDashboardOpen(false); }}>
+            <span className="brand-mark"><Sparkles size={20}/></span><span>Seva<span>Point</span><small> CUSTOMER PORTAL</small></span>
+          </a>
+          <div className="portal-header-actions"><span className="portal-user-label"><UserRound size={16}/> {currentUser.fullName}</span><button className="button button-outline" type="button" onClick={() => setDashboardOpen(false)}>Visit website</button><button className="button button-dark" type="button" onClick={() => setShowLogoutConfirm(true)}>Log out</button></div>
+        </header>
+        <main className="portal-main">
+          <div className="portal-welcome"><div><div className="eyebrow">CUSTOMER DASHBOARD</div><h1>Hello, {currentUser.fullName?.split(' ')[0] || 'there'} <span>👋</span></h1><p>Manage your personal details and keep your SevaPoint service journey organised.</p></div><div className="portal-status"><ShieldCheck size={18}/><span><strong>Account active</strong><small>Demo customer account</small></span></div></div>
+          <div className="portal-metric-grid">
+            <article className="portal-metric-card"><span>Total requests</span><strong>{submittedCount}</strong><small>All service applications</small></article>
+            <article className="portal-metric-card"><span>In progress</span><strong>{inProgressCount}</strong><small>Requests being processed</small></article>
+            <article className="portal-metric-card"><span>Completed</span><strong>{completedCount}</strong><small>Successfully completed</small></article>
+            <article className="portal-metric-card"><span>Profile completion</span><strong>{profileCompletion}%</strong><small>{completedProfileFields} of {completionFields.length} details added</small></article>
+          </div>
+          <div className="portal-summary-grid">
+            <article className="portal-summary-card"><span className="portal-summary-icon"><UserRound size={19}/></span><strong>My Profile</strong><p>Keep your common personal details updated for future applications.</p><a href="#profile-form">Edit profile <ArrowRight size={14}/></a><div className="profile-progress"><span style={{width:`${profileCompletion}%`}}/></div></article>
+            <article className="portal-summary-card"><span className="portal-summary-icon"><FileText size={19}/></span><strong>Browse Services</strong><p>Explore available services and understand what documents may be needed.</p><button type="button" onClick={() => setDashboardOpen(false)}>Explore services <ArrowRight size={14}/></button></article>
+            <article className="portal-summary-card"><span className="portal-summary-icon"><FileCheck2 size={19}/></span><strong>My Applications</strong><p>View request details, check progress and manage eligible pending requests.</p><a href="#my-applications">View applications <ArrowRight size={14}/></a></article>
+          </div>
+          <section className="portal-profile-section" id="profile-form">
+            <div className="portal-section-heading"><div><div className="eyebrow">PERSONAL INFORMATION</div><h2>My profile</h2><p>Enter your basic details once. Matching information can be pre-filled in service forms later.</p></div><span className="portal-private-note"><ShieldCheck size={15}/> Demo data stays in this browser</span></div>
+            <form className="portal-profile-form" onSubmit={saveProfile}>
+              {profileFields.map(([name, label, type, placeholder]) => (
+                <label className={type === 'textarea' ? 'portal-field portal-field-wide' : 'portal-field'} key={name}>{label}
+                  {type === 'select' ? <select name={name} defaultValue={profile[name] || ''}><option value="">Select gender</option><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select> : type === 'textarea' ? <textarea name={name} rows="3" defaultValue={profile[name] || ''} placeholder={placeholder}/> : <input name={name} type={type} defaultValue={profile[name] || ''} placeholder={placeholder} required={['fullName','mobile','email'].includes(name)} readOnly={name === 'email'} aria-readonly={name === 'email'}/>}
+                </label>
+              ))}
+              {profileMessage && <div className="portal-save-message" role="status"><CheckCircle2 size={16}/>{profileMessage}</div>}
+              <div className="portal-form-actions"><p>Required: full name, mobile number and email address.</p><button className="button button-primary" type="submit">Save profile <ArrowRight size={16}/></button></div>
+            </form>
+          </section>
+          <section className="portal-profile-section applications-history" id="my-applications">
+            <div className="portal-section-heading"><div><div className="eyebrow">REQUEST HISTORY</div><h2>My applications</h2><p>Track the demo service requests submitted from this account.</p></div><span className="application-count">{myApplications.length} request{myApplications.length === 1 ? '' : 's'}</span></div>
+            {myApplications.length ? <div className="application-history-list">{myApplications.map(item => <article className="application-history-item application-history-expanded" key={item.id}><div className="application-history-top"><div className="application-history-icon"><FileText size={18}/></div><div className="application-history-details"><strong>{item.service}</strong><span>{item.id} · {item.submittedAt}</span><small>{item.documentNames?.length ? `${item.documentNames.length} file name(s) selected` : 'No files selected'}</small></div><span className={`application-status status-${String(item.status).toLowerCase().replaceAll(' ','-')}`}>{item.status}</span></div><div className="application-tracking"><div className="tracking-line"><span style={{width:`${item.status === 'Cancelled' ? 0 : (getTimelineIndex(item.status)+1)/timelineSteps.length*100}%`}}/></div>{timelineSteps.map((step,index)=><div className={`tracking-step ${getTimelineIndex(item.status)>=index ? 'is-reached' : ''}`} key={step}><i /><span>{step}</span></div>)}</div><div className="application-item-actions"><button type="button" onClick={()=>setSelectedApplication(item)}>View details <ArrowRight size={14}/></button>{['Submitted','Submitted (Demo)','Pending'].includes(item.status) && <button type="button" className="cancel-request" onClick={()=>updateApplicationStatus(item.id,'Cancelled')}>Cancel request</button>}</div></article>)}</div> : <div className="applications-empty"><FileCheck2 size={24}/><strong>No applications yet</strong><p>Choose a service from the website and start your first request.</p><button type="button" className="text-link" onClick={() => setDashboardOpen(false)}>Browse services <ArrowRight size={15}/></button></div>}
+          </section>
+          <section className="portal-profile-section account-settings-section" id="account-settings">
+            <div className="portal-section-heading"><div><div className="eyebrow">ACCOUNT SECURITY</div><h2>Account settings</h2><p>Manage your demo account access on this device.</p></div><button type="button" className="button button-outline" onClick={()=>{setShowPasswordSettings(value=>!value);setAccountMessage('');}}>{showPasswordSettings ? 'Close password form' : 'Change password'}</button></div>
+            {showPasswordSettings && <form className="portal-profile-form password-change-form" onSubmit={changeDemoPassword}>
+              <label className="portal-field">Current password<input type="password" name="currentPassword" autoComplete="current-password" required/></label>
+              <label className="portal-field">New password<input type="password" name="newPassword" autoComplete="new-password" minLength="6" required/></label>
+              <label className="portal-field">Confirm new password<input type="password" name="confirmNewPassword" autoComplete="new-password" minLength="6" required/></label>
+              {accountMessage && <div className="portal-save-message" role="status">{accountMessage}</div>}
+              <div className="portal-form-actions"><p>Demo only: password is stored in browser localStorage and is not secure.</p><button className="button button-primary" type="submit">Update password</button></div>
+            </form>}
+            {!showPasswordSettings && <p className="account-settings-hint">For this demonstration, password changes update the local demo account only. Production accounts need secure server-side password hashing and recovery.</p>}
+          </section>
+          <div className="portal-demo-warning"><ShieldCheck size={18}/><p><strong>Demo portal notice:</strong> Profile details are stored in browser localStorage for demonstration only. Do not enter Aadhaar numbers, PAN details, bank information, passwords or sensitive documents. Secure backend storage and authentication are required before real customer use.</p></div>
+        </main>
+        {selectedApplication && <div className="portal-modal-backdrop" role="presentation" onMouseDown={(event)=>{if(event.target===event.currentTarget)setSelectedApplication(null);}}><section className="portal-modal" role="dialog" aria-modal="true" aria-labelledby="application-detail-title"><button className="portal-modal-close" type="button" onClick={()=>setSelectedApplication(null)} aria-label="Close details">×</button><div className="eyebrow">APPLICATION DETAILS</div><h2 id="application-detail-title">{selectedApplication.service}</h2><p className="modal-reference">Reference: {selectedApplication.id}</p><div className="application-detail-grid"><div><small>Applicant</small><strong>{selectedApplication.applicantName || '—'}</strong></div><div><small>Mobile</small><strong>{selectedApplication.mobile || '—'}</strong></div><div><small>Submitted</small><strong>{selectedApplication.submittedAt || '—'}</strong></div><div><small>Status</small><strong>{selectedApplication.status}</strong></div></div><div className="application-detail-block"><strong>Address</strong><p>{selectedApplication.address || 'No address provided.'}</p></div><div className="application-detail-block"><strong>Selected document filenames</strong><p>{selectedApplication.documentNames?.length ? selectedApplication.documentNames.join(', ') : 'No files selected.'}</p></div><div className="application-detail-block"><strong>Additional information</strong><p>{selectedApplication.notes || 'No additional information.'}</p></div><div className="portal-modal-actions"><button type="button" className="button button-outline" onClick={()=>setSelectedApplication(null)}>Close</button>{['Submitted','Submitted (Demo)','Pending'].includes(selectedApplication.status) && <button type="button" className="button button-dark" onClick={()=>updateApplicationStatus(selectedApplication.id,'Cancelled')}>Cancel request</button>}</div></section></div>}
+        {showLogoutConfirm && <div className="portal-modal-backdrop" role="presentation"><section className="portal-modal logout-modal" role="alertdialog" aria-modal="true" aria-labelledby="logout-title"><div className="eyebrow">END SESSION</div><h2 id="logout-title">Log out of SevaPoint?</h2><p>Your saved profile and demo application history will remain in this browser.</p><div className="portal-modal-actions"><button type="button" className="button button-outline" onClick={()=>setShowLogoutConfirm(false)}>Stay logged in</button><button type="button" className="button button-dark" onClick={()=>{setShowLogoutConfirm(false);handleLogout();}}>Yes, log out</button></div></section></div>}
+        <footer className="portal-footer">© {new Date().getFullYear()} SevaPoint Digital Service Centre</footer>
+      </div>
+    );
+  }
+
   return (
     <div className="site-shell">
       <div className="top-strip">
@@ -242,7 +606,10 @@ const filteredServices = services.filter(s =>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
             <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
           </nav>
-          <a className="button button-dark nav-cta" href="#contact">Talk to us <ArrowUpRight size={16}/></a>
+          <button type="button" className="button button-dark nav-cta account-cta"
+            onClick={() => currentUser ? setDashboardOpen(true) : (setAuthMessage(''), setAuthMode('login'))}>
+            {currentUser ? 'My Account' : 'User Login'} <UserRound size={16}/>
+          </button>
         </div>
       </header>
 
@@ -339,20 +706,16 @@ const filteredServices = services.filter(s =>
 
             <div className="service-items">
               {s.items.map(item => (
-                <span key={item}>
+                <button type="button" className="service-item-apply" key={item} onClick={() => startApplication(item)}>
                   <CheckCircle2 size={13} />
-                  {item}
-                </span>
+                  <span>{item}</span><ArrowUpRight size={13} className="service-item-arrow"/>
+                </button>
               ))}
             </div>
 
-            <a
-              href="#contact"
-              className="card-link"
-              onClick={() => setQuery('')}
-            >
-              Enquire about this <ArrowUpRight size={15} />
-            </a>
+            <button type="button" className="card-link service-apply-all" onClick={() => startApplication(s.items[0])}>
+              Start an application <ArrowUpRight size={15} />
+            </button>
 
           </article>
         );
@@ -465,6 +828,27 @@ const filteredServices = services.filter(s =>
       </div></div>}
     </div>
   );
+}
+
+function getRequiredDocuments(serviceName) {
+  const name = serviceName.toLowerCase();
+  if (name.includes('pan')) return ['Proof of identity (as accepted by the official portal)', 'Proof of address', 'Proof of date of birth', 'Recent photograph and signature, if requested'];
+  if (name.includes('aadhaar')) return ['Aadhaar-related request details and supporting proof, as applicable', 'Proof of identity or address required for the specific update', 'Registered mobile access or appointment details, if applicable'];
+  if (name.includes('passport')) return ['Proof of present address', 'Proof of date of birth', 'Identity and supporting documents applicable to the selected passport category', 'Appointment and application reference, if already generated'];
+  if (name.includes('voter')) return ['Recent photograph, if required', 'Proof of age / date of birth', 'Proof of ordinary residence', 'Existing voter details, for correction or shifting requests'];
+  if (name.includes('income')) return ['Identity proof', 'Address proof', 'Income evidence / supporting declaration, as applicable', 'Recent photograph, if required'];
+  if (name.includes('caste')) return ['Identity proof', 'Address / residence proof', 'Applicant and family caste-related supporting records, as applicable', 'School or other supporting records, if required'];
+  if (name.includes('non-creamy')) return ['Identity proof', 'Address proof', 'Caste certificate or supporting caste records, as applicable', 'Family income evidence for the prescribed period'];
+  if (name.includes('domicile') || name.includes('nationality')) return ['Identity proof', 'Residence proof', 'Birth / school leaving or other supporting records, as applicable', 'Parent or family residence documents, if required'];
+  if (name.includes('birth') || name.includes('death')) return ['Hospital / institutional record or other primary event evidence, if available', 'Identity proof of applicant', 'Address proof', 'Existing registration details, for delayed registration or correction'];
+  if (name.includes('scholarship') || name.includes('education') || name.includes('college') || name.includes('university') || name.includes('student')) return ['Student identity and admission details', 'Previous examination marksheet', 'Current admission / fee receipt, if applicable', 'Bank account proof in the student’s name, if required by the scheme', 'Category / income certificate, if applicable'];
+  if (name.includes('ssc') || name.includes('railway') || name.includes('banking recruitment') || name.includes('mpsc') || name.includes('upsc') || name.includes('recruitment') || name.includes('exam')) return ['Recent photograph and signature in the prescribed format', 'Identity proof', 'Date of birth proof', 'Educational qualification certificates / marksheets', 'Category / EWS / PwBD certificate, if applicable'];
+  if (name.includes('pm-kisan') || name.includes('farmer') || name.includes('agriculture')) return ['Applicant identity details', 'Land ownership / land record details, as applicable', 'Bank account details as required by the official scheme', 'Registered mobile number', 'Other scheme-specific eligibility documents'];
+  if (name.includes('ayushman') || name.includes('health')) return ['Identity and household eligibility details, as applicable', 'Ration card / family identification details, if required', 'Registered mobile number', 'Existing health scheme ID, if available'];
+  if (name.includes('driving licence') || name.includes('learner licence') || name.includes('vehicle')) return ['Proof of age', 'Proof of address', 'Identity proof', 'Existing driving licence / vehicle details, for relevant services', 'Medical certificate or other form, if applicable'];
+  if (name.includes('bank') || name.includes('loan') || name.includes('insurance') || name.includes('financial')) return ['Identity and address proof as required by the institution', 'Recent photograph, if requested', 'Income / employment or financial evidence, if applicable', 'Institution-specific application and consent forms'];
+  if (name.includes('print') || name.includes('scan') || name.includes('photo') || name.includes('pdf') || name.includes('image')) return ['Digital file or clear original document to be processed', 'Required output size / format or print instructions'];
+  return ['Applicant identity details', 'Address proof, if required for this service', 'Relevant supporting certificate / record for the selected service', 'Recent photograph or signature, if requested', 'Any additional documents specified by the concerned department'];
 }
 
 function resizeAndDownload(file,w,h) {
