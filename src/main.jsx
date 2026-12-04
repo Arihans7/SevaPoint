@@ -4,11 +4,58 @@ import {
   ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, BadgeCheck, BriefcaseBusiness,
   Calculator, Camera, CheckCircle2, ChevronDown, Clock3, FileCheck2, FileImage,
   FileText, GraduationCap, Landmark, MapPin, Menu, MessageCircle, Printer,
-  ScanLine, Search, ShieldCheck, Sparkles, Stamp, UserRound, X, Zap, Eye, EyeOff
+  ScanLine, Search, ShieldCheck, Sparkles, Stamp, UserRound, X, Zap, Eye, EyeOff, Download
 } from 'lucide-react';
 import './styles.css';
 
 const getProfileStorageKey = (email) => `sevapoint_demo_profile_${String(email || 'guest').toLowerCase()}`;
+
+// Demo-only document storage. IndexedDB stores the actual file blobs in this browser.
+const DOCUMENT_DB_NAME = 'sevapoint_demo_documents';
+const DOCUMENT_STORE_NAME = 'application_documents';
+
+const openDocumentDatabase = () => new Promise((resolve, reject) => {
+  if (!('indexedDB' in window)) {
+    reject(new Error('This browser does not support local document storage.'));
+    return;
+  }
+  const request = indexedDB.open(DOCUMENT_DB_NAME, 1);
+  request.onupgradeneeded = () => {
+    const database = request.result;
+    if (!database.objectStoreNames.contains(DOCUMENT_STORE_NAME)) {
+      database.createObjectStore(DOCUMENT_STORE_NAME, { keyPath: 'id' });
+    }
+  };
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error || new Error('Could not open local document storage.'));
+});
+
+const saveApplicationDocuments = async (applicationId, files) => {
+  if (!files.length) return [];
+  const database = await openDocumentDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(DOCUMENT_STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(DOCUMENT_STORE_NAME);
+    const metadata = files.map((file, index) => {
+      const id = `${applicationId}-DOC-${index + 1}`;
+      store.put({ id, applicationId, fileName: file.name, fileType: file.type || 'application/octet-stream', fileSize: file.size, blob: file });
+      return { id, name: file.name, type: file.type || 'application/octet-stream', size: file.size };
+    });
+    transaction.oncomplete = () => { database.close(); resolve(metadata); };
+    transaction.onerror = () => { database.close(); reject(transaction.error || new Error('Could not save the selected documents.')); };
+    transaction.onabort = () => { database.close(); reject(transaction.error || new Error('Document storage was interrupted.')); };
+  });
+};
+
+const getStoredApplicationDocument = async (documentId) => {
+  const database = await openDocumentDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(DOCUMENT_STORE_NAME, 'readonly');
+    const request = transaction.objectStore(DOCUMENT_STORE_NAME).get(documentId);
+    request.onsuccess = () => { database.close(); resolve(request.result || null); };
+    request.onerror = () => { database.close(); reject(request.error || new Error('Could not retrieve this document.')); };
+  });
+};
 
 const services = [
   {
@@ -201,6 +248,18 @@ function App() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [accountMessage, setAccountMessage] = useState('');
   const [showPasswordSettings, setShowPasswordSettings] = useState(false);
+  const [adminSection, setAdminSection] = useState('overview');
+  const [adminMessage, setAdminMessage] = useState('');
+  const [downloadingDocument, setDownloadingDocument] = useState('');
+  const [serviceCatalog, setServiceCatalog] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('sevapoint_service_catalog') || 'null');
+      if (Array.isArray(saved) && saved.length) {
+        return saved.map(item => ({ ...item, icon: services.find(base => base.title === item.title)?.icon || FileText }));
+      }
+    } catch { /* use built-in catalogue */ }
+    return services;
+  });
   const [applications, setApplications] = useState(() => {
     try { return JSON.parse(localStorage.getItem('sevapoint_demo_applications') || '[]'); }
     catch { return []; }
@@ -212,12 +271,17 @@ function App() {
       return JSON.parse(localStorage.getItem(key) || localStorage.getItem('sevapoint_demo_profile') || '{}');
     } catch { return {}; }
   });
-const filteredServices = services.filter(s =>
+const filteredServices = serviceCatalog.filter(s =>
   `${s.title} ${s.text} ${s.tag} ${s.items.join(' ')}`
     .toLowerCase()
     .includes(query.toLowerCase())
 );
   const filteredNotices = notices.filter(n => noticeFilter === 'All updates' || n.type === noticeFilter);
+
+  useEffect(() => {
+    const serializableCatalogue = serviceCatalog.map(({ icon, ...item }) => item);
+    localStorage.setItem('sevapoint_service_catalog', JSON.stringify(serializableCatalogue));
+  }, [serviceCatalog]);
 
   const handleRegister = (event) => {
     event.preventDefault();
@@ -256,6 +320,21 @@ const filteredServices = services.filter(s =>
     const form = new FormData(event.currentTarget);
     const email = String(form.get('email') || '').trim().toLowerCase();
     const password = String(form.get('password') || '');
+    if (authMode === 'admin') {
+      if (email === 'admin@sevapoint.in' && password === 'Admin@123') {
+        const adminUser = { fullName: 'SevaPoint Administrator', email, role: 'admin' };
+        localStorage.setItem('sevapoint_current_user', JSON.stringify(adminUser));
+        setCurrentUser(adminUser);
+        setAuthMessage('');
+        setShowPassword(false);
+        setAuthMode(null);
+        setDashboardOpen(true);
+        setAdminSection('overview');
+      } else {
+        setAuthMessage('Invalid admin credentials. Use the demo credentials shown below.');
+      }
+      return;
+    }
     const users = JSON.parse(localStorage.getItem('sevapoint_demo_users') || '[]');
     const matchedUser = users.find(user => user.email === email && user.password === password);
     if (!matchedUser) {
@@ -285,6 +364,7 @@ const filteredServices = services.filter(s =>
     setProfile({});
     setPendingService(null);
     setActiveApplicationService(null);
+    setAdminSection('overview');
   };
 
   const saveProfile = (event) => {
@@ -335,6 +415,90 @@ const filteredServices = services.filter(s =>
     setSelectedApplication(null);
   };
 
+  const updateAdminApplication = (event, applicationId) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const status = String(form.get('status') || 'Under review');
+    const adminRemarks = String(form.get('adminRemarks') || '').trim();
+    const updated = applications.map(item => item.id === applicationId
+      ? { ...item, status, adminRemarks, updatedAt: new Date().toLocaleString('en-IN') }
+      : item);
+    setApplications(updated);
+    localStorage.setItem('sevapoint_demo_applications', JSON.stringify(updated));
+    setAdminMessage(`Application ${applicationId} has been updated.`);
+  };
+
+  const downloadApplicationDocument = async (documentInfo) => {
+    if (!documentInfo?.id) return;
+    setDownloadingDocument(documentInfo.id);
+    setAdminMessage('');
+    try {
+      const storedDocument = await getStoredApplicationDocument(documentInfo.id);
+      if (!storedDocument?.blob) throw new Error('The file data is not available in this browser. This may be an older application submitted before document storage was added.');
+      const downloadUrl = URL.createObjectURL(storedDocument.blob);
+      const anchor = document.createElement('a');
+      anchor.href = downloadUrl;
+      anchor.download = storedDocument.fileName || documentInfo.name || 'application-document';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      setAdminMessage(`${anchor.download} downloaded successfully.`);
+    } catch (error) {
+      setAdminMessage(error.message || 'Unable to download this document.');
+    } finally {
+      setDownloadingDocument('');
+    }
+  };
+
+  const addServiceToCategory = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const categoryTitle = String(form.get('categoryTitle') || '');
+    const serviceName = String(form.get('serviceName') || '').trim();
+    if (!serviceName) return;
+    const category = serviceCatalog.find(item => item.title === categoryTitle);
+    if (!category) { setAdminMessage('Please select a valid service category.'); return; }
+    if (category.items.some(item => item.toLowerCase() === serviceName.toLowerCase())) {
+      setAdminMessage('This service already exists in the selected category.');
+      return;
+    }
+    setServiceCatalog(previous => previous.map(item => item.title === categoryTitle
+      ? { ...item, items: [...item.items, serviceName] }
+      : item));
+    setAdminMessage(`${serviceName} was added to ${categoryTitle}.`);
+    event.currentTarget.reset();
+  };
+
+  const addServiceCategory = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const title = String(form.get('newCategoryTitle') || '').trim();
+    const text = String(form.get('newCategoryDescription') || '').trim();
+    const firstService = String(form.get('firstCategoryService') || '').trim();
+    const tag = String(form.get('newCategoryTag') || 'Custom').trim();
+    if (!title || !text || !firstService) return;
+    if (serviceCatalog.some(item => item.title.toLowerCase() === title.toLowerCase())) {
+      setAdminMessage('A category with this name already exists.');
+      return;
+    }
+    setServiceCatalog(previous => [...previous, { icon: FileText, title, text, tag, items: [firstService] }]);
+    setAdminMessage(`The ${title} category has been created.`);
+    event.currentTarget.reset();
+  };
+
+  const removeServiceFromCategory = (categoryTitle, serviceName) => {
+    setServiceCatalog(previous => previous.map(item => item.title === categoryTitle
+      ? { ...item, items: item.items.filter(service => service !== serviceName) }
+      : item));
+    setAdminMessage(`${serviceName} was removed from the catalogue.`);
+  };
+
+  const removeServiceCategory = (categoryTitle) => {
+    setServiceCatalog(previous => previous.filter(item => item.title !== categoryTitle));
+    setAdminMessage(`${categoryTitle} category was removed.`);
+  };
+
   const startApplication = (serviceName) => {
     setApplicationMessage('');
     if (!currentUser) {
@@ -348,28 +512,51 @@ const filteredServices = services.filter(s =>
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const submitApplication = (event) => {
+  const submitApplication = async (event) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const files = Array.from(form.getAll('documents')).filter(file => file && file.name);
-    const record = {
-      id: `SP-${Date.now().toString().slice(-8)}`,
-      service: activeApplicationService,
-      applicantName: String(form.get('applicantName') || ''),
-      mobile: String(form.get('mobile') || ''),
-      email: String(form.get('email') || ''),
-      address: String(form.get('address') || ''),
-      notes: String(form.get('notes') || ''),
-      documentNames: files.map(file => file.name),
-      status: 'Submitted',
-      submittedAt: new Date().toLocaleString('en-IN'),
-      submittedAtISO: new Date().toISOString()
-    };
-    const next = [record, ...applications];
-    setApplications(next);
-    localStorage.setItem('sevapoint_demo_applications', JSON.stringify(next));
-    setApplicationMessage(`Demo application ${record.id} has been recorded in this browser.`);
-    event.currentTarget.reset();
+    if (files.length > 5) {
+      setApplicationMessage('Please select no more than 5 documents per application.');
+      return;
+    }
+    const maxFileSize = 10 * 1024 * 1024;
+    const oversizedFile = files.find(file => file.size > maxFileSize);
+    if (oversizedFile) {
+      setApplicationMessage(`${oversizedFile.name} is larger than the 10 MB limit. Please choose a smaller file.`);
+      return;
+    }
+    const invalidFile = files.find(file => { const extension = file.name.split('.').pop()?.toLowerCase(); return !['pdf', 'jpg', 'jpeg', 'png'].includes(extension) || (file.type && !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)); });
+    if (invalidFile) {
+      setApplicationMessage(`${invalidFile.name} is not a supported file. Please upload PDF, JPG or PNG files only.`);
+      return;
+    }
+    const applicationId = `SP-${Date.now().toString().slice(-8)}`;
+    try {
+      const storedDocuments = await saveApplicationDocuments(applicationId, files);
+      const record = {
+        id: applicationId,
+        service: activeApplicationService,
+        applicantName: String(form.get('applicantName') || ''),
+        mobile: String(form.get('mobile') || ''),
+        email: String(form.get('email') || ''),
+        address: String(form.get('address') || ''),
+        notes: String(form.get('notes') || ''),
+        documents: storedDocuments,
+        documentNames: files.map(file => file.name),
+        status: 'Submitted',
+        submittedAt: new Date().toLocaleString('en-IN'),
+        submittedAtISO: new Date().toISOString()
+      };
+      const next = [record, ...applications];
+      setApplications(next);
+      localStorage.setItem('sevapoint_demo_applications', JSON.stringify(next));
+      setApplicationMessage(`Demo application ${record.id} has been recorded with ${files.length} document(s) stored in this browser.`);
+      formElement.reset();
+    } catch (error) {
+      setApplicationMessage(error.message || 'The application could not be saved. Please try again.');
+    }
   };
 
   const openTool = (key) => {
@@ -423,7 +610,7 @@ const filteredServices = services.filter(s =>
         <div className="auth-layout">
           <section className="auth-welcome">
             <div className="auth-welcome-badge"><ShieldCheck size={15}/> YOUR DIGITAL SERVICE COMPANION</div>
-            <h1>{authMode === 'register' ? <>Get started with<br/><span>SevaPoint.</span></> : <>Welcome back<br/><span>to SevaPoint.</span></>}</h1>
+            <h1>{authMode === 'register' ? <>Get started with<br/><span>SevaPoint.</span></> : authMode === 'admin' ? <>Manage services<br/><span>with SevaPoint.</span></> : <>Welcome back<br/><span>to SevaPoint.</span></>}</h1>
             <p>Keep your service journey organised. Create your account to prepare for applications, save your basic details and access your services in one place.</p>
             <div className="auth-benefits">
               <div><CheckCircle2 size={17}/><span>Explore services and application assistance</span></div>
@@ -434,9 +621,10 @@ const filteredServices = services.filter(s =>
           </section>
           <section className="auth-card">
             <div className="auth-card-mark"><UserRound size={21}/></div>
-            <div className="eyebrow">{authMode === 'register' ? 'CREATE YOUR ACCOUNT' : 'CUSTOMER ACCOUNT'}</div>
-            <h2>{authMode === 'register' ? 'Create an account' : 'Sign in to continue'}</h2>
-            <p className="auth-card-intro">{authMode === 'register' ? 'A few details to get your SevaPoint account ready.' : 'Enter your account details to continue.'}</p>
+            <div className="eyebrow">{authMode === 'register' ? 'CREATE YOUR ACCOUNT' : authMode === 'admin' ? 'ADMINISTRATOR ACCESS' : 'CUSTOMER ACCOUNT'}</div>
+            <h2>{authMode === 'register' ? 'Create an account' : authMode === 'admin' ? 'Admin sign in' : 'Sign in to continue'}</h2>
+            <p className="auth-card-intro">{authMode === 'register' ? 'A few details to get your SevaPoint account ready.' : authMode === 'admin' ? 'Sign in to manage customer requests and the service catalogue.' : 'Enter your account details to continue.'}</p>
+            {authMode === 'admin' && <div className="admin-demo-credentials"><strong>Demo administrator access</strong><span>Email: admin@sevapoint.in</span><span>Password: Admin@123</span><small>Demonstration credentials only. Replace with secure server-side admin authentication before launch.</small></div>}
             {pendingService && <div className="auth-redirect-note"><FileCheck2 size={16}/><span>After signing in, you’ll continue to <strong>{pendingService}</strong>.</span></div>}
             <form className="auth-form" onSubmit={authMode === 'register' ? handleRegister : handleLogin}>
               {authMode === 'register' && <>
@@ -452,13 +640,13 @@ const filteredServices = services.filter(s =>
                 {authMode === 'register' ? 'Create account' : 'Login to account'} <ArrowRight size={16}/>
               </button>
             </form>
-            <div className="auth-switch">
+            {authMode !== 'admin' ? <div className="auth-switch">
               {authMode === 'register' ? 'Already have an account?' : 'New to SevaPoint?'}
               <button type="button" onClick={() => { setAuthMessage(''); setShowPassword(false); setAuthMode(authMode === 'register' ? 'login' : 'register'); }}>
                 {authMode === 'register' ? 'Log in' : 'Create account'}
               </button>
-            </div>
-            <p className="auth-demo-note">Demo mode: account details are stored only in this browser. This is not secure production authentication. Do not use a real password or upload sensitive identity information.</p>
+            </div> : <div className="auth-switch">Customer account? <button type="button" onClick={() => { setAuthMessage(''); setAuthMode('login'); }}>Customer login</button></div>}
+            <p className="auth-demo-note">Demo mode: account and administrator access are simulated in this browser. This is not secure production authentication. Do not use real passwords or sensitive customer information.</p>
           </section>
         </div>
         <div className="auth-footer">© {new Date().getFullYear()} SevaPoint Digital Service Centre</div>
@@ -492,7 +680,7 @@ const filteredServices = services.filter(s =>
                 <label className="portal-field">Mobile number<input name="mobile" type="tel" defaultValue={profile.mobile || currentUser.mobile || ''} required/></label>
                 <label className="portal-field">Email address<input name="email" type="email" defaultValue={profile.email || currentUser.email || ''}/></label>
                 <label className="portal-field portal-field-wide">Current address<textarea name="address" rows="2" defaultValue={profile.address || ''} placeholder="Enter your current address"/></label>
-                <label className="portal-field portal-field-wide">Upload supporting documents<input className="application-file-input" name="documents" type="file" multiple accept=".pdf,.jpg,.jpeg,.png"/><small className="application-field-hint">PDF, JPG or PNG. Demo only: files are not uploaded or stored; only selected filenames are recorded.</small></label>
+                <label className="portal-field portal-field-wide">Upload supporting documents<input className="application-file-input" name="documents" type="file" multiple accept=".pdf,.jpg,.jpeg,.png"/><small className="application-field-hint">PDF, JPG or PNG · Maximum 5 files, 10 MB each. Demo files are stored locally in this browser and can be downloaded from the Admin Portal on this same browser/device.</small></label>
                 <label className="portal-field portal-field-wide">Additional information (optional)<textarea name="notes" rows="3" placeholder="Any details SevaPoint should know about this request"/></label>
                 <label className="application-consent portal-field-wide"><input type="checkbox" required/> I confirm that the information entered above is accurate to the best of my knowledge.</label>
                 {applicationMessage && <div className="application-success portal-field-wide" role="status"><CheckCircle2 size={17}/>{applicationMessage}</div>}
@@ -500,10 +688,70 @@ const filteredServices = services.filter(s =>
               </form>
             </section>
           </div>
-          <div className="portal-demo-warning"><ShieldCheck size={18}/><p><strong>Privacy notice:</strong> This frontend demo does not upload documents to a secure server. Do not select or enter Aadhaar, PAN, bank or other sensitive personal documents. Real applications require secure authentication, encrypted transfer, controlled document storage and admin review.</p></div>
+          <div className="portal-demo-warning"><ShieldCheck size={18}/><p><strong>Privacy notice:</strong> This frontend demo stores selected files locally in this browser only; it does not upload them to a secure server. Do not select or enter Aadhaar, PAN, bank or other sensitive personal documents. Real applications require secure authentication, encrypted transfer, controlled document storage and admin review.</p></div>
         </main>
         {showLogoutConfirm && <div className="portal-modal-backdrop" role="presentation"><section className="portal-modal logout-modal" role="alertdialog" aria-modal="true" aria-labelledby="application-logout-title"><div className="eyebrow">END SESSION</div><h2 id="application-logout-title">Log out of SevaPoint?</h2><p>Your saved profile and demo application history will remain in this browser.</p><div className="portal-modal-actions"><button type="button" className="button button-outline" onClick={()=>setShowLogoutConfirm(false)}>Stay logged in</button><button type="button" className="button button-dark" onClick={()=>{setShowLogoutConfirm(false);handleLogout();}}>Yes, log out</button></div></section></div>}
         <footer className="portal-footer">© {new Date().getFullYear()} SevaPoint Digital Service Centre</footer>
+      </div>
+    );
+  }
+
+  if (currentUser?.role === 'admin' && dashboardOpen) {
+    const totalCustomers = (() => { try { return JSON.parse(localStorage.getItem('sevapoint_demo_users') || '[]').length; } catch { return 0; } })();
+    const pendingApplications = applications.filter(item => !['Completed', 'Cancelled'].includes(item.status));
+    const adminCustomers = (() => {
+      try { return JSON.parse(localStorage.getItem('sevapoint_demo_users') || '[]').map(user => {
+        let savedProfile = {}; try { savedProfile = JSON.parse(localStorage.getItem(getProfileStorageKey(user.email)) || '{}'); } catch { savedProfile = {}; }
+        return { ...user, ...savedProfile };
+      }); } catch { return []; }
+    })();
+    const adminNav = [ ['overview','Overview'], ['applications','Applications'], ['customers','Customers'], ['services','Services'] ];
+    return (
+      <div className="admin-shell">
+        <aside className="admin-sidebar">
+          <a className="brand admin-brand" href="#admin" onClick={event => event.preventDefault()}><span className="brand-mark"><Sparkles size={20}/></span><span>Seva<span>Point</span><small> ADMIN CONSOLE</small></span></a>
+          <div className="admin-sidebar-label">WORKSPACE</div>
+          <nav className="admin-nav" aria-label="Admin navigation">
+            {adminNav.map(([key,label]) => <button key={key} type="button" className={adminSection === key ? 'active' : ''} onClick={() => { setAdminSection(key); setAdminMessage(''); }}>
+              {key === 'overview' ? <Landmark size={17}/> : key === 'applications' ? <FileCheck2 size={17}/> : key === 'customers' ? <UserRound size={17}/> : <BriefcaseBusiness size={17}/>} {label}
+              {key === 'applications' && <span>{applications.length}</span>}
+            </button>)}
+          </nav>
+          <div className="admin-sidebar-bottom"><div className="admin-user-chip"><span className="admin-avatar">SP</span><span><strong>Administrator</strong><small>Demo access</small></span></div><button type="button" className="admin-logout" onClick={() => setShowLogoutConfirm(true)}>Log out <ArrowUpRight size={15}/></button></div>
+        </aside>
+        <main className="admin-main">
+          <header className="admin-topbar"><div><span className="eyebrow">SEVAPOINT MANAGEMENT</span><h1>{adminSection === 'overview' ? 'Overview' : adminSection === 'applications' ? 'Application requests' : adminSection === 'customers' ? 'Customer directory' : 'Service catalogue'}</h1></div><div className="admin-topbar-right"><span className="admin-live"><i/> Demo workspace</span><span className="admin-top-avatar">SP</span></div></header>
+          {adminMessage && <div className="admin-feedback" role="status"><CheckCircle2 size={16}/>{adminMessage}<button type="button" onClick={() => setAdminMessage('')} aria-label="Dismiss message">×</button></div>}
+          {adminSection === 'overview' && <>
+            <section className="admin-welcome-panel"><div><span className="admin-welcome-kicker">GOOD TO SEE YOU</span><h2>Welcome to your workspace.</h2><p>Manage customer service requests and keep the SevaPoint service catalogue up to date.</p></div><div className="admin-welcome-art"><ShieldCheck size={42}/></div></section>
+            <div className="admin-stat-grid">
+              <article><span>Total applications</span><strong>{applications.length}</strong><small>All customer requests</small></article>
+              <article><span>Awaiting action</span><strong>{pendingApplications.length}</strong><small>Requests not yet completed</small></article>
+              <article><span>Registered customers</span><strong>{totalCustomers}</strong><small>Demo customer accounts</small></article>
+              <article><span>Service categories</span><strong>{serviceCatalog.length}</strong><small>Published catalogue groups</small></article>
+            </div>
+            <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">LATEST ACTIVITY</span><h2>Recent applications</h2></div><button type="button" className="admin-text-button" onClick={() => setAdminSection('applications')}>View all <ArrowRight size={15}/></button></div>
+              {applications.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Reference</th><th>Customer</th><th>Service</th><th>Submitted</th><th>Status</th></tr></thead><tbody>{applications.slice(0,5).map(item => <tr key={item.id}><td><strong>{item.id}</strong></td><td>{item.applicantName || item.email}<small>{item.email}</small></td><td>{item.service}</td><td>{item.submittedAt || '—'}</td><td><span className={`application-status status-${String(item.status).toLowerCase().replaceAll(' ','-')}`}>{item.status}</span></td></tr>)}</tbody></table></div> : <div className="admin-empty"><FileCheck2 size={24}/><strong>No applications received yet</strong><p>Customer requests will appear here after they submit a service application.</p></div>}
+            </section>
+          </>}
+          {adminSection === 'applications' && <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">CUSTOMER REQUESTS</span><h2>Review and update applications</h2><p>Check customer details, selected document filenames and update request progress.</p></div><span className="admin-count-pill">{applications.length} total</span></div>
+            {applications.length ? <div className="admin-application-list">{applications.map(item => <article className="admin-application-card" key={item.id}><div className="admin-application-head"><div><span className="admin-reference">{item.id}</span><h3>{item.service}</h3><p>{item.applicantName || 'Applicant'} · {item.email} · {item.mobile || 'No mobile'}</p></div><span className={`application-status status-${String(item.status).toLowerCase().replaceAll(' ','-')}`}>{item.status}</span></div><div className="admin-application-meta"><span><small>Submitted</small><strong>{item.submittedAt || '—'}</strong></span><span><small>Selected files</small><strong>{item.documentNames?.length ? item.documentNames.join(', ') : 'No filenames recorded'}</strong></span><span><small>Address</small><strong>{item.address || 'Not provided'}</strong></span><span><small>Customer notes</small><strong>{item.notes || 'None'}</strong></span></div><section className="admin-document-panel"><div className="admin-document-heading"><div><strong>Customer documents</strong><small>Download the files attached to this application.</small></div><span>{item.documents?.length || item.documentNames?.length || 0} file(s)</span></div>{item.documents?.length ? <div className="admin-document-list">{item.documents.map(file => <div className="admin-document-row" key={file.id}><span className="admin-document-icon"><FileText size={16}/></span><div className="admin-document-info"><strong>{file.name}</strong><small>{file.type || 'File'} · {file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Size unavailable'}</small></div><button type="button" className="admin-download-button" onClick={() => downloadApplicationDocument(file)} disabled={downloadingDocument === file.id}><Download size={15}/>{downloadingDocument === file.id ? 'Downloading…' : 'Download'}</button></div>)}</div> : item.documentNames?.length ? <div className="admin-legacy-files">{item.documentNames.map(name => <span key={name}><FileText size={14}/>{name}</span>)}<small>Only filenames were saved for this older demo application. The original files cannot be downloaded.</small></div> : <p className="admin-no-documents">No documents were attached to this application.</p>}</section><form className="admin-review-form" onSubmit={event => updateAdminApplication(event,item.id)}><label>Status<select name="status" defaultValue={item.status}><option>Submitted</option><option>Under review</option><option>Information required</option><option>In progress</option><option>Completed</option><option>Cancelled</option></select></label><label className="admin-remarks-field">Admin remarks<textarea name="adminRemarks" rows="2" defaultValue={item.adminRemarks || ''} placeholder="Add an update or request missing information..."/></label><button className="button button-primary" type="submit">Save update <ArrowRight size={15}/></button></form>{item.adminRemarks && <div className="admin-existing-remark"><strong>Latest admin remark:</strong> {item.adminRemarks}{item.updatedAt ? <small>Updated {item.updatedAt}</small> : null}</div>}</article>)}</div> : <div className="admin-empty"><FileCheck2 size={24}/><strong>No applications to review</strong><p>Submitted customer requests will be listed here.</p></div>}
+          </section>}
+          {adminSection === 'customers' && <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">REGISTERED ACCOUNTS</span><h2>Customer directory</h2><p>Review demo customer account details and their submitted request counts.</p></div><span className="admin-count-pill">{adminCustomers.length} customers</span></div>
+            {adminCustomers.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Customer</th><th>Contact</th><th>Location</th><th>Applications</th></tr></thead><tbody>{adminCustomers.map(customer => { const customerApps = applications.filter(item => item.email === customer.email); return <tr key={customer.email}><td><strong>{customer.fullName || 'Unnamed customer'}</strong><small>{customer.email}</small></td><td>{customer.mobile || '—'}</td><td>{[customer.city,customer.district,customer.state].filter(Boolean).join(', ') || 'Not added'}</td><td><strong>{customerApps.length}</strong><small>{customerApps.filter(item => !['Completed','Cancelled'].includes(item.status)).length} active request(s)</small></td></tr>; })}</tbody></table></div> : <div className="admin-empty"><UserRound size={24}/><strong>No registered customers yet</strong><p>Customer accounts created through the public registration page will appear here.</p></div>}
+          </section>}
+          {adminSection === 'services' && <>
+            <section className="admin-panel admin-service-intro"><div className="admin-panel-heading"><div><span className="eyebrow">MANAGE PUBLIC CATALOGUE</span><h2>Add and organise services</h2><p>New services added here become visible in the public Services section and can be selected by customers.</p></div><span className="admin-count-pill">{serviceCatalog.reduce((sum,group)=>sum+group.items.length,0)} services</span></div>
+              <div className="admin-service-forms">
+                <form className="admin-form-card" onSubmit={addServiceToCategory}><h3>Add service to an existing category</h3><label>Choose category<select name="categoryTitle" required defaultValue=""><option value="" disabled>Select category</option>{serviceCatalog.map(group => <option key={group.title} value={group.title}>{group.title}</option>)}</select></label><label>New service name<input name="serviceName" placeholder="e.g. Residence Certificate Assistance" required maxLength="90"/></label><button type="submit" className="button button-primary">Add service <ArrowRight size={15}/></button></form>
+                <form className="admin-form-card" onSubmit={addServiceCategory}><h3>Create a new category</h3><label>Category name<input name="newCategoryTitle" placeholder="e.g. Business Services" required maxLength="60"/></label><label>Short description<input name="newCategoryDescription" placeholder="Describe the services in this category" required maxLength="140"/></label><label>First service name<input name="firstCategoryService" placeholder="e.g. Business registration assistance" required maxLength="90"/></label><label>Category label<input name="newCategoryTag" placeholder="e.g. Business" maxLength="24"/></label><button type="submit" className="button button-outline">Create category <ArrowRight size={15}/></button></form>
+              </div>
+            </section>
+            <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">CURRENT SERVICES</span><h2>Published service categories</h2></div></div><div className="admin-category-list">{serviceCatalog.map(group => <article className="admin-category-card" key={group.title}><div className="admin-category-head"><div><strong>{group.title}</strong><small>{group.text}</small></div><button type="button" className="admin-remove-category" onClick={() => { if (window.confirm(`Remove the ${group.title} category from the public catalogue?`)) removeServiceCategory(group.title); }}>Remove category</button></div><div className="admin-service-chips">{group.items.map(item => <span key={item}>{item}<button type="button" aria-label={`Remove ${item}`} onClick={() => { if (window.confirm(`Remove ${item} from the service catalogue?`)) removeServiceFromCategory(group.title,item); }}>×</button></span>)}{!group.items.length && <small>No services in this category yet.</small>}</div></article>)}</div></section>
+          </>}
+          <div className="admin-demo-warning"><ShieldCheck size={17}/><p><strong>Demo administration:</strong> Changes are stored in this browser only. Demo documents are stored in this browser using IndexedDB and can be downloaded by the admin on this same browser/device. They are not uploaded to a server or shared across devices. Do not use real customer data until secure authentication, database access, audit logging and protected file storage are implemented.</p></div>
+        </main>
+        {showLogoutConfirm && <div className="portal-modal-backdrop"><section className="portal-modal logout-modal" role="alertdialog" aria-modal="true"><div className="eyebrow">END SESSION</div><h2>Log out of admin?</h2><p>You'll return to the public SevaPoint website.</p><div className="portal-modal-actions"><button type="button" className="button button-outline" onClick={() => setShowLogoutConfirm(false)}>Stay logged in</button><button type="button" className="button button-dark" onClick={() => { setShowLogoutConfirm(false); handleLogout(); }}>Yes, log out</button></div></section></div>}
       </div>
     );
   }
@@ -583,7 +831,7 @@ const filteredServices = services.filter(s =>
           </section>
           <div className="portal-demo-warning"><ShieldCheck size={18}/><p><strong>Demo portal notice:</strong> Profile details are stored in browser localStorage for demonstration only. Do not enter Aadhaar numbers, PAN details, bank information, passwords or sensitive documents. Secure backend storage and authentication are required before real customer use.</p></div>
         </main>
-        {selectedApplication && <div className="portal-modal-backdrop" role="presentation" onMouseDown={(event)=>{if(event.target===event.currentTarget)setSelectedApplication(null);}}><section className="portal-modal" role="dialog" aria-modal="true" aria-labelledby="application-detail-title"><button className="portal-modal-close" type="button" onClick={()=>setSelectedApplication(null)} aria-label="Close details">×</button><div className="eyebrow">APPLICATION DETAILS</div><h2 id="application-detail-title">{selectedApplication.service}</h2><p className="modal-reference">Reference: {selectedApplication.id}</p><div className="application-detail-grid"><div><small>Applicant</small><strong>{selectedApplication.applicantName || '—'}</strong></div><div><small>Mobile</small><strong>{selectedApplication.mobile || '—'}</strong></div><div><small>Submitted</small><strong>{selectedApplication.submittedAt || '—'}</strong></div><div><small>Status</small><strong>{selectedApplication.status}</strong></div></div><div className="application-detail-block"><strong>Address</strong><p>{selectedApplication.address || 'No address provided.'}</p></div><div className="application-detail-block"><strong>Selected document filenames</strong><p>{selectedApplication.documentNames?.length ? selectedApplication.documentNames.join(', ') : 'No files selected.'}</p></div><div className="application-detail-block"><strong>Additional information</strong><p>{selectedApplication.notes || 'No additional information.'}</p></div><div className="portal-modal-actions"><button type="button" className="button button-outline" onClick={()=>setSelectedApplication(null)}>Close</button>{['Submitted','Submitted (Demo)','Pending'].includes(selectedApplication.status) && <button type="button" className="button button-dark" onClick={()=>updateApplicationStatus(selectedApplication.id,'Cancelled')}>Cancel request</button>}</div></section></div>}
+        {selectedApplication && <div className="portal-modal-backdrop" role="presentation" onMouseDown={(event)=>{if(event.target===event.currentTarget)setSelectedApplication(null);}}><section className="portal-modal" role="dialog" aria-modal="true" aria-labelledby="application-detail-title"><button className="portal-modal-close" type="button" onClick={()=>setSelectedApplication(null)} aria-label="Close details">×</button><div className="eyebrow">APPLICATION DETAILS</div><h2 id="application-detail-title">{selectedApplication.service}</h2><p className="modal-reference">Reference: {selectedApplication.id}</p><div className="application-detail-grid"><div><small>Applicant</small><strong>{selectedApplication.applicantName || '—'}</strong></div><div><small>Mobile</small><strong>{selectedApplication.mobile || '—'}</strong></div><div><small>Submitted</small><strong>{selectedApplication.submittedAt || '—'}</strong></div><div><small>Status</small><strong>{selectedApplication.status}</strong></div></div><div className="application-detail-block"><strong>Address</strong><p>{selectedApplication.address || 'No address provided.'}</p></div><div className="application-detail-block"><strong>Selected document filenames</strong><p>{selectedApplication.documentNames?.length ? selectedApplication.documentNames.join(', ') : 'No files selected.'}</p></div><div className="application-detail-block"><strong>Additional information</strong><p>{selectedApplication.notes || 'No additional information.'}</p></div>{selectedApplication.adminRemarks && <div className="application-detail-block admin-customer-remark"><strong>Update from SevaPoint</strong><p>{selectedApplication.adminRemarks}</p></div>}<div className="portal-modal-actions"><button type="button" className="button button-outline" onClick={()=>setSelectedApplication(null)}>Close</button>{['Submitted','Submitted (Demo)','Pending'].includes(selectedApplication.status) && <button type="button" className="button button-dark" onClick={()=>updateApplicationStatus(selectedApplication.id,'Cancelled')}>Cancel request</button>}</div></section></div>}
         {showLogoutConfirm && <div className="portal-modal-backdrop" role="presentation"><section className="portal-modal logout-modal" role="alertdialog" aria-modal="true" aria-labelledby="logout-title"><div className="eyebrow">END SESSION</div><h2 id="logout-title">Log out of SevaPoint?</h2><p>Your saved profile and demo application history will remain in this browser.</p><div className="portal-modal-actions"><button type="button" className="button button-outline" onClick={()=>setShowLogoutConfirm(false)}>Stay logged in</button><button type="button" className="button button-dark" onClick={()=>{setShowLogoutConfirm(false);handleLogout();}}>Yes, log out</button></div></section></div>}
         <footer className="portal-footer">© {new Date().getFullYear()} SevaPoint Digital Service Centre</footer>
       </div>
@@ -605,6 +853,7 @@ const filteredServices = services.filter(s =>
             <a href="#tools" onClick={() => setMenuOpen(false)}>Digital Tools</a>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
             <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+            <button type="button" className="admin-nav-link" onClick={() => { setMenuOpen(false); setAuthMessage(''); setAuthMode('admin'); }}>Admin Portal</button>
           </nav>
           <button type="button" className="button button-dark nav-cta account-cta"
             onClick={() => currentUser ? setDashboardOpen(true) : (setAuthMessage(''), setAuthMode('login'))}>
@@ -783,7 +1032,7 @@ const filteredServices = services.filter(s =>
         <section className="section contact-section" id="contact">
           <div className="container contact-layout">
             <div className="contact-copy"><div className="eyebrow">LET’S GET YOU STARTED</div><h2>What do you<br/>need help with?</h2><p>Send an enquiry or contact the centre directly. We’ll help you figure out the next step.</p><div className="contact-details"><div><span className="contact-icon"><MapPin size={18}/></span><div><strong>Visit the centre</strong><p>[Add full shop address]</p></div></div><div><span className="contact-icon"><MessageCircle size={18}/></span><div><strong>Call or WhatsApp</strong><p>[Add business phone number]</p></div></div><div><span className="contact-icon"><Clock3 size={18}/></span><div><strong>Opening hours</strong><p>Mon–Sat · 9:00 AM–8:00 PM <em>(confirm with owner)</em></p></div></div></div></div>
-            <form className="contact-form" onSubmit={e=>{e.preventDefault();setFormSent(true)}}><div className="form-top"><div><span>CONTACT FORM</span><h3>Tell us what you need.</h3></div><div className="form-asterisk">✳</div></div><div className="form-grid"><label>Your name<input required placeholder="Enter your name"/></label><label>Phone number<input required type="tel" pattern="[0-9+() -]{7,}" placeholder="Enter phone number"/></label><label className="full-field">Service you’re interested in<select defaultValue=""><option value="" disabled>Select a service</option>{services.map(s => (
+            <form className="contact-form" onSubmit={e=>{e.preventDefault();setFormSent(true)}}><div className="form-top"><div><span>CONTACT FORM</span><h3>Tell us what you need.</h3></div><div className="form-asterisk">✳</div></div><div className="form-grid"><label>Your name<input required placeholder="Enter your name"/></label><label>Phone number<input required type="tel" pattern="[0-9+() -]{7,}" placeholder="Enter phone number"/></label><label className="full-field">Service you’re interested in<select defaultValue=""><option value="" disabled>Select a service</option>{serviceCatalog.map(s => (
   <optgroup key={s.title} label={s.title}>
     <option value={s.title}>{s.title} — General enquiry</option>
     {s.items.map(item => (
@@ -795,7 +1044,7 @@ const filteredServices = services.filter(s =>
         </section>
       </main>
 
-      <footer className="footer"><div className="container"><div className="footer-main"><div className="footer-brand"><a className="brand brand-footer" href="#home"><span className="brand-mark"><Sparkles size={20}/></span><span>Seva<span>Point</span><small> DIGITAL SERVICE CENTRE</small></span></a><p>Your local starting point for online applications, document services and everyday digital work.</p><div className="footer-pill"><span/> Local service. Clear guidance.</div></div><div className="footer-links"><h4>EXPLORE</h4><a href="#services">Services</a><a href="#updates">Jobs & Forms</a><a href="#tools">Digital Tools</a><a href="#about">About us</a></div><div className="footer-links"><h4>GET IN TOUCH</h4><a href="#contact">Contact the centre</a><a href="#contact">Opening hours</a><a href="#contact">Get directions</a><a href="#contact">Send an enquiry</a></div><div className="footer-contact"><h4>VISIT OR CALL</h4><p><MapPin size={15}/> [Add shop address]</p><p><MessageCircle size={15}/> [Add phone / WhatsApp]</p><p><Clock3 size={15}/> Mon–Sat · 9 AM–8 PM</p></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} SevaPoint Digital Service Centre. All rights reserved.</span><span>Privacy policy · Terms <i/> Built to make digital tasks simpler.</span></div></div></footer>
+      <footer className="footer"><div className="container"><div className="footer-main"><div className="footer-brand"><a className="brand brand-footer" href="#home"><span className="brand-mark"><Sparkles size={20}/></span><span>Seva<span>Point</span><small> DIGITAL SERVICE CENTRE</small></span></a><p>Your local starting point for online applications, document services and everyday digital work.</p><div className="footer-pill"><span/> Local service. Clear guidance.</div></div><div className="footer-links"><h4>EXPLORE</h4><a href="#services">Services</a><a href="#updates">Jobs & Forms</a><a href="#tools">Digital Tools</a><a href="#about">About us</a></div><div className="footer-links"><h4>GET IN TOUCH</h4><a href="#contact">Contact the centre</a><a href="#contact">Opening hours</a><a href="#contact">Get directions</a><a href="#contact">Send an enquiry</a><button type="button" className="footer-admin-link" onClick={() => { setAuthMessage(''); setAuthMode('admin'); }}>Admin Portal</button></div><div className="footer-contact"><h4>VISIT OR CALL</h4><p><MapPin size={15}/> [Add shop address]</p><p><MessageCircle size={15}/> [Add phone / WhatsApp]</p><p><Clock3 size={15}/> Mon–Sat · 9 AM–8 PM</p></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} SevaPoint Digital Service Centre. All rights reserved.</span><span>Privacy policy · Terms <i/> Built to make digital tasks simpler.</span></div></div></footer>
 
       <div className="floating-contact">
         {quickContactOpen && (
