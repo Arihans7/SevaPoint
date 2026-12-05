@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ArrowUp, ArrowUpRight, Clock3, MapPin, Menu, MessageCircle, UserRound, X } from 'lucide-react';
 import Brand from './Brand';
+import { whatsappLink } from '../lib/business';
 import { useApp } from '../context/AppContext';
-import { site } from '../data/site';
 
 const navItems = [
   { to: '/services', label: 'Services' },
@@ -15,8 +15,7 @@ const navItems = [
 
 /** Public website shell: top strip, header, footer and floating helpers around each page. */
 export default function Layout() {
-  const { currentUser } = useApp();
-  const navigate = useNavigate();
+  const { currentUser, business: site } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
   const [quickContactOpen, setQuickContactOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -46,7 +45,6 @@ export default function Layout() {
                 ? <Link key={item.to} to={item.to} onClick={closeMenu}>{item.label}</Link>
                 : <NavLink key={item.to} to={item.to} onClick={closeMenu}>{item.label}</NavLink>
             ))}
-            <button type="button" className="admin-nav-link" onClick={() => { closeMenu(); navigate('/admin/login'); }}>Admin Portal</button>
           </nav>
           <Link className="button button-dark nav-cta account-cta" to={accountPath}>
             {currentUser ? 'My Account' : 'User Login'} <UserRound size={16}/>
@@ -61,7 +59,7 @@ export default function Layout() {
       <footer className="footer"><div className="container"><div className="footer-main">
         <div className="footer-brand"><Brand className="brand-footer" /><p>Your local starting point for online applications, document services and everyday digital work.</p><div className="footer-pill"><span/> Local service. Clear guidance.</div></div>
         <div className="footer-links"><h4>EXPLORE</h4><Link to="/services">Services</Link><Link to="/notices">Jobs & Forms</Link><Link to="/#tools">Digital Tools</Link><Link to="/about">About us</Link><Link to="/faq">FAQ</Link></div>
-        <div className="footer-links"><h4>GET IN TOUCH</h4><Link to="/contact">Contact the centre</Link><Link to="/contact">Opening hours</Link><a href={site.mapUrl} target="_blank" rel="noopener noreferrer">Get directions</a><Link to="/contact#enquiry">Send an enquiry</Link><button type="button" className="footer-admin-link" onClick={() => navigate('/admin/login')}>Admin Portal</button></div>
+        <div className="footer-links"><h4>GET IN TOUCH</h4><Link to="/contact">Contact the centre</Link><Link to="/contact">Opening hours</Link><a href={site.mapUrl} target="_blank" rel="noopener noreferrer">Get directions</a><Link to="/contact#enquiry">Send an enquiry</Link></div>
         <div className="footer-contact"><h4>VISIT OR CALL</h4><p><MapPin size={15}/> {site.shortAddress}</p><p><MessageCircle size={15}/> {site.whatsapp}</p><p><Clock3 size={15}/> {site.hoursShort}</p></div>
       </div><div className="footer-bottom"><span>© {new Date().getFullYear()} {site.name}. All rights reserved.</span><span className="footer-legal"><Link to="/privacy-policy">Privacy policy</Link> · <Link to="/terms">Terms</Link> · <Link to="/refund-policy">Refund policy</Link> <i/> Built to make digital tasks simpler.</span></div></div></footer>
 
@@ -76,6 +74,12 @@ export default function Layout() {
               <span className="quick-contact-icon"><MessageCircle size={18} /></span>
               <span><strong>Send an enquiry</strong><small>Tell us what you need help with</small></span><ArrowUpRight size={16} />
             </Link>
+            {whatsappLink(site.whatsapp) && (
+              <a href={whatsappLink(site.whatsapp, 'Hello SevaPoint, I need help with a service.')} target="_blank" rel="noopener noreferrer" className="quick-contact-option">
+                <span className="quick-contact-icon"><MessageCircle size={18} /></span>
+                <span><strong>WhatsApp us</strong><small>Quick questions, quick replies</small></span><ArrowUpRight size={16} />
+              </a>
+            )}
             <a href={site.mapUrl} target="_blank" rel="noopener noreferrer" className="quick-contact-option">
               <span className="quick-contact-icon"><MapPin size={18} /></span>
               <span><strong>Get directions</strong><small>Find our centre in {site.city}</small></span><ArrowUpRight size={16} />

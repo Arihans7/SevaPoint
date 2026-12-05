@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Clock3, FileCheck2, FileText, MessageCircle, ScanLine, Search, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Clock3, FileCheck2, FileText, MessageCircle, ScanLine, ShieldCheck, Zap } from 'lucide-react';
+import ServiceSearch from '../ServiceSearch';
 
 export default function HeroSection() {
   return (
@@ -25,7 +26,7 @@ export default function HeroSection() {
               <div><span className="desk-kicker">SEVAPOINT SERVICE DESK</span><h3>What can we help<br/>you with today?</h3></div>
               <div className="desk-mark"><FileCheck2 size={22}/></div>
             </div>
-            <div className="desk-search"><Search size={16}/><span>Find a service or application</span></div>
+            <ServiceSearch className="desk-search" />
             <div className="desk-list">
               <Link to="/services" className="desk-row"><span className="desk-row-icon"><FileText size={17}/></span><span><strong>Government applications</strong><small>Forms, schemes & certificates</small></span><ArrowUpRight size={16}/></Link>
               <Link to="/notices" className="desk-row"><span className="desk-row-icon amber"><BriefcaseBusiness size={17}/></span><span><strong>Jobs & examination forms</strong><small>Recruitment and application support</small></span><ArrowUpRight size={16}/></Link>
