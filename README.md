@@ -7,8 +7,9 @@ A responsive frontend demo built with React + Vite. It follows the supplied refe
 1. Install Node.js (LTS).
 2. Open this folder in VS Code.
 3. Run `npm install`
-4. Run `npm run dev`
-5. Open the local URL printed by Vite (usually `http://localhost:5173`).
+4. Copy `.env.example` to `.env.local` and fill in the Firebase web config (Firebase Console → Project settings → Your apps).
+5. Run `npm run dev`
+6. Open the local URL printed by Vite (usually `http://localhost:5173`).
 
 ## Build for production
 
@@ -16,6 +17,35 @@ A responsive frontend demo built with React + Vite. It follows the supplied refe
 npm run build
 npm run preview
 ```
+
+## Firebase (development backend)
+
+- Project: `sevapoint-dev` (Auth + Firestore in `asia-south1`). Plan and data structure: `doc/firebase-plan.md`.
+- Only `src/firebase/` and `src/services/` import Firebase, so the backend can be replaced later.
+- Security rules: `firestore.rules`, `storage.rules`. Deploy with `npx firebase-tools deploy --only firestore`.
+- Make an admin: register on the site, then in Firestore set `users/{uid}.role` to `"admin"`.
+- Uploaded files stay in the browser (IndexedDB) until Cloud Storage is enabled (Blaze plan) and `VITE_DOCUMENT_STORAGE=firebase` is set.
+
+## Project structure
+
+```
+src/
+  App.jsx              all routes (React Router)
+  main.jsx             app entry
+  firebase/            Firebase initialisation (reads .env.local)
+  services/            all backend calls: auth, catalogue, applications, documents, audit log
+  context/             shared state: login, applications, service catalogue
+  data/                services, notices, tools, business details (site.js)
+  lib/                 helpers: IndexedDB documents, file tools, page titles
+  components/          Layout (header/footer), Brand, route guard, modals
+  components/sections/ reusable page sections (hero, services, notices, tools, ...)
+  pages/               public pages: /, /services, /notices, /about, /contact, 404
+  portal/              /login, /register, /customer/dashboard, /customer/applications/new
+  admin/               /admin/login, /admin/dashboard, /admin/applications, /admin/customers, /admin/services
+```
+
+Business details (address, phone, hours) are edited in `src/data/site.js`.
+Deep links need an SPA fallback on the host; `vercel.json` provides it for Vercel.
 
 ## Included in this first version
 

@@ -1,0 +1,30 @@
+rules_version = '2';
+// SevaPoint Cloud Storage rules — used once Storage is enabled (Blaze plan) and VITE_DOCUMENT_STORAGE=firebase.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function ownsApp(appId) {
+      return request.auth != null
+        && firestore.get(/databases/(default)/documents/applications/$(appId)).data.customerId == request.auth.uid;
+    }
+
+    match /applications/{appId}/{fileName} {
+      allow read: if isAdmin() || ownsApp(appId);
+      allow create: if ownsApp(appId)
+                    && request.resource.size < 10 * 1024 * 1024
+                    && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+      allow update, delete: if false;
+    }
+    match /final/{appId}/{fileName} {
+      allow read: if isAdmin() || ownsApp(appId);
+      allow write: if isAdmin();
+    }
+    match /public/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,91 @@
+rules_version = '2';
+// SevaPoint Firestore rules — DEVELOPMENT version (see doc/firebase-plan.md §6.3 for production gaps).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && me().role == 'admin'; }
+    function app(appId) { return get(/databases/$(database)/documents/applications/$(appId)).data; }
+    function ownsApp(appId) { return signedIn() && app(appId).customerId == request.auth.uid; }
+
+    // Status changes a customer may make themselves (PRD §7).
+    // "Information required" is the current name of "Action required" until task A-11 renames it.
+    function customerCanMove(from, to) {
+      return (from == 'Draft' && to in ['Draft', 'Submitted', 'Cancelled'])
+          || (from == 'Submitted' && to == 'Cancelled')
+          || (from in ['Action required', 'Information required'] && to in ['Under review', 'Cancelled']);
+    }
+
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      // Anyone registering is always a customer.
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == 'customer'
+                    && request.resource.data.status == 'active';
+      // Customers cannot change their own role, status or email.
+      allow update: if isAdmin()
+                    || (signedIn() && request.auth.uid == uid
+                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'email']));
+      allow delete: if false;
+    }
+
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /services/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    match /notices/{id} {
+      allow read: if resource.data.isVisible == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /enquiries/{id} {
+      allow create: if request.resource.data.status == 'New'
+                    && request.resource.data.keys().hasOnly(['name', 'phone', 'serviceInterest', 'message', 'status', 'createdAt']);
+      allow read, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /counters/applications {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn() && request.resource.data.lastNumber == 1);
+      allow update: if isAdmin() || (signedIn() && request.resource.data.lastNumber == resource.data.lastNumber + 1);
+    }
+
+    match /applications/{appId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if signedIn()
+                    && request.resource.data.customerId == request.auth.uid
+                    && request.resource.data.status in ['Draft', 'Submitted'];
+      allow update: if isAdmin()
+                    || (signedIn()
+                        && resource.data.customerId == request.auth.uid
+                        && customerCanMove(resource.data.status, request.resource.data.status)
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['status', 'formData', 'cancelReason', 'updatedAt', 'submittedAt', 'documentCount']));
+      allow delete: if false;
+
+      match /statusHistory/{id} {
+        allow read: if isAdmin() || ownsApp(appId);
+        allow create: if signedIn() && request.resource.data.changedBy == request.auth.uid
+                      && (isAdmin() || ownsApp(appId));
+        allow update, delete: if false;
+      }
+      match /documents/{docId} {
+        allow read: if isAdmin() || ownsApp(appId);
+        allow create: if isAdmin() || (ownsApp(appId) && request.resource.data.status == 'Uploaded');
+        allow update: if isAdmin();
+        allow delete: if false;
+      }
+      match /internalNotes/{id} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    match /auditLogs/{id} {
+      allow create: if signedIn() && request.resource.data.actorId == request.auth.uid;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}
