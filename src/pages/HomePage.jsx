@@ -2,6 +2,8 @@ import React from 'react';
 import usePageTitle from '../lib/usePageTitle';
 import HeroSection from '../components/sections/HeroSection';
 import ServicesSection from '../components/sections/ServicesSection';
+import PopularServices from '../components/sections/PopularServices';
+import WhyChooseSection from '../components/sections/WhyChooseSection';
 import UpdatesSection from '../components/sections/UpdatesSection';
 import ToolsSection from '../components/sections/ToolsSection';
 import ProcessSection from '../components/sections/ProcessSection';
@@ -13,9 +15,11 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
+      <PopularServices />
       <ServicesSection />
-      <UpdatesSection />
+      <UpdatesSection limit={4} />
       <ToolsSection />
+      <WhyChooseSection />
       <ProcessSection />
       <AboutBand />
       <ContactSection />
