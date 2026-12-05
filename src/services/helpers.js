@@ -33,6 +33,7 @@ export const friendlyError = (error) => {
     'auth/requires-recent-login': 'For your security, please log out and log in again before doing this.',
     'auth/operation-not-allowed': 'Email/password sign-in is not enabled for this project.',
     'permission-denied': 'You do not have permission to do this.',
+    'app/account-suspended': 'This account has been suspended. Please contact the SevaPoint centre.',
     unavailable: 'The service is temporarily unavailable. Please check your connection and try again.',
   };
   return messages[code] || error?.message || 'Something went wrong. Please try again.';

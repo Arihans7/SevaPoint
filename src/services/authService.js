@@ -4,7 +4,7 @@ import {
   sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword, updateProfile,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase/config';
+import { auth, db, getAccountCreatorAuth } from '../firebase/config';
 import { fromDoc } from './helpers';
 
 // Profile fields a customer may edit themselves. role, status and email are managed elsewhere.
@@ -31,7 +31,10 @@ export function watchAuth(callback) {
   return onAuthStateChanged(auth, async (firebaseUser) => {
     if (!firebaseUser) { callback(null); return; }
     try {
-      callback(await loadUser(firebaseUser));
+      const user = await loadUser(firebaseUser);
+      // A suspended account is signed out even if it was already logged in.
+      if (user.status === 'suspended') { await signOut(auth); callback(null); return; }
+      callback(user);
     } catch (error) {
       console.error('Could not load the user profile', error);
       callback({ uid: firebaseUser.uid, email: firebaseUser.email, fullName: firebaseUser.displayName || '', role: 'customer', status: 'active', profile: {} });
@@ -55,9 +58,17 @@ export async function register({ fullName, mobile, email, password }) {
   return loadUser(user);
 }
 
+/** An error with a code that friendlyError() understands. */
+const appError = (code, message) => Object.assign(new Error(message), { code });
+
 export async function login(email, password) {
   const { user } = await signInWithEmailAndPassword(auth, email, password);
-  return loadUser(user);
+  const loaded = await loadUser(user);
+  if (loaded.status === 'suspended') {
+    await signOut(auth);
+    throw appError('app/account-suspended', 'This account has been suspended.');
+  }
+  return loaded;
 }
 
 export const logout = () => signOut(auth);
@@ -77,4 +88,29 @@ export async function saveProfile(uid, values) {
   await updateDoc(userRef(uid), { ...update, updatedAt: serverTimestamp() });
   if (auth.currentUser && update.fullName) await updateProfile(auth.currentUser, { displayName: update.fullName });
   return update;
+}
+
+/**
+ * Admin: creates a login for someone else (customer or admin) without signing the admin out.
+ * The users/{uid} record is written with the admin's own session, so the security rules check that it is an admin.
+ */
+export async function createAccountByAdmin({ fullName, mobile, email, password, role }, actor) {
+  const creatorAuth = getAccountCreatorAuth();
+  const { user } = await createUserWithEmailAndPassword(creatorAuth, email, password);
+  try {
+    await updateProfile(user, { displayName: fullName });
+  } finally {
+    await signOut(creatorAuth);
+  }
+  await setDoc(userRef(user.uid), {
+    role,
+    status: 'active',
+    fullName,
+    mobile,
+    email,
+    createdBy: actor?.uid || '',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return user.uid;
 }

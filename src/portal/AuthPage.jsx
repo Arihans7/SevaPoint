@@ -8,16 +8,16 @@ import { friendlyError } from '../services/helpers';
 import { safeNextPath } from '../lib/storage';
 import usePageTitle from '../lib/usePageTitle';
 
-/** Login, registration and admin sign-in screens. `mode` is 'login' | 'register' | 'admin'. */
+/** Login and registration. One login for everyone: admins go to the admin console, customers to their account. `mode` is 'login' | 'register'. */
 export default function AuthPage({ mode }) {
-  const { register, login, adminLogin } = useApp();
+  const { register, login } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [authMessage, setAuthMessage] = useState(location.state?.pendingService ? 'Please log in or create an account to continue with this application.' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  usePageTitle(mode === 'register' ? 'Create account' : mode === 'admin' ? 'Admin sign in' : 'Login');
+  usePageTitle(mode === 'register' ? 'Create account' : 'Login');
 
   const nextPath = safeNextPath(searchParams.get('next'));
   const pendingService = nextPath?.startsWith('/customer/applications/new')
@@ -34,14 +34,6 @@ export default function AuthPage({ mode }) {
     const email = String(form.get('email') || '').trim().toLowerCase();
     const password = String(form.get('password') || '');
 
-    if (mode === 'admin') {
-      setBusy(true);
-      const error = await adminLogin(email, password);
-      setBusy(false);
-      if (error) { setAuthMessage(error); return; }
-      finish('/admin/dashboard');
-      return;
-    }
     if (mode === 'register') {
       if (password !== String(form.get('confirmPassword') || '')) {
         setAuthMessage('Passwords do not match. Please try again.');
@@ -60,10 +52,13 @@ export default function AuthPage({ mode }) {
       return;
     }
     setBusy(true);
-    const error = await login(email, password);
+    const { error, user } = await login(email, password);
     setBusy(false);
     if (error) { setAuthMessage(error); return; }
-    finish('/customer/dashboard');
+    // Admins only follow an /admin link; customers never get sent into /admin.
+    const isAdmin = user.role === 'admin';
+    const allowedNext = nextPath && (isAdmin ? nextPath.startsWith('/admin') : !nextPath.startsWith('/admin'));
+    navigate(allowedNext ? nextPath : (isAdmin ? '/admin/dashboard' : '/customer/dashboard'), { replace: true });
   };
 
   const handleForgotPassword = async (event) => {
@@ -88,7 +83,7 @@ export default function AuthPage({ mode }) {
       <div className="auth-layout">
         <section className="auth-welcome">
           <div className="auth-welcome-badge"><ShieldCheck size={15}/> YOUR DIGITAL SERVICE COMPANION</div>
-          <h1>{mode === 'register' ? <>Get started with<br/><span>SevaPoint.</span></> : mode === 'admin' ? <>Manage services<br/><span>with SevaPoint.</span></> : <>Welcome back<br/><span>to SevaPoint.</span></>}</h1>
+          <h1>{mode === 'register' ? <>Get started with<br/><span>SevaPoint.</span></> : <>Welcome back<br/><span>to SevaPoint.</span></>}</h1>
           <p>Keep your service journey organised. Create your account to prepare for applications, save your basic details and access your services in one place.</p>
           <div className="auth-benefits">
             <div><CheckCircle2 size={17}/><span>Explore services and application assistance</span></div>
@@ -99,10 +94,9 @@ export default function AuthPage({ mode }) {
         </section>
         <section className="auth-card">
           <div className="auth-card-mark"><UserRound size={21}/></div>
-          <div className="eyebrow">{mode === 'register' ? 'CREATE YOUR ACCOUNT' : mode === 'admin' ? 'ADMINISTRATOR ACCESS' : 'CUSTOMER ACCOUNT'}</div>
-          <h2>{mode === 'register' ? 'Create an account' : mode === 'admin' ? 'Admin sign in' : 'Sign in to continue'}</h2>
-          <p className="auth-card-intro">{mode === 'register' ? 'A few details to get your SevaPoint account ready.' : mode === 'admin' ? 'Sign in to manage customer requests and the service catalogue.' : 'Enter your account details to continue.'}</p>
-          {mode === 'admin' && <div className="admin-demo-credentials"><strong>Administrator access</strong><small>Sign in with an account that has the admin role. Admin roles are assigned in the Firebase console (users → role: "admin").</small></div>}
+          <div className="eyebrow">{mode === 'register' ? 'CREATE YOUR ACCOUNT' : 'SIGN IN'}</div>
+          <h2>{mode === 'register' ? 'Create an account' : 'Sign in to continue'}</h2>
+          <p className="auth-card-intro">{mode === 'register' ? 'A few details to get your SevaPoint account ready.' : 'Customers and SevaPoint staff sign in here with the same form.'}</p>
           {pendingService && <div className="auth-redirect-note"><FileCheck2 size={16}/><span>After signing in, you’ll continue to <strong>{pendingService}</strong>.</span></div>}
           <form className="auth-form" onSubmit={handleSubmit} key={mode}>
             {mode === 'register' && <>
@@ -119,14 +113,12 @@ export default function AuthPage({ mode }) {
               {busy ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Login to account'} <ArrowRight size={16}/>
             </button>
           </form>
-          {mode !== 'admin'
-            ? <div className="auth-switch">
-                {mode === 'register' ? 'Already have an account?' : 'New to SevaPoint?'}
-                <button type="button" onClick={() => switchMode(mode === 'register' ? '/login' : '/register')}>
-                  {mode === 'register' ? 'Log in' : 'Create account'}
-                </button>
-              </div>
-            : <div className="auth-switch">Customer account? <button type="button" onClick={() => switchMode('/login')}>Customer login</button></div>}
+          <div className="auth-switch">
+            {mode === 'register' ? 'Already have an account?' : 'New to SevaPoint?'}
+            <button type="button" onClick={() => switchMode(mode === 'register' ? '/login' : '/register')}>
+              {mode === 'register' ? 'Log in' : 'Create account'}
+            </button>
+          </div>
           <p className="auth-demo-note">Development version: accounts are stored in the SevaPoint test system. Please do not enter real Aadhaar, PAN, bank or other sensitive information yet.</p>
         </section>
       </div>

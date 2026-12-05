@@ -1,9 +1,10 @@
 // Service catalogue: categories/{id} and services/{id} in Firestore.
 // Services are never deleted (PRD §6.5); "remove" sets isVisible: false.
-import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { getRequiredDocuments, services as defaultCategories, slugify } from '../data/services';
 import { fromDoc } from './helpers';
+import { logAction } from './auditService';
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.title || a.name).localeCompare(String(b.title || b.name));
 
@@ -42,7 +43,10 @@ export const defaultCatalog = () => defaultCategories.map((category, index) => (
   iconName: category.iconName,
   order: index + 1,
   items: category.items,
-  services: category.items.map((name, order) => ({ id: slugify(name), name, categoryId: category.slug, order })),
+  services: category.items.map((name, order) => ({
+    id: slugify(name), slug: slugify(name), name, categoryId: category.slug, categoryTitle: category.title, order: order + 1,
+    documents: getRequiredDocuments(name), isOpen: true, dependsOnGovtOffice: true, serviceCharge: null, governmentFee: null,
+  })),
 }));
 
 /**
@@ -108,9 +112,10 @@ export async function addService(category, name) {
   if (existing.exists() && existing.data().isVisible !== false) throw new Error('This service already exists.');
   if (existing.exists()) {
     await updateDoc(ref, { isVisible: true, categoryId: category.id, categoryTitle: category.title, updatedAt: serverTimestamp() });
-    return;
+    return id;
   }
   await setDoc(ref, newServiceRecord({ name, category, order: (category.services?.length || 0) + 1 }));
+  return id;
 }
 
 /** Admin: creates a category with its first service. */
@@ -135,3 +140,73 @@ export async function hideCategory(category) {
   category.services.forEach(service => batch.update(doc(db, 'services', service.id), { isVisible: false, updatedAt: serverTimestamp() }));
   await batch.commit();
 }
+
+// ---------- Admin: full service details (T-02) ----------
+
+/** Admin: every service and category, hidden ones included. Calls callback({ services, categories }). */
+export function watchCatalogForAdmin(callback, onError) {
+  let services = null;
+  let categories = null;
+  const emit = () => { if (services && categories) callback({ services: [...services].sort(byOrder), categories: [...categories].sort(byOrder) }); };
+  const stopServices = onSnapshot(collection(db, 'services'), snapshot => { services = snapshot.docs.map(fromDoc); emit(); }, onError);
+  const stopCategories = onSnapshot(collection(db, 'categories'), snapshot => { categories = snapshot.docs.map(fromDoc); emit(); }, onError);
+  return () => { stopServices(); stopCategories(); };
+}
+
+/** Admin: one service, hidden or not. */
+export const getService = async (id) => fromDoc(await getDoc(doc(db, 'services', id)));
+
+/** Editable service fields; anything else in `values` is ignored. */
+const SERVICE_FIELDS = ['code', 'name', 'slug', 'categoryId', 'categoryTitle', 'shortDescription', 'fullDescription', 'serviceCharge', 'governmentFee',
+  'documents', 'eligibility', 'instructions', 'processingTime', 'processingDays', 'dependsOnGovtOffice', 'isOpen', 'isVisible', 'popular', 'order'];
+
+/**
+ * Admin: saves a service. A changed charge or fee is written to services/{id}/priceHistory, and the change is audit-logged.
+ * Old applications keep the price they were submitted with (it is copied into the application).
+ */
+export async function updateService(service, values, actor) {
+  const changes = Object.fromEntries(SERVICE_FIELDS.filter(key => key in values).map(key => [key, values[key]]));
+  if (changes.slug && changes.slug !== service.slug) {
+    const clash = await getDocs(query(collection(db, 'services'), where('slug', '==', changes.slug)));
+    if (clash.docs.some(item => item.id !== service.id)) throw new Error('Another service already uses this web address (slug). Please choose a different one.');
+  }
+  const priceChanged = (changes.serviceCharge ?? null) !== (service.serviceCharge ?? null) || (changes.governmentFee ?? null) !== (service.governmentFee ?? null);
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'services', service.id), { ...changes, updatedAt: serverTimestamp() });
+  if (priceChanged) {
+    batch.set(doc(collection(db, 'services', service.id, 'priceHistory')), {
+      oldServiceCharge: service.serviceCharge ?? null,
+      newServiceCharge: changes.serviceCharge ?? null,
+      oldGovernmentFee: service.governmentFee ?? null,
+      newGovernmentFee: changes.governmentFee ?? null,
+      changedBy: actor?.uid || '',
+      changedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+  logAction(actor, priceChanged ? 'service.price_changed' : 'service.updated', { type: 'service', id: service.id },
+    priceChanged ? { serviceCharge: [service.serviceCharge ?? null, changes.serviceCharge ?? null], governmentFee: [service.governmentFee ?? null, changes.governmentFee ?? null] } : {});
+}
+
+/** Admin: price changes of a service, newest first. */
+export async function listPriceHistory(serviceId) {
+  const snapshot = await getDocs(collection(db, 'services', serviceId, 'priceHistory'));
+  return snapshot.docs.map(fromDoc).sort((a, b) => (b.changedAt?.getTime?.() || 0) - (a.changedAt?.getTime?.() || 0));
+}
+
+/** Admin: saves a category's details. Renaming also updates categoryTitle on its services. */
+export async function updateCategory(category, values, services, actor) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'categories', category.id), {
+    title: values.title, description: values.description, tag: values.tag, order: values.order, isVisible: values.isVisible, updatedAt: serverTimestamp(),
+  });
+  if (values.title !== category.title) {
+    services.filter(service => service.categoryId === category.id)
+      .forEach(service => batch.update(doc(db, 'services', service.id), { categoryTitle: values.title, updatedAt: serverTimestamp() }));
+  }
+  await batch.commit();
+  logAction(actor, 'category.updated', { type: 'category', id: category.id });
+}
+
+/** Admin: shows a hidden service on the website again. */
+export const showService = (serviceId) => updateDoc(doc(db, 'services', serviceId), { isVisible: true, updatedAt: serverTimestamp() });
