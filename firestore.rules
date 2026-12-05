@@ -19,10 +19,12 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
-      // Anyone registering is always a customer.
-      allow create: if signedIn() && request.auth.uid == uid
-                    && request.resource.data.role == 'customer'
-                    && request.resource.data.status == 'active';
+      // Anyone registering is always a customer. Admins can create accounts for others (Admin → Accounts).
+      allow create: if (signedIn() && request.auth.uid == uid
+                        && request.resource.data.role == 'customer'
+                        && request.resource.data.status == 'active')
+                    || (isAdmin() && request.resource.data.role in ['customer', 'admin']
+                        && request.resource.data.status == 'active');
       // Customers cannot change their own role, status or email.
       allow update: if isAdmin()
                     || (signedIn() && request.auth.uid == uid
@@ -32,6 +34,11 @@ service cloud.firestore {
 
     match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
     match /services/{id}   { allow read: if true; allow write: if isAdmin(); }
+    // Price changes are kept forever (PRD §6.5): admins can add and read, nobody can edit or delete.
+    match /services/{id}/priceHistory/{entry} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
     match /settings/{id}   { allow read: if true; allow write: if isAdmin(); }
 
     match /notices/{id} {
@@ -39,10 +46,19 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Contact form: anyone may send one (no login), with size limits. Only admins read or update.
     match /enquiries/{id} {
       allow create: if request.resource.data.status == 'New'
-                    && request.resource.data.keys().hasOnly(['name', 'phone', 'serviceInterest', 'message', 'status', 'createdAt']);
-      allow read, update: if isAdmin();
+                    && request.resource.data.keys().hasOnly(['name', 'phone', 'serviceInterest', 'message', 'status', 'createdAt'])
+                    && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+                    && request.resource.data.phone is string && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
+                    && request.resource.data.serviceInterest is string && request.resource.data.serviceInterest.size() <= 120
+                    && request.resource.data.message is string && request.resource.data.message.size() <= 1000
+                    && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt', 'updatedBy', 'repliedAt'])
+                    && request.resource.data.status in ['New', 'Replied', 'Closed'];
       allow delete: if false;
     }
 

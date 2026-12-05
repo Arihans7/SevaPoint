@@ -13,6 +13,8 @@
 |---|---|---|
 | 05 Dec 2026 | Task 0 | `.gitignore` banaya, aur `node_modules/` aur `dist/` git se hataye (files disk par hain) |
 | 05 Dec 2026 | Decision | Database: **Firebase** (Auth + Firestore + Storage, Mumbai region), development phase ke liye. Plan: `doc/firebase-plan.md`. Production ke time dobara review hoga. |
+| 05 Dec 2026 | Ek hi login + Accounts | Alag admin login hataya: `/login` se sab login karte hain, role dekh kar admin → `/admin/dashboard`, customer → `/customer/dashboard` (`/admin/login` ab `/login` par jaata hai). Naya page Admin → **Accounts** (`/admin/accounts`): admin/customer login banana (temporary password, admin logout nahi hota), role badalna, suspend/activate, password reset email. Suspended account login nahi kar sakta. Rules: admin `users/{uid}` bana sakta hai. |
+| 05 Dec 2026 | Public website T-01 se T-10 | Service detail page, admin service edit + price history, services filters/sort, category page, home search + popular + why-us, notices (Firestore + admin), enquiry form + inbox, business settings, About/Contact (map, WhatsApp, chhuttiyan), policy details admin se. 124 browser checks pass. R1: 47% → 79%. |
 | 05 Dec 2026 | Firebase lagaya | Login/register Firebase Auth se, data Firestore (Mumbai) mein, Security Rules deploy, `src/services/` layer, forgot password, reference no. `SP-2026-000001`, status history, audit log, 66 services Firestore mein import. Fixed admin password aur localStorage hata diye. Test: register → apply → cancel → admin update → rules (customer dusre ka data nahi dekh sakta), sab pass. |
 | 05 Dec 2026 | Task 9 + 10 (R1-10, R1-11) | `/faq` page (search, topic filter), teeno policy pages draft mein (placeholders highlight), footer links, register mein Terms checkbox |
 | 05 Dec 2026 | Task 1 (R1-14) | React Router lagaya, `main.jsx` ko alag files mein toda, har page ka title, 404 page, login ke bina customer/admin pages band, `vercel.json` SPA rewrite |
@@ -22,18 +24,18 @@
 ## 📊 Overall Progress
 
 ```
-Overall (poora PRD)       █████░░░░░░░░░░░░░░░  25%
+Overall (poora PRD)       ██████░░░░░░░░░░░░░░  32%
 ```
 
 | Section | Progress | Done | Partial | Baki |
 |---|---|:-:|:-:|:-:|
-| Release 1: Public Website | `█████████░░░░░░░░░░░` **47%** | 4 | 10 | 5 |
+| Release 1: Public Website | `████████████████░░░░` **79%** | 12 | 6 | 1 |
 | Release 2: Customer Portal | `██████░░░░░░░░░░░░░░` **32%** | 4 | 8 | 13 |
-| Release 2: Admin Dashboard | `████░░░░░░░░░░░░░░░░` **20%** | 1 | 7 | 14 |
+| Release 2: Admin Dashboard | `█████░░░░░░░░░░░░░░░` **23%** | 2 | 6 | 14 |
 | Release 2: Payments & Notifications | `░░░░░░░░░░░░░░░░░░░░` **0%** | 0 | 0 | 7 |
 | Backend, Security & Hosting | `███░░░░░░░░░░░░░░░░░` **14%** | 0 | 4 | 10 |
 | Release 3: Optional Extras | `░░░░░░░░░░░░░░░░░░░░` **0%** | 0 | 0 | 7 |
-| **Total (94 features)** | `█████░░░░░░░░░░░░░░░` **25%** | **9** | **29** | **56** |
+| **Total (94 features)** | `██████░░░░░░░░░░░░░░` **32%** | **18** | **24** | **52** |
 
 **Progress kaise count kiya:** ✅ Done = 1 point, 🟡 Partial = 0.5 point, ❌ Baki = 0 point.
 Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, har block = 5%.
@@ -52,28 +54,31 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 
 ---
 
-## 1. Release 1: Public Website — `█████████░░░░░░░░░░░` 47%
+## 1. Release 1: Public Website — `████████████████░░░░` 79%
 
 ### ✅ / 🟡 Jo ban chuka hai
 
 | ID | Feature | Status | Kahan hai (code) | Kya kaam karta hai | Kya baki hai |
 |---|---|:-:|---|---|---|
-| R1-01 | Home page | 🟡 | `pages/HomePage.jsx`, `components/sections/HeroSection.jsx` | Headline, intro, "Explore services" button, service desk card, "How it works" ke 4 steps (`sections/ProcessSection.jsx`) | Home banner ka search box sirf dikhta hai, kaam nahi karta (`HeroSection.jsx`, `.desk-search`). "Popular services" section nahi hai. "Why choose us" section chhota hai. |
-| R1-02 | Services listing | 🟡 | `pages/ServicesPage.jsx`, `sections/ServicesSection.jsx`, data `data/services.js` | 10 category cards. Search sab services mein dhoondhta hai. Har service par click karne se application form khulta hai. | Har card par shuru ka price, category filter, open/closed filter, sorting |
-| R1-04 | Service categories | 🟡 | `sections/ServicesSection.jsx` | Categories cards ke roop mein dikhti hain | Har category ka alag page (`/categories/:slug`) |
-| R1-05 | About Us | 🟡 | `pages/AboutPage.jsx` (`/about`), `sections/AboutBand.jsx` | Ek paragraph aur "How it works" | Experience, location, working hours, photos |
-| R1-06 | Contact Us | 🟡 | `pages/ContactPage.jsx` (`/contact`), `sections/ContactSection.jsx`, details `data/site.js` | Address, phone aur hours ke liye jagah bani hai. Floating button mein Google Maps link hai (`components/Layout.jsx`). | Asli address aur phone (abhi placeholder), WhatsApp link, email, page par map, holidays |
-| R1-07 | Contact / enquiry form | 🟡 | `sections/ContactSection.jsx` (`#enquiry`) | Form dikhta hai, submit karne par success message aata hai | Kuch save ya send nahi hota |
-| R1-09 | Notices / Jobs & Forms | 🟡 | data `data/notices.js`, UI `pages/NoticesPage.jsx` (`/notices`), `sections/UpdatesSection.jsx` | 4 demo notices, category filter chips | Admin se add, edit ya hide nahi kar sakte. Start/end date, link ya file nahi hai. |
-| R1-12 | Admin se services manage karna | 🟡 | `AdminServices` in `admin/AdminPages.jsx` (`/admin/services`) | Service ya category add aur remove karna, localStorage mein save hota hai | Edit, price, hide ya switch off (dekho A-18) |
-| R1-15 | Responsive design | ✅ | `styles.css` | Mobile menu, aur layout har screen size par sahi | — |
-| R1-14 | Page routing (React Router) | 🟡 | `App.jsx`, `components/Layout.jsx`, `components/RequireAuth.jsx` | `/`, `/services`, `/notices`, `/about`, `/contact`, `/login`, `/register`, `/admin/login`, `/customer/dashboard`, `/customer/applications/new`, `/admin/*` aur 404 page. Har page ka apna title (`lib/usePageTitle.js`). Login ke bina customer/admin pages nahi khulte. Code ab alag files mein hai. | `/services/:slug`, `/categories/:slug` (apne tasks mein). `/faq` aur policy pages ban gaye. |
+| R1-01 | Home page | ✅ | `pages/HomePage.jsx`, `sections/HeroSection.jsx`, `components/ServiceSearch.jsx`, `sections/PopularServices.jsx`, `sections/WhyChooseSection.jsx` | Hero search box suggestions ke saath (↑/↓/Enter), "Popular services" (admin ke tick kiye hue, warna default 6), "Why SevaPoint" ke 4 points, home par 4 notices | — |
+| R1-02 | Services listing | ✅ | `pages/ServicesPage.jsx`, `components/ServiceCard.jsx` | Har service ka card: charge, Open/Closed, Popular. Search, category chips, "sirf open", sort (naam, popular, sabse kam charge). Filters URL mein (`?q=&category=&open=1&sort=`). | — |
+| R1-03 | Service detail page | ✅ | `pages/ServiceDetailPage.jsx` (`/services/:slug`) | Description, documents, eligibility, steps, **cafe charge aur govt fee alag**, processing time, open/closed, Apply now, related services, breadcrumb, 404 | — |
+| R1-04 | Service categories | ✅ | `pages/CategoryPage.jsx` (`/categories/:slug`) | Category ka page uski saari services ke saath, baaki categories ke links | — |
+| R1-05 | About Us | 🟡 | `pages/AboutPage.jsx`, data Admin → Settings | Intro, "since …", highlights, address, hours, services ki ginti | Photos (Storage chahiye), client se asli text |
+| R1-06 | Contact Us | 🟡 | `pages/ContactPage.jsx`, `lib/business.js`, Admin → Settings | Call, WhatsApp, email, directions buttons, Google Map, hours aur chhuttiyan. Sab Settings se. | ⛔ Client se asli address, phone, WhatsApp |
+| R1-07 | Contact / enquiry form | ✅ | `sections/ContactSection.jsx`, `services/enquiryService.js` | Firestore `enquiries` mein save (bina login), 10 digit mobile check, honeypot spam check, Rules mein size limit | — |
+| R1-08 | Enquiry inbox | ✅ | `admin/AdminEnquiries.jsx` (`/admin/enquiries`) | New → Replied → Closed, private note, Call/WhatsApp buttons, sidebar mein naye ka count | — |
+| R1-09 | Notices / Jobs & Forms | ✅ | `services/noticeService.js`, `admin/AdminNotices.jsx` (`/admin/notices`), `sections/UpdatesSection.jsx` | Admin add/edit/hide, last date, official link, "show from / hide after" dates. Expire hote hi apne aap hat jaata hai. | PDF upload (Storage ke baad) |
+| R1-12 | Admin se services manage karna | ✅ | `admin/AdminPages.jsx`, `admin/AdminServiceEdit.jsx` | Table + poora edit form (charge, fee, docs, steps, time, open, popular), price history, category edit, hide/show | — |
+| R1-13 | Website content management | 🟡 | `admin/AdminSettings.jsx` (`/admin/settings`), `services/settingsService.js` | Business details, hours, chhuttiyan, About text, policy details admin se | FAQs aur policy ka poora text admin se edit karna |
+| R1-15 | Responsive design | ✅ | `styles.css` | Mobile menu, aur layout har screen size par sahi (har naye page ka mobile test) | — |
+| R1-14 | Page routing (React Router) | 🟡 | `App.jsx` | Saare routes, `/services/:slug`, `/categories/:slug` bhi | SEO meta / sitemap / pre-render (T-11) |
 | R1-16 | Login / Register buttons | ✅ | `components/Layout.jsx` | User Login, My Account, Admin Portal | — |
-| R1-17 | Apply ke liye login redirect | ✅ | `startApplication` in `context/AppContext.jsx` | Bina login ke Apply dabao to `/login?next=…` khulta hai. Login ya register ke baad wahi service ka form khulta hai. | — |
+| R1-17 | Apply ke liye login redirect | ✅ | `startApplication` in `context/AppContext.jsx` | Bina login Apply dabao to `/login?next=…`, login ke baad wahi service ka form | — |
 
 ### ❌ Jo baki hai
 
-#### R1-03 · Service Detail Page 🔴 P1
+#### R1-03 · Service Detail Page 🔴 P1 · ✅ Done (05 Dec 2026)
 - **Description:** Har service ka apna page, jismein us service ki poori jaankari ho.
 - **Kaise kaam karega:**
   - Service card par click karne se `/services/:slug` khulega.
@@ -84,7 +89,7 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 - **Pehle kya chahiye:** R1-14 (routing). Service data model ko string se object banana (A-18).
 - **Code mein kya badlega:** `services` array (`data/services.js`) mein har item abhi sirf naam (string) hai. Usko object banana padega, jaise `{ code, slug, name, charge, govtFee, documents[], eligibility, processingDays, isOpen, order }`. `getRequiredDocuments()` (`data/services.js`) ki jagah service ka apna data use hoga.
 
-#### R1-08 · Enquiry Inbox 🟠 P2
+#### R1-08 · Enquiry Inbox 🟠 P2 · ✅ Done (05 Dec 2026)
 - **Description:** Contact form se aayi enquiries admin panel mein dikhengi.
 - **Kaise kaam karega:** Form submit hone par enquiry database mein save hogi. Admin panel ke "Enquiries" tab mein list aayegi, status ke saath: **New → Replied → Closed**. Admin status badal sakega aur note likh sakega.
 - **Position:** Public `#contact` form. Admin route `/admin/enquiries`.
@@ -96,15 +101,16 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 - **Position:** `/faq`, footer mein link.
 - **✅ Ho gaya:** `pages/FaqPage.jsx`, data `data/faqs.js` (17 sawal, 5 topics). Search box, topic filter, accordion aur "Ask the centre" button. Admin se edit karna R1-13 ka kaam hai (Firebase ke baad).
 
-#### R1-11 · Policy Pages 🔴 P1 · 🟡 Partial (05 Dec 2026)
+#### R1-11 · Policy Pages 🔴 P1 · 🟡 Partial (05 Dec 2026) — admin se bharne layak
 - **Description:** Privacy Policy, Terms & Conditions, Refund/Cancellation Policy.
 - **Kaise kaam karega:** Teen alag pages. Register karte waqt inke links ke saath "I agree" checkbox (C-01).
 - **Position:** `/privacy-policy`, `/terms`, `/refund-policy`. Links footer mein hain.
 - **✅ Ho gaya:** `pages/PolicyPage.jsx`, content `data/policies.js`. Teeno pages ka draft (DPDP Act 2023 ke hisaab se), upar "Draft for review" ka banner, aur `[brackets]` wali baatein peele rang mein highlight. Register form mein Terms + Privacy ka zaroori checkbox, aur `acceptedTermsAt` save hota hai.
 - **Baki (isliye Partial):** client se pila hissa bharwana: grievance officer, data kitne din rakhna hai, refund ke rules, kitne din mein refund, court ka sheher, aur date. Uske baad draft banner hatana.
 - **Note:** Policies ka text client ya lawyer se approve karwana hai.
+- **✅ T-10:** saari khaali jagah ab Admin → Settings → **Policy details** se bharti hain (grievance officer, retention, refund rules, court ka sheher, date). Sab bharne + "Approved" tick karne par draft banner apne aap hat jaata hai. Developer ki zarurat nahi.
 
-#### R1-13 · Website Content Management 🟠 P2
+#### R1-13 · Website Content Management 🟠 P2 · 🟡 Partial (05 Dec 2026)
 - **Description:** Website ka content admin khud badal sake, developer ki zarurat na pade.
 - **Kaise kaam karega:** Admin panel ke "Settings / Content" tab se homepage text, business info, working hours, holidays, notices, photos, FAQs aur policies edit honge.
 - **Position:** `/admin/settings`, `/admin/notices`.
@@ -123,7 +129,7 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 - **Kaise kaam karega:** i18n library (jaise `react-i18next`), aur header mein bhasha badalne ka button.
 - **Note:** PRD mein final bhasha abhi decide nahi hui hai.
 
-#### R1-19 · CAPTCHA / Spam Protection 🟠 P2
+#### R1-19 · CAPTCHA / Spam Protection 🟠 P2 · 🟡 Partial (honeypot + Rules limits; CAPTCHA baki)
 - **Description:** Contact aur registration forms par spam rokna.
 - **Kaise kaam karega:** Cloudflare Turnstile ya hCaptcha. Token server par verify hoga.
 - **Position:** Contact form, register form.
@@ -220,7 +226,7 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 
 ---
 
-## 3. Release 2: Admin Dashboard — `████░░░░░░░░░░░░░░░░` 20%
+## 3. Release 2: Admin Dashboard — `█████░░░░░░░░░░░░░░░` 23%
 
 ### ✅ / 🟡 Jo ban chuka hai
 
@@ -290,10 +296,10 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 - **Kaise kaam karega:** Application ke andar hi document ka preview, phir Accept / Reject (reason ke saath) / Replacement maango. Har view aur download audit log (A-22) mein jaayega. Saare documents ki ek khuli list kabhi nahi honi chahiye.
 - **Position:** `/admin/applications/:id`.
 
-#### A-18 · Service Management (Poori Details) 🔴 P1 · 🟡 Partial (05 Dec 2026)
+#### A-18 · Service Management (Poori Details) 🔴 P1 · ✅ Done (05 Dec 2026)
 - **Description:** Har service ki poori details chahiye.
 - **✅ Ho gaya:** Firestore mein `categories` (10) aur `services` (66) ban gaye, poore data model ke saath (code, slug, charge, govt fee, documents, eligibility, processing time, isOpen, isVisible, order). Admin "Remove" ab delete nahi karta, sirf hide (`isVisible: false`) karta hai. Code: `services/catalogService.js`.
-- **Baki:** admin panel mein in fields ko edit karne ka form, charges client se lekar bharna, aur price history.
+- **✅ T-02:** admin edit form (`/admin/services/:id/edit`), price history (`services/{id}/priceHistory`), category edit, hidden services ko wapas dikhana. Baki sirf: ⛔ client se asli charges bharna, aur service image (Storage ke baad).
 - **Fields:** service code, naam, category, chhota aur poora description, cafe charge, government fee, required documents, eligibility, instructions, processing time, image, open/closed, display order.
 - **Rules:**
   - Jis service mein applications aa chuki hain, wo delete nahi hogi, sirf switch off hogi. Abhi `removeServiceFromCategory` (`admin/AdminPages.jsx`) bina check kiye delete kar deta hai.

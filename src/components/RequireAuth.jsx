@@ -13,7 +13,8 @@ export default function RequireAuth({ role, children }) {
 
   if (!authReady) return <div className="page-loading" role="status">Loading your account…</div>;
   if (role === 'admin') {
-    return currentUser?.role === 'admin' ? children : <Navigate to={`/admin/login?next=${next}`} replace />;
+    if (!currentUser) return <Navigate to={`/login?next=${next}`} replace />;
+    return currentUser.role === 'admin' ? children : <Navigate to="/customer/dashboard" replace />;
   }
   if (!currentUser) return <Navigate to={`/login?next=${next}`} replace />;
   if (currentUser.role === 'admin') return <Navigate to="/admin/dashboard" replace />;

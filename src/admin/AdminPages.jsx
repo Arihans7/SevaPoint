@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
-import { ArrowRight, Database, Download, FileCheck2, FileText, ShieldCheck, UserRound } from 'lucide-react';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { ArrowRight, Database, Download, Eye, EyeOff, FileCheck2, FileText, Pencil, ShieldCheck, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ADMIN_STATUS_OPTIONS, CLOSED_STATUSES, updateApplicationByAdmin } from '../services/applicationService';
-import { addCategory, addService, hideCategory, hideService, importDefaultCatalog } from '../services/catalogService';
+import { addCategory, addService, hideCategory, hideService, importDefaultCatalog, showService } from '../services/catalogService';
+import { useAdminCatalog } from './AdminServiceEdit';
+import { formatRupees } from '../lib/format';
 import { listDocuments, openDocument } from '../services/documentService';
 import { logAction } from '../services/auditService';
 import { listCustomers } from '../services/userService';
@@ -147,7 +149,10 @@ export function AdminCustomers() {
 export function AdminServices() {
   const { serviceCatalog, catalogSeeded } = useApp();
   const { setAdminMessage } = useOutletContext();
+  const navigate = useNavigate();
+  const adminCatalog = useAdminCatalog();
   const [busy, setBusy] = useState(false);
+  const [serviceFilter, setServiceFilter] = useState('');
 
   const run = async (action, successMessage, form) => {
     setBusy(true);
@@ -172,7 +177,7 @@ export function AdminServices() {
     const serviceName = String(data.get('serviceName') || '').trim();
     if (!category || !serviceName) { setAdminMessage('Please choose a category and enter a service name.'); return; }
     if (category.items.some(item => item.toLowerCase() === serviceName.toLowerCase())) { setAdminMessage('This service already exists in the selected category.'); return; }
-    run(() => addService(category, serviceName), `${serviceName} was added to ${category.title}.`, form);
+    run(() => addService(category, serviceName), (id) => { navigate(`/admin/services/${id}/edit`); return `${serviceName} was added to ${category.title}. Fill in its details below.`; }, form);
   };
 
   const addServiceCategory = (event) => {
@@ -186,6 +191,8 @@ export function AdminServices() {
     if (!title || !description || !firstService) return;
     run(() => addCategory({ title, description, tag, firstService }, serviceCatalog.length), `The ${title} category has been created.`, form);
   };
+
+  const restoreService = (service) => run(() => showService(service.id), `${service.name} is visible on the website again.`);
 
   const removeService = (category, service) => {
     if (!window.confirm(`Hide ${service.name} from the public website? Existing applications are kept.`)) return;
@@ -206,7 +213,29 @@ export function AdminServices() {
           <form className="admin-form-card" onSubmit={addServiceCategory}><h3>Create a new category</h3><label>Category name<input name="newCategoryTitle" placeholder="e.g. Business Services" required maxLength="60"/></label><label>Short description<input name="newCategoryDescription" placeholder="Describe the services in this category" required maxLength="140"/></label><label>First service name<input name="firstCategoryService" placeholder="e.g. Business registration assistance" required maxLength="90"/></label><label>Category label<input name="newCategoryTag" placeholder="e.g. Business" maxLength="24"/></label><button type="submit" className="button button-outline">Create category <ArrowRight size={15}/></button></form>
         </fieldset>
       </section>
-      <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">CURRENT SERVICES</span><h2>Published service categories</h2><p>Removing hides a service from the website. It is never deleted, so existing applications keep their details.</p></div></div><div className="admin-category-list">{serviceCatalog.map(group => <article className="admin-category-card" key={group.id}><div className="admin-category-head"><div><strong>{group.title}</strong><small>{group.text}</small></div>{catalogSeeded && <button type="button" className="admin-remove-category" disabled={busy} onClick={() => removeCategory(group)}>Hide category</button>}</div><div className="admin-service-chips">{(group.services || []).map(service => <span key={service.id}>{service.name}{catalogSeeded && <button type="button" aria-label={`Hide ${service.name}`} disabled={busy} onClick={() => removeService(group, service)}>×</button>}</span>)}{!group.items.length && <small>No services in this category yet.</small>}</div></article>)}</div></section>
+      <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">CURRENT SERVICES</span><h2>Services and prices</h2><p>Edit a service to set its charges, documents and processing time. Hiding keeps it for existing applications; nothing is ever deleted.</p></div><div className="search-box admin-service-search"><input value={serviceFilter} onChange={event => setServiceFilter(event.target.value)} placeholder="Find a service..." aria-label="Find a service"/></div></div>
+        {adminCatalog.error && <div className="application-error" role="alert">{adminCatalog.error}</div>}
+        {!catalogSeeded && <p className="admin-no-documents">Import the catalogue first to edit services.</p>}
+        <div className="admin-category-list">{adminCatalog.categories.map(group => {
+          const groupServices = adminCatalog.services.filter(service => service.categoryId === group.id && (!serviceFilter.trim() || service.name.toLowerCase().includes(serviceFilter.trim().toLowerCase())));
+          if (serviceFilter.trim() && !groupServices.length) return null;
+          return <article className={group.isVisible === false ? 'admin-category-card is-hidden' : 'admin-category-card'} key={group.id}>
+            <div className="admin-category-head"><div><strong>{group.title}{group.isVisible === false && <em className="admin-hidden-tag">Hidden</em>}</strong><small>{group.description}</small></div><div className="admin-category-actions"><Link className="admin-text-button" to={`/admin/categories/${group.id}/edit`}><Pencil size={13}/> Edit category</Link>{group.isVisible !== false && <button type="button" className="admin-remove-category" disabled={busy} onClick={() => removeCategory({ ...group, services: groupServices })}>Hide category</button>}</div></div>
+            <div className="admin-table-wrap"><table className="admin-table admin-service-table"><thead><tr><th>Service</th><th>Charge</th><th>Govt fee</th><th>Status</th><th></th></tr></thead><tbody>{groupServices.map(service => (
+              <tr key={service.id} className={service.isVisible === false ? 'is-hidden' : ''}>
+                <td><strong>{service.name}</strong><small>/services/{service.slug || service.id}</small></td>
+                <td>{formatRupees(service.serviceCharge) || <span className="admin-missing">Not set</span>}</td>
+                <td>{formatRupees(service.governmentFee) || <span className="admin-missing">Not set</span>}</td>
+                <td>{service.isVisible === false ? <span className="admin-hidden-tag">Hidden</span> : service.isOpen === false ? <span className="admin-closed-tag">Closed</span> : <span className="admin-open-tag">Open</span>}{service.popular && <span className="admin-popular-tag">Popular</span>}</td>
+                <td className="admin-row-actions"><Link className="admin-icon-button" to={`/admin/services/${service.id}/edit`} aria-label={`Edit ${service.name}`}><Pencil size={14}/> Edit</Link>{service.isVisible === false
+                  ? <button type="button" className="admin-icon-button" disabled={busy} onClick={() => restoreService(service)} aria-label={`Show ${service.name}`}><Eye size={14}/> Show</button>
+                  : <button type="button" className="admin-icon-button" disabled={busy} onClick={() => removeService(group, service)} aria-label={`Hide ${service.name}`}><EyeOff size={14}/> Hide</button>}</td>
+              </tr>
+            ))}</tbody></table></div>
+            {!groupServices.length && <small className="admin-no-documents">No services in this category yet.</small>}
+          </article>;
+        })}</div>
+      </section>
     </>
   );
 }

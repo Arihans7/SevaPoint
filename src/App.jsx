@@ -5,6 +5,8 @@ import RequireAuth from './components/RequireAuth';
 import ScrollManager from './components/ScrollManager';
 import HomePage from './pages/HomePage';
 import ServicesPage from './pages/ServicesPage';
+import ServiceDetailPage from './pages/ServiceDetailPage';
+import CategoryPage from './pages/CategoryPage';
 import NoticesPage from './pages/NoticesPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
@@ -17,6 +19,11 @@ import CustomerDashboard from './portal/CustomerDashboard';
 import ApplicationPage from './portal/ApplicationPage';
 import AdminLayout from './admin/AdminLayout';
 import { AdminApplications, AdminCustomers, AdminOverview, AdminServices } from './admin/AdminPages';
+import { AdminCategoryEdit, AdminServiceEdit } from './admin/AdminServiceEdit';
+import AdminNotices from './admin/AdminNotices';
+import AdminEnquiries from './admin/AdminEnquiries';
+import AdminSettings from './admin/AdminSettings';
+import AdminAccounts from './admin/AdminAccounts';
 
 export default function App() {
   return (
@@ -27,6 +34,8 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="services" element={<ServicesPage />} />
+          <Route path="services/:slug" element={<ServiceDetailPage />} />
+          <Route path="categories/:slug" element={<CategoryPage />} />
           <Route path="notices" element={<NoticesPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="contact" element={<ContactPage />} />
@@ -38,7 +47,8 @@ export default function App() {
         {/* Accounts */}
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
-        <Route path="admin/login" element={<AuthPage mode="admin" />} />
+        {/* Old link: there is one login for everyone now */}
+        <Route path="admin/login" element={<Navigate to="/login" replace />} />
 
         {/* Customer portal */}
         <Route path="customer">
@@ -54,6 +64,12 @@ export default function App() {
           <Route path="applications" element={<AdminApplications />} />
           <Route path="customers" element={<AdminCustomers />} />
           <Route path="services" element={<AdminServices />} />
+          <Route path="services/:id/edit" element={<AdminServiceEdit />} />
+          <Route path="categories/:id/edit" element={<AdminCategoryEdit />} />
+          <Route path="notices" element={<AdminNotices />} />
+          <Route path="enquiries" element={<AdminEnquiries />} />
+          <Route path="settings" element={<AdminSettings />} />
+          <Route path="accounts" element={<AdminAccounts />} />
         </Route>
       </Routes>
     </>
