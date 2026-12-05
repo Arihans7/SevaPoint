@@ -1,7 +1,7 @@
 // Firebase initialisation. Only files in src/services/ (and this file) may import Firebase,
 // so the backend can be swapped later without touching the pages.
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, inMemoryPersistence, initializeAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -20,3 +20,16 @@ if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
 export const firebaseApp = initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
 export const db = getFirestore(firebaseApp);
+
+let accountCreatorAuth = null;
+/**
+ * A second, in-memory Firebase Auth instance. Creating an account with it does not sign the admin out
+ * of the main app (the client SDK signs in as any account it creates).
+ */
+export function getAccountCreatorAuth() {
+  if (!accountCreatorAuth) {
+    const app = initializeApp(firebaseConfig, 'account-creator');
+    accountCreatorAuth = initializeAuth(app, { persistence: inMemoryPersistence });
+  }
+  return accountCreatorAuth;
+}

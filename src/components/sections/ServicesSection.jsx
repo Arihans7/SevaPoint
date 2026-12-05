@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, CheckCircle2, Search, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { categoryPath, servicePath } from '../../lib/format';
 
 export default function ServicesSection() {
-  const { serviceCatalog, startApplication } = useApp();
+  const { serviceCatalog } = useApp();
   const [query, setQuery] = useState('');
   const filteredServices = serviceCatalog.filter(s =>
     `${s.title} ${s.text} ${s.tag} ${s.items.join(' ')}`.toLowerCase().includes(query.toLowerCase())
@@ -42,15 +43,15 @@ export default function ServicesSection() {
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
                 <div className="service-items">
-                  {s.items.map(item => (
-                    <button type="button" className="service-item-apply" key={item} onClick={() => startApplication(item)}>
-                      <CheckCircle2 size={13} /><span>{item}</span><ArrowUpRight size={13} className="service-item-arrow"/>
-                    </button>
+                  {(s.services || []).map(service => (
+                    <Link className="service-item-apply" key={service.id} to={servicePath(service)}>
+                      <CheckCircle2 size={13} /><span>{service.name}</span><ArrowUpRight size={13} className="service-item-arrow"/>
+                    </Link>
                   ))}
                 </div>
-                <button type="button" className="card-link service-apply-all" onClick={() => startApplication(s.items[0])} disabled={!s.items.length}>
-                  Start an application <ArrowUpRight size={15} />
-                </button>
+                <Link className="card-link service-apply-all" to={categoryPath(s)}>
+                  View all {s.items.length} services <ArrowUpRight size={15} />
+                </Link>
               </article>
             );
           })}
