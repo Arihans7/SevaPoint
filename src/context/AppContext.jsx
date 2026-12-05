@@ -5,6 +5,8 @@ import * as authService from '../services/authService';
 import { defaultCatalog, watchCatalog } from '../services/catalogService';
 import { watchAllApplications, watchCustomerApplications } from '../services/applicationService';
 import { logAction } from '../services/auditService';
+import { watchBusinessSettings } from '../services/settingsService';
+import { site } from '../data/site';
 import { friendlyError } from '../services/helpers';
 
 const AppContext = createContext(null);
@@ -17,8 +19,11 @@ export function AppProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [serviceCatalog, setServiceCatalog] = useState(() => withIcons(defaultCatalog()));
   const [catalogSeeded, setCatalogSeeded] = useState(false);
+  // False until the first answer from Firestore (or an error), so detail pages do not show 404 too early.
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [applications, setApplications] = useState([]);
   const [dataError, setDataError] = useState('');
+  const [business, setBusiness] = useState(site);
   // While registering, the auth listener fires before users/{uid} exists; ignore it until register() finishes.
   const registering = useRef(false);
 
@@ -30,9 +35,12 @@ export function AppProvider({ children }) {
 
   // Service catalogue (public)
   useEffect(() => watchCatalog(
-    ({ categories, seeded }) => { setServiceCatalog(withIcons(categories)); setCatalogSeeded(seeded); },
-    (error) => console.warn('Catalogue could not be loaded; showing built-in list.', error),
+    ({ categories, seeded }) => { setServiceCatalog(withIcons(categories)); setCatalogSeeded(seeded); setCatalogLoaded(true); },
+    (error) => { console.warn('Catalogue could not be loaded; showing built-in list.', error); setCatalogLoaded(true); },
   ), []);
+
+  // Business details (address, phone, hours) — admin-editable
+  useEffect(() => watchBusinessSettings(setBusiness, (error) => console.warn('Business settings could not be loaded; using defaults.', error)), []);
 
   // Applications: the customer's own, or all of them for the admin
   useEffect(() => {
@@ -50,26 +58,14 @@ export function AppProvider({ children }) {
     try { setCurrentUser(await authService.register(fields)); return null; } catch (error) { return friendlyError(error); } finally { registering.current = false; }
   }, []);
 
+  /** One login for everyone. Returns { error } or { user } (the page sends admins and customers to their own area). */
   const login = useCallback(async (email, password) => {
     try {
       const user = await authService.login(email, password);
       setCurrentUser(user);
-      logAction(user, 'auth.login');
-      return null;
-    } catch (error) { return friendlyError(error); }
-  }, []);
-
-  const adminLogin = useCallback(async (email, password) => {
-    try {
-      const user = await authService.login(email, password);
-      if (user.role !== 'admin') {
-        await authService.logout();
-        return 'This account does not have administrator access.';
-      }
-      setCurrentUser(user);
-      logAction(user, 'auth.admin_login');
-      return null;
-    } catch (error) { return friendlyError(error); }
+      logAction(user, user.role === 'admin' ? 'auth.admin_login' : 'auth.login');
+      return { user };
+    } catch (error) { return { error: friendlyError(error) }; }
   }, []);
 
   const logout = useCallback(async () => {
@@ -101,14 +97,23 @@ export function AppProvider({ children }) {
     return { id: null, name };
   }, [serviceCatalog]);
 
+  /** A visible service by its URL slug (or id), with its category; null if not found. */
+  const findServiceBySlug = useCallback((slug) => {
+    for (const category of serviceCatalog) {
+      const service = category.services?.find(item => (item.slug || item.id) === slug || item.id === slug);
+      if (service) return { service, category };
+    }
+    return null;
+  }, [serviceCatalog]);
+
   const profile = useMemo(() => ({ ...(currentUser?.profile || {}), email: currentUser?.email || '' }), [currentUser]);
 
   const value = useMemo(() => ({
     authReady, currentUser, profile, updateCurrentUser,
     applications, dataError,
-    serviceCatalog, catalogSeeded, findService,
-    register, login, adminLogin, logout, startApplication,
-  }), [authReady, currentUser, profile, updateCurrentUser, applications, dataError, serviceCatalog, catalogSeeded, findService, register, login, adminLogin, logout, startApplication]);
+    serviceCatalog, catalogSeeded, catalogLoaded, findService, findServiceBySlug, business,
+    register, login, logout, startApplication,
+  }), [authReady, currentUser, profile, updateCurrentUser, applications, dataError, serviceCatalog, catalogSeeded, catalogLoaded, findService, findServiceBySlug, business, register, login, logout, startApplication]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

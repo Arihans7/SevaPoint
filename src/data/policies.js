@@ -1,5 +1,6 @@
-// Policy page content. DRAFT: must be reviewed and approved by the client (and ideally a legal adviser)
-// before launch. Text in [square brackets] is a placeholder and is highlighted on the page.
+// Policy page content. DRAFT: must be reviewed and approved by the client (and ideally a legal adviser) before launch.
+// {{name}} values are filled from Admin → Settings → Policy details (settings/policies in Firestore) and from the
+// business details. Anything not filled yet is shown as a highlighted [placeholder] (see POLICY_FIELDS).
 // Each section: { heading, paragraphs?: string[], bullets?: string[], after?: string[] (paragraphs shown after the list) }
 
 export const policyOrder = ['privacy-policy', 'terms', 'refund-policy'];
@@ -8,7 +9,7 @@ export const policies = {
   'privacy-policy': {
     title: 'Privacy Policy',
     summary: 'How SevaPoint collects, uses, protects and keeps your personal information.',
-    lastUpdated: '[Date of approval]',
+    lastUpdated: '{{approvedDate}}',
     sections: [
       {
         heading: 'Who we are',
@@ -52,14 +53,14 @@ export const policies = {
         bullets: [
           'Uploaded documents are private. Only you and authorised SevaPoint staff working on your application can open them.',
           'Staff access is limited by role, and access to customer documents is recorded.',
-          'Data is intended to be stored with providers located in India [confirm hosting region].',
+          'Data is stored with service providers in {{hostingRegion}}.',
         ],
         after: ['No system is perfectly secure. If we become aware of a breach affecting your personal data, we will inform you and the authorities as required by law.'],
       },
       {
         heading: 'How long we keep information',
         paragraphs: [
-          'We keep personal information only as long as needed for the purpose it was collected, or as required by law. Application documents are kept for [retention period to be confirmed] after the application is closed and then deleted. Payment and accounting records may be kept longer where the law requires it.',
+          'We keep personal information only as long as needed for the purpose it was collected, or as required by law. Application documents are kept for {{documentRetention}} after the application is closed and then deleted. Payment and accounting records may be kept longer where the law requires it.',
         ],
       },
       {
@@ -80,7 +81,7 @@ export const policies = {
       {
         heading: 'Grievance officer and contact',
         paragraphs: [
-          'For questions, requests or complaints about your personal data, contact: [Grievance officer name], [email address], [phone number], [centre address]. We aim to respond within [number] days.',
+          'For questions, requests or complaints about your personal data, contact: {{grievanceName}}, {{grievanceEmail}}, {{grievancePhone}}, {{grievanceAddress}}. We aim to respond within {{responseDays}} days.',
         ],
       },
       {
@@ -93,7 +94,7 @@ export const policies = {
   terms: {
     title: 'Terms and Conditions',
     summary: 'The rules for using the SevaPoint website, customer portal and services.',
-    lastUpdated: '[Date of approval]',
+    lastUpdated: '{{approvedDate}}',
     sections: [
       {
         heading: 'About our service',
@@ -143,7 +144,7 @@ export const policies = {
       {
         heading: 'Limitation of liability',
         paragraphs: [
-          'We take reasonable care in providing our services. We are not responsible for decisions, delays or errors of government departments, outages of official portals, or losses caused by incorrect information or documents provided by you. Our liability for any claim related to a service is limited to the service charge paid for that service [confirm with legal adviser].',
+          'We take reasonable care in providing our services. We are not responsible for decisions, delays or errors of government departments, outages of official portals, or losses caused by incorrect information or documents provided by you. Our liability for any claim related to a service is limited to the service charge paid for that service.',
         ],
       },
       {
@@ -152,7 +153,7 @@ export const policies = {
       },
       {
         heading: 'Governing law',
-        paragraphs: ['These terms are governed by the laws of India. Courts at [city] will have jurisdiction [confirm].'],
+        paragraphs: ['These terms are governed by the laws of India. Courts at {{jurisdictionCity}} will have jurisdiction.'],
       },
       {
         heading: 'Contact',
@@ -164,7 +165,7 @@ export const policies = {
   'refund-policy': {
     title: 'Refund & Cancellation Policy',
     summary: 'When you can cancel an application and how refunds of charges are handled.',
-    lastUpdated: '[Date of approval]',
+    lastUpdated: '{{approvedDate}}',
     sections: [
       {
         heading: 'Two kinds of charges',
@@ -184,8 +185,8 @@ export const policies = {
       {
         heading: 'Service charge refunds',
         bullets: [
-          'Cancelled before work has started: [full refund of the service charge — confirm].',
-          'Cancelled after work has started (Accepted for processing or In progress): [no refund / partial refund — confirm rule].',
+          'Cancelled before work has started: {{refundBeforeWork}}.',
+          'Cancelled after work has started (Accepted for processing or In progress): {{refundAfterWork}}.',
           'If SevaPoint is unable to provide the service or rejects the application for reasons not caused by you: full refund of the service charge.',
         ],
       },
@@ -199,7 +200,7 @@ export const policies = {
         heading: 'How refunds are made',
         bullets: [
           'Ask at the centre or through the Contact page, quoting your application reference number.',
-          'Approved refunds are paid by the original payment method (cash or UPI) within [number] working days [confirm].',
+          'Approved refunds are paid by the original payment method (cash or UPI) within {{refundDays}} working days.',
           'Every refund is recorded and a receipt or refund note is issued. Payment records are never deleted.',
         ],
       },
@@ -209,4 +210,23 @@ export const policies = {
       },
     ],
   },
+};
+
+/**
+ * Values used in the policies. `label` is shown as a [placeholder] until filled; `from` falls back to a business detail.
+ * `hint` is shown to the admin.
+ */
+export const POLICY_FIELDS = {
+  approvedDate: { label: 'Date of approval', type: 'date' },
+  grievanceName: { label: 'Grievance officer name' },
+  grievanceEmail: { label: 'Grievance officer email', from: 'email' },
+  grievancePhone: { label: 'Grievance officer phone', from: 'phone' },
+  grievanceAddress: { label: 'Centre address', from: 'address' },
+  responseDays: { label: 'Response time in days', hint: 'e.g. 15' },
+  documentRetention: { label: 'How long documents are kept', hint: 'e.g. 12 months' },
+  hostingRegion: { label: 'Where data is stored', hint: 'Firestore data is in Mumbai (asia-south1). Firebase login data may be stored outside India — confirm the wording with your legal adviser.' },
+  jurisdictionCity: { label: 'City for courts / jurisdiction', hint: 'Usually the city of the centre' },
+  refundBeforeWork: { label: 'Refund if cancelled before work starts', hint: 'e.g. full refund of the service charge' },
+  refundAfterWork: { label: 'Refund if cancelled after work starts', hint: 'e.g. no refund of the service charge' },
+  refundDays: { label: 'Refund paid within (working days)', hint: 'e.g. 7' },
 };
