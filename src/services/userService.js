@@ -1,5 +1,5 @@
 // User accounts for the admin console.
-import { collection, doc, getDocs, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { fromDoc } from './helpers';
 import { logAction } from './auditService';
@@ -17,6 +17,25 @@ export async function listCustomers() {
 /** Admin: every account (customers and admins), live. */
 export function watchAllUsers(callback, onError) {
   return onSnapshot(collection(db, 'users'), snapshot => callback(snapshot.docs.map(fromDoc).sort(byName)), onError);
+}
+
+/** Admin: one account, live (customer profile page). Calls back with null if it does not exist. */
+export function watchUser(id, callback, onError) {
+  return onSnapshot(doc(db, 'users', id), snapshot => callback(snapshot.exists() ? fromDoc(snapshot) : null), onError);
+}
+export async function getUser(id) {
+  const snapshot = await getDoc(doc(db, 'users', id));
+  return snapshot.exists() ? fromDoc(snapshot) : null;
+}
+
+/** Staff-only notes about a customer. */
+export function watchCustomerNotes(id, callback, onError) {
+  return onSnapshot(query(collection(db, 'users', id, 'adminNotes'), orderBy('at', 'asc')), snapshot => callback(snapshot.docs.map(fromDoc)), onError);
+}
+export async function addCustomerNote(id, text, actor) {
+  const note = String(text || '').trim();
+  if (!note) throw new Error('Write the note first.');
+  await addDoc(collection(db, 'users', id, 'adminNotes'), { text: note.slice(0, 2000), authorId: actor.uid, authorName: actor.fullName || actor.email || 'Staff', at: serverTimestamp() });
 }
 
 /** Admin: changes someone's role. */
