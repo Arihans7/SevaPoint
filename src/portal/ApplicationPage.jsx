@@ -10,7 +10,7 @@ import { friendlyError } from '../services/helpers';
 import usePageTitle from '../lib/usePageTitle';
 
 export default function ApplicationPage() {
-  const { currentUser, profile, findService } = useApp();
+  const { currentUser, profile, findService, catalogLoaded } = useApp();
   const [searchParams] = useSearchParams();
   const serviceName = searchParams.get('service');
   const [applicationMessage, setApplicationMessage] = useState(null);
@@ -18,7 +18,27 @@ export default function ApplicationPage() {
   usePageTitle(serviceName ? `Apply: ${serviceName}` : 'Apply');
 
   if (!serviceName) return <Navigate to="/services" replace />;
-  const requiredDocuments = getRequiredDocuments(serviceName);
+  const service = findService(serviceName);
+  // The admin's list for this service (Admin → Services → Edit); the built-in defaults only if it has none.
+  const requiredDocuments = service.documents?.length ? service.documents : getRequiredDocuments(serviceName);
+
+  // A link can name a service that does not exist, was hidden, or is closed for applications.
+  if (!catalogLoaded) return <div className="page-loading" role="status">Loading the service…</div>;
+  if (!service.id || service.isOpen === false) {
+    return (
+      <div className="portal-page">
+        <PortalHeader subtitle="SERVICE APPLICATION" brandTo="/customer/dashboard" secondary={{ to: '/customer/dashboard', label: 'My Account' }} />
+        <main className="portal-main application-main">
+          <Link className="application-back" to="/services">← Back to services</Link>
+          <div className="application-heading"><div><div className="eyebrow">SERVICE APPLICATION</div><h1>{serviceName}</h1>
+            <p>{service.id
+              ? 'Applications for this service are closed at the moment. Please check again later or contact the centre.'
+              : 'This service is not available for online applications. It may have been renamed or removed.'}</p></div></div>
+          <div className="portal-form-actions"><Link className="button button-primary" to="/services">Browse services <ArrowRight size={16}/></Link><Link className="button button-outline" to="/contact">Contact the centre</Link></div>
+        </main>
+      </div>
+    );
+  }
 
   const submitApplication = async (event) => {
     event.preventDefault();
@@ -33,7 +53,7 @@ export default function ApplicationPage() {
     try {
       const result = await submitToServer({
         user: currentUser,
-        service: findService(serviceName),
+        service,
         formData: {
           applicantName: String(form.get('applicantName') || '').trim(),
           mobile: String(form.get('mobile') || '').trim(),
