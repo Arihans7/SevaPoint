@@ -14,11 +14,11 @@ export default function ContactPage() {
 
   return (
     <>
-      <ContactSection />
+      <ContactSection asPage />
       <section className="section contact-extra">
         <div className="container contact-extra-grid">
           <div className="contact-quick">
-            <div className="eyebrow">REACH US DIRECTLY</div>
+            <div className="eyebrow">Reach us directly</div>
             <h2>Call, message or visit.</h2>
             <div className="contact-quick-actions">
               {tel && <a className="button button-primary" href={tel}><Phone size={15} /> Call {business.phone}</a>}

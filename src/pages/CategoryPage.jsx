@@ -32,7 +32,7 @@ export default function CategoryPage() {
         <div className="category-hero">
           {Icon && <span className="category-hero-icon"><Icon size={26} /></span>}
           <div>
-            <div className="eyebrow">{category.tag || 'CATEGORY'}</div>
+            <div className="eyebrow">{category.tag || 'Category'}</div>
             <h1 className="info-title">{category.title}</h1>
             {category.text && <p className="info-lead">{category.text}</p>}
           </div>

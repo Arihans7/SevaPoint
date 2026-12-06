@@ -8,8 +8,8 @@ export default function NotFoundPage() {
   return (
     <section className="section not-found">
       <div className="container not-found-inner">
-        <div className="eyebrow">ERROR 404</div>
-        <h2>This page could not be found.</h2>
+        <div className="eyebrow">Error 404</div>
+        <h1 className="info-title">This page could not be found.</h1>
         <p>The link may be old or mistyped. You can browse our services or go back to the home page.</p>
         <div className="hero-actions">
           <Link className="button button-primary" to="/services">Browse services <ArrowRight size={16}/></Link>

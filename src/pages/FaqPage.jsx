@@ -17,7 +17,7 @@ export default function FaqPage() {
   return (
     <section className="section info-page">
       <div className="container info-narrow">
-        <div className="eyebrow">HELP CENTRE</div>
+        <div className="eyebrow">Help centre</div>
         <h1 className="info-title">Frequently asked questions</h1>
         <p className="info-lead">Quick answers about our services, applications, documents and payments.</p>
 

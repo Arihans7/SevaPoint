@@ -18,7 +18,7 @@ export default function AboutPage() {
       <section className="section info-page about-page">
         <div className="container about-page-grid">
           <div>
-            <div className="eyebrow">ABOUT US</div>
+            <div className="eyebrow">About us</div>
             <h1 className="info-title">{business.name}</h1>
             {business.established && <p className="about-established">{business.established}</p>}
             <p className="info-lead">{business.aboutIntro}</p>
