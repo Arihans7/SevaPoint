@@ -1,34 +1,35 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, FileText, MessageCircle, ScanLine } from 'lucide-react';
+import useReveal from '../../lib/useReveal';
 
+const STEPS = [
+  { title: 'Choose a service', text: 'Tell us which form, document or digital task you need help with.' },
+  { title: 'Confirm requirements', text: 'Check eligibility, fees, deadlines and the documents required.' },
+  { title: 'Prepare your documents', text: 'Bring the documents we agreed on, or upload them from your account.' },
+  { title: 'Get assistance', text: 'We complete the application or service and keep you updated on its status.' },
+];
+
+/** The four steps, joined by a line that draws itself the first time it scrolls into view. */
 export default function ProcessSection() {
-  const sectionRef = useRef(null);
-
-  // Reveal animation the first time the steps scroll into view.
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return undefined;
-    if (!('IntersectionObserver' in window)) { section.classList.add('is-visible'); return undefined; }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) { section.classList.add('is-visible'); observer.unobserve(section); }
-      });
-    }, { threshold: 0.18 });
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
+  const stepsRef = useRef(null);
+  useReveal(stepsRef, { once: true });
 
   return (
-    <section className="section process-section" id="process" ref={sectionRef}>
-      <div className="container process-layout">
-        <div className="process-intro"><div className="eyebrow">A SIMPLE PROCESS</div><h2>One step at<br/>a time.</h2><p>We make the process feel more manageable by helping you understand what comes next.</p><Link className="text-link" to="/contact">Speak with our team <ArrowRight size={16}/></Link></div>
-        <div className="process-steps">
-          <article className="process-step"><span>01</span><div><h3>Choose a service</h3><p>Tell us which form, document or digital task you need help with.</p></div><FileText size={21}/></article>
-          <article className="process-step"><span>02</span><div><h3>Confirm requirements</h3><p>Check eligibility, fees, deadlines and the documents required.</p></div><MessageCircle size={21}/></article>
-          <article className="process-step"><span>03</span><div><h3>Prepare your documents</h3><p>Bring the relevant documents using the process agreed with the centre.</p></div><ScanLine size={21}/></article>
-          <article className="process-step"><span>04</span><div><h3>Get assistance</h3><p>Receive support with the agreed application or digital service.</p></div><CheckCircle2 size={21}/></article>
+    <section className="sp-band sp-band--soft" id="process" aria-labelledby="process-title">
+      <div className="sp-wrap">
+        <div className="sp-head">
+          <h2 id="process-title">One step at a time</h2>
+          <p className="sp-lead">We keep the process simple and tell you what comes next at every step.</p>
         </div>
+        <div className="sp-steps-wrap sp-reveal" ref={stepsRef}>
+          <div className="sp-steps-line" aria-hidden="true"><i /></div>
+          <ol className="sp-steps">
+            {STEPS.map((step, index) => (
+              <li className="sp-step" key={step.title}><span className="sp-step-no">{index + 1}</span><h3>{step.title}</h3><p>{step.text}</p></li>
+            ))}
+          </ol>
+        </div>
+        <div className="sp-process-cta"><Link className="ui-btn ui-btn--primary" to="/contact#enquiry">Speak with our team</Link><span>Not sure where to start? A short call is often enough.</span></div>
       </div>
     </section>
   );

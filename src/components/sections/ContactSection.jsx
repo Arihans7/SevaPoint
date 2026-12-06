@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, CheckCircle2, Clock3, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock3, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { isPlaceholder, phoneLink, whatsappLink } from '../../lib/business';
 import { createEnquiry, normalisePhone } from '../../services/enquiryService';
 import { friendlyError } from '../../services/helpers';
 
-export default function ContactSection() {
+/** A business detail, or a highlighted note while it is still a [placeholder]. */
+const Detail = ({ value, missing }) => (isPlaceholder(value) ? <span className="sp-pending">{missing}</span> : <>{value}</>);
+
+/** `asPage`: on /contact the heading is the page title (h1). */
+export default function ContactSection({ asPage = false }) {
   const { serviceCatalog, business: site } = useApp();
   const [status, setStatus] = useState({ state: 'idle', message: '' }); // idle | sending | sent | error
 
@@ -30,31 +35,45 @@ export default function ContactSection() {
   };
 
   const sending = status.state === 'sending';
+  const Title = asPage ? 'h1' : 'h2';
+  const tel = phoneLink(site.phone);
+  const wa = whatsappLink(site.whatsapp, 'Hello SevaPoint, I need help with a service.');
 
   return (
-    <section className="section contact-section" id="contact">
-      <div className="container contact-layout">
-        <div className="contact-copy"><div className="eyebrow">LET’S GET YOU STARTED</div><h2>What do you<br/>need help with?</h2><p>Send an enquiry or contact the centre directly. We’ll help you figure out the next step.</p><div className="contact-details"><div><span className="contact-icon"><MapPin size={18}/></span><div><strong>Visit the centre</strong><p>{site.address}</p></div></div><div><span className="contact-icon"><MessageCircle size={18}/></span><div><strong>Call or WhatsApp</strong><p>{site.phone}</p></div></div><div><span className="contact-icon"><Clock3 size={18}/></span><div><strong>Opening hours</strong><p>{site.hours}</p></div></div></div></div>
-        <form className="contact-form" id="enquiry" onSubmit={submit} noValidate>
-          <div className="form-top"><div><span>CONTACT FORM</span><h3>Tell us what you need.</h3></div><div className="form-asterisk">✳</div></div>
-          <fieldset className="contact-fieldset" disabled={sending}>
-            <div className="form-grid">
-              <label>Your name<input name="name" required maxLength="100" autoComplete="name" placeholder="Enter your name"/></label>
-              <label>Mobile number<input name="phone" required type="tel" inputMode="numeric" maxLength="16" autoComplete="tel" placeholder="10-digit mobile number"/></label>
-              <label className="full-field">Service you’re interested in<select name="serviceInterest" defaultValue=""><option value="">Select a service (optional)</option>{serviceCatalog.map(s => (
+    <section className="sp-band sp-band--soft" id="contact" aria-labelledby="contact-title">
+      <div className="sp-wrap sp-contact-grid">
+        <div>
+          <Title id="contact-title">What do you need help with?</Title>
+          <p className="sp-lead">Send an enquiry or contact the centre directly. We will help you work out the next step.</p>
+          <div className="sp-contact-cards">
+            <div className="sp-contact-card"><span className="sp-ico"><MapPin size={20} /></span><div><b>Visit the centre</b><span><Detail value={site.address} missing="Shop address to be added" /></span>{site.mapUrl && <a href={site.mapUrl} target="_blank" rel="noopener noreferrer">Get directions</a>}</div></div>
+            <div className="sp-contact-card"><span className="sp-ico"><Phone size={20} /></span><div><b>Call or WhatsApp</b><span>{tel ? <a href={tel}>{site.phone}</a> : <Detail value={site.phone} missing="Phone number to be added" />}</span>{wa && <a href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> Message on WhatsApp</a>}</div></div>
+            <div className="sp-contact-card"><span className="sp-ico"><Clock3 size={20} /></span><div><b>Opening hours</b><span>{site.hours}{site.sundayNote ? `. ${site.sundayNote}` : ''}</span></div></div>
+          </div>
+        </div>
+        <form className="sp-form" id="enquiry" onSubmit={submit} noValidate>
+          <h3>Tell us what you need</h3>
+          <p>We use your details only to reply to this enquiry.</p>
+          <fieldset className="sp-fieldset" disabled={sending}>
+            <div className="sp-fields">
+              <label className="ui-field">Your name<input className="ui-input" name="name" required maxLength="100" autoComplete="name" /></label>
+              <label className="ui-field">Mobile number<input className="ui-input" name="phone" required type="tel" inputMode="numeric" maxLength="16" autoComplete="tel" placeholder="10-digit mobile" /></label>
+              <label className="ui-field sp-full">Service you are interested in<select className="ui-input" name="serviceInterest" defaultValue=""><option value="">Select a service (optional)</option>{serviceCatalog.map(s => (
                 <optgroup key={s.title} label={s.title}>
-                  <option value={s.title}>{s.title} — General enquiry</option>
+                  <option value={s.title}>{s.title}: general enquiry</option>
                   {s.items.map(item => <option key={item} value={item}>{item}</option>)}
                 </optgroup>
               ))}<option value="Other enquiry">Other enquiry</option></select></label>
-              <label className="full-field">A little more detail<textarea name="message" rows="3" maxLength="1000" placeholder="Tell us briefly what you need help with..."/></label>
-              <label className="contact-hp" aria-hidden="true">Website<input name="website" tabIndex="-1" autoComplete="off"/></label>
+              <label className="ui-field sp-full">A little more detail<textarea className="ui-input" name="message" rows="3" maxLength="1000" placeholder="For example: I need an income certificate for a scholarship." /></label>
+              <label className="contact-hp" aria-hidden="true">Website<input name="website" tabIndex="-1" autoComplete="off" /></label>
             </div>
           </fieldset>
-          <button className="button button-primary submit-button" type="submit" disabled={sending}>{sending ? 'Sending…' : 'Send enquiry'} <ArrowRight size={16}/></button>
-          <p className="form-note"><ShieldCheck size={14}/> We use your details only to reply to this enquiry. See our <Link to="/privacy-policy">privacy policy</Link>.</p>
-          {status.state === 'sent' && <div className="form-success" role="status"><CheckCircle2 size={17}/> Thank you! Your enquiry has been sent. We will call or message you soon.</div>}
-          {status.state === 'error' && <div className="application-error contact-error" role="alert"><AlertCircle size={16}/> {status.message}</div>}
+          <div className="sp-form-foot">
+            <small>See our <Link to="/privacy-policy">privacy policy</Link>.</small>
+            <button className="ui-btn ui-btn--primary" type="submit" disabled={sending}><MessageCircle size={18} />{sending ? 'Sending…' : 'Send enquiry'}</button>
+          </div>
+          {status.state === 'sent' && <div className="ui-alert ui-alert--ok form-success" role="status"><CheckCircle2 size={18} /> Thank you! Your enquiry has been sent. We will call or message you soon.</div>}
+          {status.state === 'error' && <div className="ui-alert ui-alert--danger application-error" role="alert"><AlertCircle size={18} /> {status.message}</div>}
         </form>
       </div>
     </section>

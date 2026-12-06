@@ -1,43 +1,68 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, ExternalLink, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import useNotices, { formatDay } from '../../lib/useNotices';
 
-/** Jobs & forms notices from Firestore. `limit` shows only the first few (home page). */
+/** '2027-01-12' → { day: '12', rest: 'Jan 2027' } for the date block. */
+const dateParts = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return { day: String(d), rest: date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) };
+};
+
+/** Jobs & forms notices from Firestore. `limit` shows only the first few (home page); without it this is the /notices page. */
 export default function UpdatesSection({ limit }) {
   const { notices, loading, error } = useNotices();
-  const [noticeFilter, setNoticeFilter] = useState('All updates');
-  const categories = ['All updates', ...new Set(notices.map(n => n.category).filter(Boolean))];
-  const filtered = notices.filter(n => noticeFilter === 'All updates' || n.category === noticeFilter);
+  const [noticeFilter, setNoticeFilter] = useState('All');
+  const categories = ['All', ...new Set(notices.map(n => n.category).filter(Boolean))];
+  const filtered = notices.filter(n => noticeFilter === 'All' || n.category === noticeFilter);
   const shown = limit ? filtered.slice(0, limit) : filtered;
+  const Title = limit ? 'h2' : 'h1';
 
   return (
-    <section className="updates-section section" id="updates">
-      <div className="container updates-layout">
-        <div className="updates-main">
-          <div className="eyebrow">STAY INFORMED</div><h2>Latest jobs &<br/>form updates.</h2>
-          <p className="section-intro">A convenient place to keep an eye on recruitment, exams and application notices. Always confirm dates on the official website before applying.</p>
-          {categories.length > 2 && <div className="filter-row">{categories.map(f => <button type="button" key={f} onClick={() => setNoticeFilter(f)} className={noticeFilter === f ? 'filter-chip active' : 'filter-chip'}>{f}</button>)}</div>}
-          {loading && <p className="notice-empty">Loading notices…</p>}
-          {!loading && !shown.length && <p className="notice-empty">{error ? 'Notices could not be loaded right now. Please try again later.' : 'There are no active notices right now. Check back soon, or ask us about a form.'}</p>}
-          {shown.length > 0 && (
-            <div className="notice-list">{shown.map((n, i) => (
-              <article className="notice-item" key={n.id}>
-                <div className="notice-number">{String(i + 1).padStart(2, '0')}</div>
-                <div className="notice-info"><span>{n.category}</span><h3>{n.title}</h3>{n.summary && <p>{n.summary}</p>}</div>
-                <div className="notice-date">{n.lastDate ? <><span>{formatDay(n.lastDate)}</span><small>Last date</small></> : <small>Ongoing</small>}</div>
-                {n.link
-                  ? <a className="notice-arrow" href={n.link} target="_blank" rel="noopener noreferrer" aria-label={`Official notice: ${n.title}`}><ExternalLink size={16}/></a>
-                  : <Link className="notice-arrow" to="/contact#enquiry" aria-label={`Ask about ${n.title}`}><ArrowUpRight size={19}/></Link>}
-              </article>
-            ))}</div>
+    <section className="sp-band" id="updates" aria-labelledby="updates-title">
+      <div className="sp-wrap sp-notices-grid">
+        <div>
+          <div className="sp-head sp-head--single">
+            <Title id="updates-title">Jobs &amp; Forms</Title>
+            <p className="sp-lead">Recruitment, exam and scheme forms with their last dates. We help you fill them correctly and on time.</p>
+          </div>
+          {categories.length > 2 && (
+            <div className="sp-chips" role="group" aria-label="Filter notices">
+              {categories.map(f => <button type="button" key={f} onClick={() => setNoticeFilter(f)} className="sp-chip" aria-pressed={noticeFilter === f}>{f}</button>)}
+            </div>
           )}
-          {limit && filtered.length > limit && <Link className="text-link notice-more" to="/notices">See all {filtered.length} notices <ArrowRight size={15}/></Link>}
-          <div className="notice-disclaimer"><span>!</span> Dates and vacancies are summarised for convenience. Always verify them in the official notification before applying.</div>
+          {loading && <p className="sp-muted-line">Loading notices…</p>}
+          {!loading && !shown.length && <p className="sp-muted-line">{error ? 'Notices could not be loaded right now. Please try again later.' : 'There are no active notices right now. Check back soon, or ask us about a form.'}</p>}
+          {shown.length > 0 && (
+            <ul className="sp-notice-list">{shown.map(n => {
+              const parts = n.lastDate ? dateParts(n.lastDate) : null;
+              return (
+                <li className="sp-notice" key={n.id}>
+                  <div className="sp-notice-date">{parts ? <><b>{parts.day}</b><span>{parts.rest}</span></> : <span>Open</span>}</div>
+                  <div className="sp-notice-body">
+                    <h3>{n.title}</h3>
+                    {n.summary && <p>{n.summary}</p>}
+                    <p className="sp-notice-last">{n.lastDate ? `Last date ${formatDay(n.lastDate)}` : 'No last date given'}</p>
+                  </div>
+                  <div className="sp-notice-end">
+                    {n.category && <span className="sp-tag">{n.category}</span>}
+                    {n.link
+                      ? <a className="sp-notice-link" href={n.link} target="_blank" rel="noopener noreferrer" aria-label={`Official notice: ${n.title}`}>Official notice <ExternalLink size={15} /></a>
+                      : <Link className="sp-notice-link" to="/contact#enquiry" aria-label={`Ask about ${n.title}`}>Ask about it <ArrowRight size={15} /></Link>}
+                  </div>
+                </li>
+              );
+            })}</ul>
+          )}
+          {limit && filtered.length > limit && <Link className="sp-head-link" to="/notices">See all {filtered.length} notices <ArrowRight size={16} /></Link>}
+          <p className="sp-small-note">Dates are summarised for convenience. Always check every notice against the official website before applying.</p>
         </div>
-        <aside className="updates-aside">
-          <div className="aside-art"><div className="calendar-page"><div className="calendar-head"></div><div className="calendar-ring ring-left"></div><div className="calendar-ring ring-right"></div><div className="calendar-grid">{Array.from({ length: 21 }, (_, i) => <i key={i} className={i === 10 ? 'marked' : ''}/>)}</div></div><div className="aside-star">✳</div><div className="aside-orbit"></div></div>
-          <div className="aside-content"><div className="eyebrow">NEED A HAND?</div><h3>Not sure where<br/>to begin?</h3><p>Tell us what you’re applying for. We’ll help you understand the next steps and documents to check.</p><Link className="button button-dark" to="/contact">Get application help <ArrowRight size={16}/></Link><div className="aside-small"><ShieldCheck size={15}/> Verify important details with official sources.</div></div>
+        <aside className="sp-notice-aside" aria-label="Help with a form">
+          <h3>Found a form but not sure how to fill it?</h3>
+          <p>Bring the notice or its link. We check eligibility, fees and the last date with you, then fill and submit the form.</p>
+          <ul><li>Photo and signature in the right size</li><li>Fee payment and receipt</li><li>Admit card download later</li></ul>
+          <Link className="ui-btn sp-btn-on-dark" to="/contact#enquiry">Ask about a form</Link>
         </aside>
       </div>
     </section>

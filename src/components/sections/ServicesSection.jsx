@@ -1,69 +1,74 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, CheckCircle2, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { categoryPath, servicePath } from '../../lib/format';
+import { categoryPath, formatRupees, servicePath } from '../../lib/format';
 
+/** Home "All services": one tab per category, its services listed beside it with a quick filter. */
 export default function ServicesSection() {
   const { serviceCatalog } = useApp();
+  const [activeIndex, setActiveIndex] = useState(0);
   const [query, setQuery] = useState('');
-  const filteredServices = serviceCatalog.filter(s =>
-    `${s.title} ${s.text} ${s.tag} ${s.items.join(' ')}`.toLowerCase().includes(query.toLowerCase())
-  );
+  const total = serviceCatalog.reduce((sum, group) => sum + (group.services || []).length, 0);
+  const active = serviceCatalog[Math.min(activeIndex, serviceCatalog.length - 1)];
+  if (!active) return null;
+
+  const needle = query.trim().toLowerCase();
+  const services = (active.services || []).filter(service => !needle || service.name.toLowerCase().includes(needle));
+  const pick = (index) => { setActiveIndex(index); setQuery(''); };
+  const onTabKey = (event, index) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (index + step + serviceCatalog.length) % serviceCatalog.length;
+    pick(next);
+    document.getElementById(`sp-tab-${next}`)?.focus();
+  };
 
   return (
-    <section className="section services-section" id="services">
-      <div className="container">
-        <div className="section-heading heading-row">
+    <section className="sp-band sp-band--white" id="services" aria-labelledby="services-title">
+      <div className="sp-wrap">
+        <div className="sp-head">
           <div>
-            <div className="eyebrow">WHAT WE CAN HELP WITH</div>
-            <h2>Services for your<br className="desktop-break" /> everyday needs.</h2>
+            <h2 id="services-title">All services</h2>
+            <p className="sp-count"><b>{total}</b> services in <b>{serviceCatalog.length}</b> categories</p>
           </div>
-          <div className="heading-side">
-            <p>Explore our service categories and find the assistance you need. From government applications to everyday digital work, we make the next step easier.</p>
-            <Link className="text-link" to="/contact">Ask about a service <ArrowRight size={16} /></Link>
+          <p className="sp-lead">Pick a category to see every service in it. Ask about any service and we will tell you the documents, the charges and how long it takes.</p>
+        </div>
+        <div className="sp-catalog">
+          <div className="sp-cat-tabs" role="tablist" aria-label="Service categories">
+            {serviceCatalog.map((group, index) => (
+              <button key={group.id || group.title} id={`sp-tab-${index}`} type="button" role="tab" className="sp-cat-tab"
+                aria-selected={group === active} aria-controls="sp-cat-panel" tabIndex={group === active ? 0 : -1}
+                onClick={() => pick(index)} onKeyDown={event => onTabKey(event, index)}>
+                {group.title}<span>{(group.services || []).length}</span>
+              </button>
+            ))}
           </div>
-        </div>
-
-        <div className="service-controls">
-          <div className="search-box">
-            <Search size={17} />
-            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search PAN, certificates, jobs..." aria-label="Search services" />
+          <div className="sp-cat-panel" id="sp-cat-panel" role="tabpanel" aria-labelledby={`sp-tab-${serviceCatalog.indexOf(active)}`}>
+            <div className="sp-cat-panel-head">
+              <div><h3>{active.title}</h3>{active.text && <p>{active.text}</p>}</div>
+              <label className="sp-filter"><Search size={17} aria-hidden="true" /><span className="sp-sr-only">Filter {active.title}</span>
+                <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Filter this list" /></label>
+            </div>
+            {services.length > 0 ? (
+              <ul className="sp-svc-list">
+                {services.map(service => {
+                  const charge = formatRupees(service.serviceCharge);
+                  return (
+                    <li key={service.id}>
+                      <Link className="service-item-apply" to={servicePath(service)}>{service.name}</Link>
+                      <span className={service.isOpen === false ? 'sp-svc-meta is-closed' : 'sp-svc-meta'}>{service.isOpen === false ? 'Closed' : charge || 'Ask'}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p className="sp-svc-empty">No service in {active.title} matches “{query.trim()}”. Try the search at the top of the page.</p>}
+            <div className="sp-cat-foot">
+              <p>Our service charge and the government fee are always told separately, before any work starts.</p>
+              <Link className="sp-head-link service-apply-all" to={categoryPath(active)}>All {active.title} details <ArrowRight size={16} /></Link>
+            </div>
           </div>
-          <span>{filteredServices.length} categories found</span>
-        </div>
-
-        <div className="service-grid">
-          {filteredServices.map((s, i) => {
-            const Icon = s.icon;
-            return (
-              <article className="service-card" key={s.title}>
-                <div className={`service-icon icon-${i % 4}`}><Icon size={22} /></div>
-                <div className="service-tag">{s.tag}</div>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-                <div className="service-items">
-                  {(s.services || []).map(service => (
-                    <Link className="service-item-apply" key={service.id} to={servicePath(service)}>
-                      <CheckCircle2 size={13} /><span>{service.name}</span><ArrowUpRight size={13} className="service-item-arrow"/>
-                    </Link>
-                  ))}
-                </div>
-                <Link className="card-link service-apply-all" to={categoryPath(s)}>
-                  View all {s.items.length} services <ArrowUpRight size={15} />
-                </Link>
-              </article>
-            );
-          })}
-        </div>
-
-        {filteredServices.length === 0 && (
-          <div className="empty-state">No services match your search. Try PAN, scholarship, certificate or another keyword.</div>
-        )}
-
-        <div className="service-footnote">
-          <ShieldCheck size={16} />
-          <span>Services and eligibility depend on the relevant department. We provide application assistance, not government approval or guaranteed outcomes.</span>
         </div>
       </div>
     </section>
