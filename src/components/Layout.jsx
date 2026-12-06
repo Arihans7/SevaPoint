@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import { ArrowUp, ArrowUpRight, Clock3, MapPin, Menu, MessageCircle, UserRound, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ArrowUp, ArrowUpRight, MapPin, Menu, MessageCircle, X } from 'lucide-react';
 import Brand from './Brand';
-import { whatsappLink } from '../lib/business';
+import { isPlaceholder, whatsappLink } from '../lib/business';
 import { useApp } from '../context/AppContext';
 
 const navItems = [
@@ -10,12 +10,14 @@ const navItems = [
   { to: '/notices', label: 'Jobs & Forms' },
   { to: '/#tools', label: 'Digital Tools' },
   { to: '/about', label: 'About' },
+  { to: '/faq', label: 'FAQ' },
   { to: '/contact', label: 'Contact' },
 ];
 
 /** Public website shell: top strip, header, footer and floating helpers around each page. */
 export default function Layout() {
   const { currentUser, business: site } = useApp();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [quickContactOpen, setQuickContactOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -26,56 +28,78 @@ export default function Layout() {
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const accountPath = currentUser ? (currentUser.role === 'admin' ? '/admin/dashboard' : '/customer/dashboard') : '/login';
   const closeMenu = () => setMenuOpen(false);
+  const wa = whatsappLink(site.whatsapp, 'Hello SevaPoint, I need help with a service.');
 
   return (
-    <div className="site-shell">
-      <div className="top-strip">
-        <div className="container top-inner"><span><span className="live-dot" /> Your neighbourhood digital service desk</span><span className="top-hours"><Clock3 size={13}/> {site.hours} <span className="top-sep">|</span> {site.sundayNote}</span></div>
+    <div className="sp-site">
+      <a className="sp-skip" href="#main">Skip to content</a>
+      <div className="sp-strip">
+        <div className="sp-wrap">
+          <span>Your neighbourhood digital service desk in {site.city || 'Amravati'}</span>
+          <span><b>{site.hours}</b>{site.sundayNote ? `, ${site.sundayNote}` : ''}</span>
+        </div>
       </div>
-      <header className="header">
-        <div className="container nav-wrap">
+      <header className="sp-header">
+        <div className="sp-wrap">
           <Brand onClick={closeMenu} />
-          <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen}>{menuOpen ? <X/> : <Menu/>}</button>
-          <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
+          <nav className={menuOpen ? 'sp-nav open' : 'sp-nav'} id="sp-nav" aria-label="Main">
             {navItems.map(item => (
               item.to.includes('#')
                 ? <Link key={item.to} to={item.to} onClick={closeMenu}>{item.label}</Link>
                 : <NavLink key={item.to} to={item.to} onClick={closeMenu}>{item.label}</NavLink>
             ))}
           </nav>
-          <Link className="button button-dark nav-cta account-cta" to={accountPath}>
-            {currentUser ? 'My Account' : 'User Login'} <UserRound size={16}/>
-          </Link>
+          <div className="sp-header-actions">
+            <Link className="ui-btn ui-btn--outline sp-login" to={accountPath}>{currentUser ? 'My account' : 'Login'}</Link>
+            <Link className="ui-btn ui-btn--primary sp-enquire" to="/contact#enquiry">Send an enquiry</Link>
+          </div>
+          <button type="button" className="sp-menu-btn" onClick={() => setMenuOpen(open => !open)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="sp-nav">{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
         </div>
       </header>
 
-      <main>
+      <main id="main">
         <Outlet />
       </main>
 
-      <footer className="footer"><div className="container"><div className="footer-main">
-        <div className="footer-brand"><Brand className="brand-footer" /><p>Your local starting point for online applications, document services and everyday digital work.</p><div className="footer-pill"><span/> Local service. Clear guidance.</div></div>
-        <div className="footer-links"><h4>EXPLORE</h4><Link to="/services">Services</Link><Link to="/notices">Jobs & Forms</Link><Link to="/#tools">Digital Tools</Link><Link to="/about">About us</Link><Link to="/faq">FAQ</Link></div>
-        <div className="footer-links"><h4>GET IN TOUCH</h4><Link to="/contact">Contact the centre</Link><Link to="/contact">Opening hours</Link><a href={site.mapUrl} target="_blank" rel="noopener noreferrer">Get directions</a><Link to="/contact#enquiry">Send an enquiry</Link></div>
-        <div className="footer-contact"><h4>VISIT OR CALL</h4><p><MapPin size={15}/> {site.shortAddress}</p><p><MessageCircle size={15}/> {site.whatsapp}</p><p><Clock3 size={15}/> {site.hoursShort}</p></div>
-      </div><div className="footer-bottom"><span>© {new Date().getFullYear()} {site.name}. All rights reserved.</span><span className="footer-legal"><Link to="/privacy-policy">Privacy policy</Link> · <Link to="/terms">Terms</Link> · <Link to="/refund-policy">Refund policy</Link> <i/> Built to make digital tasks simpler.</span></div></div></footer>
+      <footer className="sp-footer">
+        <div className="sp-wrap sp-footer-grid">
+          <div>
+            <Brand />
+            <p>Your local starting point for online applications, document services and everyday digital work.</p>
+          </div>
+          <div><h4>Explore</h4><ul><li><Link to="/services">Services</Link></li><li><Link to="/notices">Jobs &amp; Forms</Link></li><li><Link to="/#tools">Digital tools</Link></li><li><Link to="/about">About us</Link></li><li><Link to="/faq">FAQ</Link></li></ul></div>
+          <div><h4>Get in touch</h4><ul><li><Link to="/contact">Contact the centre</Link></li><li><Link to="/contact#enquiry">Send an enquiry</Link></li>{site.mapUrl && <li><a href={site.mapUrl} target="_blank" rel="noopener noreferrer">Get directions</a></li>}{wa && <li><a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>}</ul></div>
+          <div><h4>Opening hours</h4><ul><li>{site.hoursShort || site.hours}</li>{site.sundayNote && <li>{site.sundayNote}</li>}{site.shortAddress && !isPlaceholder(site.shortAddress) && <li>{site.shortAddress}</li>}</ul></div>
+        </div>
+        <div className="sp-wrap sp-footer-bottom">
+          <span>© {new Date().getFullYear()} {site.name}. A private service centre, not a government office.</span>
+          <nav aria-label="Policies"><Link to="/privacy-policy">Privacy policy</Link><Link to="/terms">Terms</Link><Link to="/refund-policy">Refund policy</Link></nav>
+        </div>
+      </footer>
 
       <div className="floating-contact">
         {quickContactOpen && (
           <div className="quick-contact-panel">
             <div className="quick-contact-heading">
-              <div><span className="eyebrow">NEED A HAND?</span><h3>Let’s make it simple.</h3></div>
+              <h3>Need a hand?</h3>
               <button type="button" className="quick-contact-close" onClick={() => setQuickContactOpen(false)} aria-label="Close contact options"><X size={17} /></button>
             </div>
             <Link to="/contact#enquiry" className="quick-contact-option" onClick={() => setQuickContactOpen(false)}>
               <span className="quick-contact-icon"><MessageCircle size={18} /></span>
               <span><strong>Send an enquiry</strong><small>Tell us what you need help with</small></span><ArrowUpRight size={16} />
             </Link>
-            {whatsappLink(site.whatsapp) && (
-              <a href={whatsappLink(site.whatsapp, 'Hello SevaPoint, I need help with a service.')} target="_blank" rel="noopener noreferrer" className="quick-contact-option">
+            {wa && (
+              <a href={wa} target="_blank" rel="noopener noreferrer" className="quick-contact-option">
                 <span className="quick-contact-icon"><MessageCircle size={18} /></span>
                 <span><strong>WhatsApp us</strong><small>Quick questions, quick replies</small></span><ArrowUpRight size={16} />
               </a>

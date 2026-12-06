@@ -5,16 +5,34 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
-    function isAdmin() { return signedIn() && me().role == 'admin'; }
+    // A suspended account (Admin → Customers / Accounts) may still read its data but cannot change anything.
+    function active() { return signedIn() && me().get('status', 'active') != 'suspended'; }
+    function isAdmin() { return active() && me().get('role', '') == 'admin'; }
     function app(appId) { return get(/databases/$(database)/documents/applications/$(appId)).data; }
     function ownsApp(appId) { return signedIn() && app(appId).customerId == request.auth.uid; }
+    function ownsAppActive(appId) { return active() && app(appId).customerId == request.auth.uid; }
 
-    // Status changes a customer may make themselves (PRD §7).
-    // "Information required" is the current name of "Action required" until task A-11 renames it.
+    // Application workflow (PRD §7), the same table as ADMIN_TRANSITIONS in src/services/applicationService.js.
+    // Old records may still say "Information required", which is the same step as "Action required".
     function customerCanMove(from, to) {
       return (from == 'Draft' && to in ['Draft', 'Submitted', 'Cancelled'])
           || (from == 'Submitted' && to == 'Cancelled')
           || (from in ['Action required', 'Information required'] && to in ['Under review', 'Cancelled']);
+    }
+    function adminCanMove(from, to) {
+      return from == to
+          || (from == 'Submitted' && to in ['Under review', 'Rejected', 'Cancelled'])
+          || (from == 'Under review' && to in ['Action required', 'Accepted for processing', 'Rejected', 'Cancelled'])
+          || (from in ['Action required', 'Information required'] && to in ['Under review', 'Rejected', 'Cancelled'])
+          || (from == 'Accepted for processing' && to in ['In progress', 'Rejected', 'Cancelled'])
+          || (from == 'In progress' && to in ['Completed', 'Rejected', 'Cancelled'])
+          || (from == 'Completed' && to == 'Closed');
+    }
+    // Rejecting or cancelling needs a written reason for the customer.
+    function hasReason(data) {
+      return !(data.status in ['Rejected', 'Cancelled'])
+          || (data.get('statusReason', '') is string && data.get('statusReason', '').size() > 0)
+          || (data.get('cancelReason', '') is string && data.get('cancelReason', '').size() > 0);
     }
 
     match /users/{uid} {
@@ -27,9 +45,18 @@ service cloud.firestore {
                         && request.resource.data.status == 'active');
       // Customers cannot change their own role, status or email.
       allow update: if isAdmin()
-                    || (signedIn() && request.auth.uid == uid
+                    || (active() && request.auth.uid == uid
                         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'email']));
       allow delete: if false;
+
+      // Staff-only notes about a customer (Admin → Customers → profile). Kept as a record.
+      match /adminNotes/{id} {
+        allow read: if isAdmin();
+        allow create: if isAdmin() && request.resource.data.authorId == request.auth.uid
+                      && request.resource.data.text is string
+                      && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
+      }
     }
 
     match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
@@ -70,32 +97,62 @@ service cloud.firestore {
 
     match /applications/{appId} {
       allow read: if isAdmin() || (signedIn() && resource.data.customerId == request.auth.uid);
-      allow create: if signedIn()
-                    && request.resource.data.customerId == request.auth.uid
-                    && request.resource.data.status in ['Draft', 'Submitted'];
-      allow update: if isAdmin()
-                    || (signedIn()
+      allow create: if (active()
+                        && request.resource.data.customerId == request.auth.uid
+                        && request.resource.data.status in ['Draft', 'Submitted'])
+                    // Walk-in (Admin → New walk-in application): created as Draft for a customer at the counter.
+                    || (isAdmin() && request.resource.data.source == 'walk-in'
+                        && request.resource.data.createdBy == request.auth.uid
+                        && request.resource.data.status == 'Draft');
+      allow update: if hasReason(request.resource.data) && (
+                       (isAdmin() && adminCanMove(resource.data.status, request.resource.data.status))
+                    || (isAdmin() && resource.data.get('source', '') == 'walk-in'
+                        && resource.data.status == 'Draft' && request.resource.data.status == 'Submitted')
+                    || (active()
                         && resource.data.customerId == request.auth.uid
                         && customerCanMove(resource.data.status, request.resource.data.status)
                         && request.resource.data.diff(resource.data).affectedKeys()
-                             .hasOnly(['status', 'formData', 'cancelReason', 'updatedAt', 'submittedAt', 'documentCount']));
+                             .hasOnly(['status', 'formData', 'cancelReason', 'customerReply', 'updatedAt', 'submittedAt', 'documentCount', 'pauses', 'pausedAt'])
+                        // Overdue clock: a customer can only close a pause (when replying or cancelling), never open one.
+                        && request.resource.data.get('pausedAt', null) == null
+                        && request.resource.data.get('pauses', []) is list
+                        && request.resource.data.get('pauses', []).size() <= 50));
       allow delete: if false;
 
       match /statusHistory/{id} {
         allow read: if isAdmin() || ownsApp(appId);
         allow create: if signedIn() && request.resource.data.changedBy == request.auth.uid
-                      && (isAdmin() || ownsApp(appId));
+                      && (isAdmin() || ownsAppActive(appId));
         allow update, delete: if false;
       }
       match /documents/{docId} {
         allow read: if isAdmin() || ownsApp(appId);
-        allow create: if isAdmin() || (ownsApp(appId) && request.resource.data.status == 'Uploaded');
+        // File details only (the file itself is in Storage). Same 5 MB limit as the app and storage.rules.
+        allow create: if (isAdmin() || (ownsAppActive(appId) && request.resource.data.status == 'Uploaded'))
+                      && request.resource.data.size is int && request.resource.data.size <= 5 * 1024 * 1024;
         allow update: if isAdmin();
         allow delete: if false;
       }
+      // Staff-only notes. Kept as a record: no edits or deletes.
       match /internalNotes/{id} {
-        allow read, write: if isAdmin();
+        allow read: if isAdmin();
+        allow create: if isAdmin() && request.resource.data.authorId == request.auth.uid
+                      && request.resource.data.text is string
+                      && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
       }
+    }
+
+    // In-app notifications. A user reads and marks read only their own; admins (or the user for themself) create them.
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if active() && request.resource.data.userId is string
+                    && (isAdmin() || request.resource.data.userId == request.auth.uid)
+                    && request.resource.data.readAt == null
+                    && request.resource.data.title is string && request.resource.data.title.size() <= 140;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
+      allow delete: if false;
     }
 
     match /auditLogs/{id} {

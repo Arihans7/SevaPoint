@@ -101,7 +101,7 @@ export function AdminServiceEdit() {
   return (
     <section className="admin-panel">
       <div className="admin-panel-heading">
-        <div><span className="eyebrow">EDIT SERVICE</span><h2>{service.name}</h2><p>Everything here is shown on the public service page. Leave a price empty if it is not confirmed yet.</p></div>
+        <div><span className="eyebrow">Edit service</span><h2>{service.name}</h2><p>Everything here is shown on the public service page. Leave a price empty if it is not confirmed yet.</p></div>
         <div className="admin-edit-links">
           <Link className="admin-text-button" to="/admin/services"><ArrowLeft size={15}/> All services</Link>
           {service.isVisible !== false && <a className="admin-text-button" href={servicePath(service)} target="_blank" rel="noopener noreferrer">View page <ExternalLink size={14}/></a>}
@@ -133,11 +133,11 @@ export function AdminServiceEdit() {
         <fieldset disabled={saving}>
           <legend>Documents and process</legend>
           <div className="admin-edit-grid">
-            <label className="admin-edit-full">Required documents<textarea name="documents" rows="5" defaultValue={(service.documents || []).join('\n')} placeholder="One document per line"/><small>One document per line.</small></label>
+            <label className="admin-edit-full">Required documents<textarea name="documents" rows="5" defaultValue={(service.documents || []).join('\n')} placeholder="One document per line"/><small>One document per line. Customers must attach each one or say they will bring it. Add “(optional)” or “if applicable” to make one optional.</small></label>
             <label className="admin-edit-full">Eligibility (who can apply)<textarea name="eligibility" rows="2" defaultValue={service.eligibility || ''}/></label>
             <label className="admin-edit-full">Steps / instructions<textarea name="instructions" rows="4" defaultValue={Array.isArray(service.instructions) ? service.instructions.join('\n') : (service.instructions || '')} placeholder="One step per line"/></label>
             <label>Processing time (text)<input name="processingTime" defaultValue={service.processingTime || ''} placeholder="e.g. 7–15 working days" maxLength="60"/></label>
-            <label>Processing days (number)<input name="processingDays" type="number" min="0" step="1" defaultValue={service.processingDays ?? ''} placeholder="Used for overdue alerts"/></label>
+            <label>Processing days (working days)<input name="processingDays" type="number" min="0" step="1" defaultValue={service.processingDays ?? ''} placeholder="Used for overdue alerts"/><small>Counted Monday–Saturday, without the holidays in Settings and without days waiting for the customer.</small></label>
           </div>
         </fieldset>
 
@@ -212,7 +212,7 @@ export function AdminCategoryEdit() {
 
   return (
     <section className="admin-panel">
-      <div className="admin-panel-heading"><div><span className="eyebrow">EDIT CATEGORY</span><h2>{category.title}</h2><p>Web address: /categories/{category.slug || category.id} (stays the same when you rename).</p></div><Link className="admin-text-button" to="/admin/services"><ArrowLeft size={15}/> All services</Link></div>
+      <div className="admin-panel-heading"><div><span className="eyebrow">Edit category</span><h2>{category.title}</h2><p>Web address: /categories/{category.slug || category.id} (stays the same when you rename).</p></div><Link className="admin-text-button" to="/admin/services"><ArrowLeft size={15}/> All services</Link></div>
       <form className="admin-edit-form" onSubmit={save}>
         <fieldset disabled={saving}>
           <div className="admin-edit-grid">

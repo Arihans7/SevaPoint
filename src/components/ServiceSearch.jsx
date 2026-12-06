@@ -42,7 +42,7 @@ export default function ServiceSearch({ className = '', placeholder = 'Find a se
 
   return (
     <form className={`service-search ${className}`} role="search" onSubmit={submit}>
-      <Search size={16} />
+      <Search size={20} className="service-search-icon" />
       <input
         value={query}
         onChange={event => { setQuery(event.target.value); setOpen(true); setActive(-1); }}
@@ -58,7 +58,7 @@ export default function ServiceSearch({ className = '', placeholder = 'Find a se
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         autoComplete="off"
       />
-      <button type="submit" className="service-search-go" aria-label="Search">Search</button>
+      <button type="submit" className="ui-btn ui-btn--primary service-search-go" aria-label="Find service"><Search size={18} /><span>Find service</span></button>
       {showList && (
         <ul className="service-search-list" id={listId} role="listbox">
           {suggestions.map(({ service, group }, index) => (
