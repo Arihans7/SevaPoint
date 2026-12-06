@@ -11,6 +11,7 @@
 
 | Date | Task | Kya hua |
 |---|---|---|
+| 06 Dec 2026 | Phone layout + admin menu/bell (T-51) | Website, customer dashboard aur admin 360–768px par theek kiye: admin tables phone par cards, admin mein ☰ menu (sections ka drawer) aur Log out ke bagal mein enquiries ki 🔔 bell (naye enquiries ki ginti + latest list, click se wahi enquiry khulti hai). Phone par admin logout ka bug theek (button tha hi nahi). Home ~20% aur Services ~25% chhote. Firestore rules/indexes commit ho gaye par abhi deploy baaki (quota). |
 | 06 Dec 2026 | Naya design + PWA (T-51, T-42) | Palette B (Indigo + saffron) teeno hisson mein, naye fonts, home par 3D hero (sirf achhe device par), customer dashboard phone-first + "Apply for a service" page, admin dense tables, customer app install/offline/update (PWA), 30/15 min auto logout, purani CSS saaf. Plan: `doc/redesign-pwa-plan.md` |
 | 05 Dec 2026 | Task 0 | `.gitignore` banaya, aur `node_modules/` aur `dist/` git se hataye (files disk par hain) |
 | 05 Dec 2026 | Decision | Database: **Firebase** (Auth + Firestore + Storage, Mumbai region), development phase ke liye. Plan: `doc/firebase-plan.md`. Production ke time dobara review hoga. |
@@ -72,7 +73,7 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 | R1-09 | Notices / Jobs & Forms | ✅ | `services/noticeService.js`, `admin/AdminNotices.jsx` (`/admin/notices`), `sections/UpdatesSection.jsx` | Admin add/edit/hide, last date, official link, "show from / hide after" dates. Expire hote hi apne aap hat jaata hai. | PDF upload (Storage ke baad) |
 | R1-12 | Admin se services manage karna | ✅ | `admin/AdminPages.jsx`, `admin/AdminServiceEdit.jsx` | Table + poora edit form (charge, fee, docs, steps, time, open, popular), price history, category edit, hide/show | — |
 | R1-13 | Website content management | 🟡 | `admin/AdminSettings.jsx` (`/admin/settings`), `services/settingsService.js` | Business details, hours, chhuttiyan, About text, policy details admin se | FAQs aur policy ka poora text admin se edit karna |
-| R1-15 | Responsive design | ✅ | `styles.css` | Mobile menu, aur layout har screen size par sahi (har naye page ka mobile test) | — |
+| R1-15 | Responsive design | ✅ | `styles/site.css`, `styles/pages.css` | Mobile menu, aur layout har screen size par sahi. Dec 2026: 390px par popular services swipe carousel, compact steps/service cards, footer 2 column | — |
 | R1-14 | Page routing (React Router) | 🟡 | `App.jsx` | Saare routes, `/services/:slug`, `/categories/:slug` bhi | SEO meta / sitemap / pre-render (T-11) |
 | R1-16 | Login / Register buttons | ✅ | `components/Layout.jsx` | User Login, My Account, Admin Portal | — |
 | R1-17 | Apply ke liye login redirect | ✅ | `startApplication` in `context/AppContext.jsx` | Bina login Apply dabao to `/login?next=…`, login ke baad wahi service ka form | — |

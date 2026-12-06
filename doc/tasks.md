@@ -673,8 +673,12 @@ Sab pass hone ke baad hi asli customers.
 - Customer app (PWA): install ho sakta hai (Android button, iPhone par "Share → Add to Home Screen"), offline screen, "Update available" banner, naye release ke baad purani files ka ek baar reload.
 - Pehli paint ke liye halka splash (`index.html`), fonts render nahi rokte: slow phone par FCP ~4.4s se ~2.2s.
 - Purani `styles.css` se ~500 bekaar rules hataye (105 KB → 67 KB).
+- Phone layout (360–768px): admin ki saari tables phone par cards ban jaati hain, filters ek line mein scroll, customer ke filter chips ek line mein, chhote buttons 40px ke.
+- Admin header: phone par ☰ menu button, sections ek drawer mein (2 column). Log out ke bagal mein enquiries ki bell: naye enquiries ki ginti, latest khuli enquiries ki list, click karne par Enquiries page par wahi enquiry highlight (`admin/EnquiryBell.jsx`, `lib/enquiryBell.js` + test).
 
-**Baki:** Firestore ka daily quota khatam hone ki wajah se signed-in screens ki aakhri jaanch (r2-check) baad mein dobara chalani hai.
+**Baki:**
+- Firestore rules, indexes aur storage rules commit ho gaye hain par **deploy nahi hue** (quota khatam tha). Quota aane par: `firebase deploy --only firestore:rules,firestore:indexes,storage`. Tab tak live par kuch screens permission/index error de sakti hain.
+- Firestore ka daily quota khatam hone ki wajah se signed-in screens ki aakhri jaanch (r2-check) baad mein dobara chalani hai.
 
 ---
 
