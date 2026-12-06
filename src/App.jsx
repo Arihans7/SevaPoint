@@ -15,10 +15,15 @@ import FaqPage from './pages/FaqPage';
 import PolicyPage from './pages/PolicyPage';
 import { policyOrder } from './data/policies';
 import AuthPage from './portal/AuthPage';
-import CustomerDashboard from './portal/CustomerDashboard';
+import CustomerLayout from './portal/CustomerLayout';
+import { CustomerApplicationDetail, CustomerApplications, CustomerNotifications, CustomerOverview, CustomerProfile, CustomerSecurity } from './portal/CustomerPages';
 import ApplicationPage from './portal/ApplicationPage';
+import CustomerApply from './portal/CustomerApply';
 import AdminLayout from './admin/AdminLayout';
-import { AdminApplications, AdminCustomers, AdminOverview, AdminServices } from './admin/AdminPages';
+import { AdminOverview, AdminServices } from './admin/AdminPages';
+import { AdminCustomerList, AdminCustomerProfile } from './admin/AdminCustomers';
+import { AdminApplicationDetail, AdminApplicationList } from './admin/AdminApplications';
+import AdminWalkIn from './admin/AdminWalkIn';
 import { AdminCategoryEdit, AdminServiceEdit } from './admin/AdminServiceEdit';
 import AdminNotices from './admin/AdminNotices';
 import AdminEnquiries from './admin/AdminEnquiries';
@@ -51,18 +56,29 @@ export default function App() {
         <Route path="admin/login" element={<Navigate to="/login" replace />} />
 
         {/* Customer portal */}
-        <Route path="customer">
+        <Route path="customer" element={<RequireAuth role="customer"><CustomerLayout /></RequireAuth>}>
           <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<RequireAuth role="customer"><CustomerDashboard /></RequireAuth>} />
-          <Route path="applications/new" element={<RequireAuth role="customer"><ApplicationPage /></RequireAuth>} />
+          <Route path="dashboard" element={<CustomerOverview />} />
+          <Route path="apply" element={<CustomerApply />} />
+          <Route path="applications" element={<CustomerApplications />} />
+          {/* Separate keys: saving a new draft moves to …/edit and must remount to show the "saved" message. */}
+          <Route path="applications/new" element={<ApplicationPage key="new" />} />
+          <Route path="applications/:id" element={<CustomerApplicationDetail />} />
+          <Route path="applications/:id/edit" element={<ApplicationPage key="edit" />} />
+          <Route path="notifications" element={<CustomerNotifications />} />
+          <Route path="profile" element={<CustomerProfile />} />
+          <Route path="security" element={<CustomerSecurity />} />
         </Route>
 
         {/* Admin console */}
         <Route path="admin" element={<RequireAuth role="admin"><AdminLayout /></RequireAuth>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<AdminOverview />} />
-          <Route path="applications" element={<AdminApplications />} />
-          <Route path="customers" element={<AdminCustomers />} />
+          <Route path="applications" element={<AdminApplicationList />} />
+          <Route path="applications/new" element={<AdminWalkIn />} />
+          <Route path="applications/:id" element={<AdminApplicationDetail />} />
+          <Route path="customers" element={<AdminCustomerList />} />
+          <Route path="customers/:id" element={<AdminCustomerProfile />} />
           <Route path="services" element={<AdminServices />} />
           <Route path="services/:id/edit" element={<AdminServiceEdit />} />
           <Route path="categories/:id/edit" element={<AdminCategoryEdit />} />

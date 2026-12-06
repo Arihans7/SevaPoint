@@ -93,7 +93,7 @@ export default function AdminAccounts() {
     <>
       <section className="admin-panel">
         <div className="admin-panel-heading">
-          <div><span className="eyebrow">LOGINS</span><h2>Accounts</h2><p>Everyone signs in on the same login page. Admins are taken to this console, customers to their account. Create logins for staff (admin) or for walk-in customers here.</p></div>
+          <div><span className="eyebrow">Logins</span><h2>Accounts</h2><p>Everyone signs in on the same login page. Admins are taken to this console, customers to their account. Create logins for staff (admin) or for walk-in customers here.</p></div>
           {!creating && <button type="button" className="button button-primary" onClick={() => { setCreating(true); setCreated(null); setFormError(''); }}><UserPlus size={15}/> Create account</button>}
         </div>
 
@@ -147,7 +147,7 @@ export default function AdminAccounts() {
         {users === null && <p className="admin-no-documents">Loading accounts…</p>}
         {users && !visible.length && <div className="admin-empty"><UserRound size={24}/><strong>No accounts found</strong></div>}
         {visible.length > 0 && (
-          <div className="admin-table-wrap"><table className="admin-table admin-account-table"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>
+          <div className="admin-table-wrap"><table className="admin-table admin-account-table is-stack is-accounts"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>
             {visible.map(user => {
               const isMe = user.id === currentUser?.uid;
               const suspended = user.status === 'suspended';

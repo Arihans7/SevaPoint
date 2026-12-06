@@ -2,7 +2,7 @@
 
 > **Kis document se compare kiya:** `doc/prd.md` (PRD Version 2.0, 31 Oct 2026)
 > **Code jo check kiya:** `src/` folder (routing ke baad alag-alag files mein), `src/styles.css`
-> **Last updated:** 05 Dec 2026 (Task 0 + Task 1 ke baad)
+> **Last updated:** 06 Dec 2026 (naya design + customer PWA ke baad)
 > **Abhi ka setup:** React 18 + Vite + **Firebase** (Auth, Firestore — Mumbai), development project `sevapoint-dev`. Uploaded files abhi browser (IndexedDB) mein hain, kyunki Storage ke liye Blaze plan chahiye.
 
 ---
@@ -11,6 +11,7 @@
 
 | Date | Task | Kya hua |
 |---|---|---|
+| 06 Dec 2026 | Naya design + PWA (T-51, T-42) | Palette B (Indigo + saffron) teeno hisson mein, naye fonts, home par 3D hero (sirf achhe device par), customer dashboard phone-first + "Apply for a service" page, admin dense tables, customer app install/offline/update (PWA), 30/15 min auto logout, purani CSS saaf. Plan: `doc/redesign-pwa-plan.md` |
 | 05 Dec 2026 | Task 0 | `.gitignore` banaya, aur `node_modules/` aur `dist/` git se hataye (files disk par hain) |
 | 05 Dec 2026 | Decision | Database: **Firebase** (Auth + Firestore + Storage, Mumbai region), development phase ke liye. Plan: `doc/firebase-plan.md`. Production ke time dobara review hoga. |
 | 05 Dec 2026 | Ek hi login + Accounts | Alag admin login hataya: `/login` se sab login karte hain, role dekh kar admin → `/admin/dashboard`, customer → `/customer/dashboard` (`/admin/login` ab `/login` par jaata hai). Naya page Admin → **Accounts** (`/admin/accounts`): admin/customer login banana (temporary password, admin logout nahi hota), role badalna, suspend/activate, password reset email. Suspended account login nahi kar sakta. Rules: admin `users/{uid}` bana sakta hai. |

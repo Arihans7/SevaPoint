@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useOutletContext } from 'react-router-dom';
 import { Inbox, MessageCircle, Phone, Save } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ENQUIRY_STATUSES, updateEnquiry } from '../services/enquiryService';
@@ -13,6 +13,15 @@ export default function AdminEnquiries() {
   const { setAdminMessage, enquiries, enquiriesError } = useOutletContext();
   const [filter, setFilter] = useState('Open');
   const [saving, setSaving] = useState('');
+  // Opened from the header bell (#enquiry-<id>): make sure that enquiry is in the list, then bring it into view.
+  const { hash } = useLocation();
+  const target = hash.startsWith('#enquiry-') ? decodeURIComponent(hash.slice(9)) : '';
+  const targetStatus = (enquiries || []).find(item => item.id === target)?.status;
+  useEffect(() => {
+    if (!targetStatus) return;
+    setFilter(current => (current === 'All' || current === targetStatus || (current === 'Open' && targetStatus !== 'Closed') ? current : 'All'));
+    requestAnimationFrame(() => document.getElementById(`enquiry-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }, [target, targetStatus]);
 
   const counts = Object.fromEntries(ENQUIRY_STATUSES.map(status => [status, (enquiries || []).filter(item => item.status === status).length]));
   const visible = (enquiries || []).filter(item => filter === 'All' || (filter === 'Open' ? item.status !== 'Closed' : item.status === filter));
@@ -34,7 +43,7 @@ export default function AdminEnquiries() {
   return (
     <section className="admin-panel">
       <div className="admin-panel-heading">
-        <div><span className="eyebrow">CONTACT FORM</span><h2>Enquiries</h2><p>Messages sent from the website contact form. Call or WhatsApp the visitor, then mark the enquiry as replied or closed.</p></div>
+        <div><span className="eyebrow">Contact form</span><h2>Enquiries</h2><p>Messages sent from the website contact form. Call or WhatsApp the visitor, then mark the enquiry as replied or closed.</p></div>
         <span className="admin-count-pill">{counts.New || 0} new</span>
       </div>
       <div className="filter-row admin-filter-row" role="group" aria-label="Filter enquiries">
@@ -47,7 +56,7 @@ export default function AdminEnquiries() {
       {enquiries && !visible.length && <div className="admin-empty"><Inbox size={24}/><strong>No enquiries here</strong><p>New messages from the contact form will appear here.</p></div>}
       <div className="admin-application-list">
         {visible.map(item => (
-          <article className={`admin-application-card admin-enquiry-card${item.status === 'New' ? ' is-new' : ''}`} key={item.id}>
+          <article id={`enquiry-${item.id}`} className={`admin-application-card admin-enquiry-card${item.status === 'New' ? ' is-new' : ''}${item.id === target ? ' is-target' : ''}`} key={item.id}>
             <div className="admin-application-head">
               <div><span className="admin-reference">{formatDateTime(item.createdAt)}</span><h3>{item.name}</h3><p>{item.serviceInterest || 'General enquiry'}</p></div>
               <span className={statusClass[item.status] || 'admin-hidden-tag'}>{item.status}</span>
