@@ -24,6 +24,7 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 | 🟢 P3 | Ho jaaye to achha |
 | **S / M / L** | Size: S = kuch ghante, M = 1–2 din, L = 3+ din |
 | ⛔ Client | Client ki jaankari ya decision ke bina poora nahi ho sakta |
+| ✅ / 🟡 (table mein) | Ho gaya / thoda baki (audit 06 Dec 2026) |
 | 🔥 Firebase | Firestore Rules bhi badalne padenge (`firestore.rules` → `npx firebase-tools deploy --only firestore`) |
 
 ---
@@ -47,23 +48,23 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 | T-12 | Spam protection (App Check / CAPTCHA) | 🟠 P2 | M | — |
 | T-13 | Marathi / Hindi labels | 🟢 P3 | L | ⛔ |
 | **Phase 2: Application ka poora flow** |||||
-| T-14 | PRD wala status workflow | 🔴 P1 | M | 🔥 |
-| T-15 | Status timeline (customer + admin) | 🟠 P2 | S | T-14 |
-| T-16 | Draft save + Continue | 🟠 P2 | M | — |
-| T-17 | Submit se pehle Review step | 🟠 P2 | S | — |
-| T-18 | Required documents ki check (alag upload box) | 🔴 P1 | M | T-02 |
-| T-19 | Cancel ka reason poochhna | 🟢 P3 | S | — |
-| T-20 | Duplicate application warning | 🟢 P3 | S | — |
+| T-14 | ✅ PRD wala status workflow | 🔴 P1 | M | 🔥 |
+| T-15 | ✅ Status timeline (customer + admin) | 🟠 P2 | S | T-14 |
+| T-16 | ✅ Draft save + Continue | 🟠 P2 | M | — |
+| T-17 | ✅ Submit se pehle Review step | 🟠 P2 | S | — |
+| T-18 | ✅ Required documents ki check (alag upload box) | 🔴 P1 | M | T-02 |
+| T-19 | ✅ Cancel ka reason poochhna | 🟢 P3 | S | — |
+| T-20 | ✅ Duplicate application warning | 🟢 P3 | S | — |
 | T-21 | Cloud Storage chalu karna (files server par) | 🔴 P1 | M | ⛔ Blaze plan |
 | T-22 | Admin: document review (Accept/Reject) | 🔴 P1 | M | T-21 🔥 |
 | T-23 | Customer: rejected document replace | 🔴 P1 | M | T-22 |
 | T-24 | Final documents (admin upload → customer download) | 🔴 P1 | M | T-21 |
 | **Phase 3: Admin ke core features** |||||
-| T-25 | Application detail page + filters/search | 🔴 P1 | M | — |
-| T-26 | Internal notes vs customer message | 🟠 P2 | S | 🔥 |
-| T-27 | Walk-in application (counter par) | 🔴 P1 | L | 🔥 |
-| T-28 | Overdue applications | 🟠 P2 | S | T-02 |
-| T-29 | Customer profile, suspend, notes | 🟠 P2 | M | 🔥 |
+| T-25 | 🟡 Application detail page + filters/search | 🔴 P1 | M | — |
+| T-26 | ✅ Internal notes vs customer message | 🟠 P2 | S | 🔥 |
+| T-27 | ✅ Walk-in application (counter par) | 🔴 P1 | L | 🔥 |
+| T-28 | ✅ Overdue applications | 🟠 P2 | S | T-02 |
+| T-29 | ✅ Customer profile, suspend, notes | 🟠 P2 | M | 🔥 |
 | T-30 | Roles: Owner, Admin, Staff, Accountant | 🔴 P1 | L | 🔥 |
 | T-31 | Staff management + assignment | 🟠 P2 | M | T-30 |
 | T-32 | Audit log ka admin page | 🟠 P2 | S | — |
@@ -73,12 +74,12 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 | T-35 | Receipt PDF | 🔴 P1 | M | T-34 |
 | T-36 | Reversal entry + daily cash summary | 🟠 P2 | M | T-34 |
 | T-37 | Customer: payments page | 🔴 P1 | S | T-34 |
-| T-38 | In-app notifications | 🔴 P1 | M | 🔥 |
+| T-38 | ✅ In-app notifications | 🔴 P1 | M | 🔥 |
 | T-39 | Reports aur Excel/CSV export | 🟠 P2 | M | T-34 |
 | T-40 | Service form builder | 🟠 P2 | L | T-02 |
 | **Phase 5: Login aur security** |||||
 | T-41 | Mobile OTP login/verify | 🔴 P1 | M | ⛔ |
-| T-42 | Inactivity logout | 🟠 P2 | S | — |
+| T-42 | ✅ Inactivity logout | 🟠 P2 | S | — |
 | T-43 | Admin 2FA | 🔴 P1 | M | Blaze plan |
 | T-44 | Account delete request, mobile/email badalna | 🟢 P3 | M | — |
 | **Phase 6: Launch ki taiyari** |||||
@@ -86,7 +87,7 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 | T-46 | Alag environments (dev / prod) | 🟠 P2 | S | T-45 |
 | T-47 | Vercel deploy + env variables | 🔴 P1 | S | — |
 | T-48 | Backups, monitoring, data retention | 🔴 P1 | M | T-45 |
-| T-49 | Automated tests repo mein | 🟠 P2 | M | — |
+| T-49 | 🟡 Automated tests repo mein | 🟠 P2 | M | — |
 | T-50 | Pre-launch security check aur acceptance tests | 🔴 P1 | M | sab |
 
 ---
@@ -300,8 +301,10 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 
 # Phase 2: Application ka Poora Flow
 
-### [ ] T-14 · PRD wala Status Workflow 🔴 P1 · M · 🔥
+### [x] T-14 · PRD wala Status Workflow 🔴 P1 · M · 🔥 ✅ (06 Dec 2026)
 **PRD:** A-11 · **Abhi:** admin dropdown mein 6 status hain (`ADMIN_STATUS_OPTIONS` in `services/applicationService.js`), aur koi bhi kisi bhi status par jaa sakta hai.
+
+**Ho gaya:** `ADMIN_TRANSITIONS` + `nextStatusesForAdmin` (`services/applicationService.js`), Rules mein `adminCanMove` / `customerCanMove`. Purana "Information required" = "Action required". Action required / Rejected / Cancelled par message zaroori.
 
 **Kya banana hai:**
 ```
@@ -323,8 +326,10 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-15 · Status Timeline (Customer + Admin) 🟠 P2 · S
+### [x] T-15 · Status Timeline (Customer + Admin) 🟠 P2 · S ✅ (06 Dec 2026)
 **PRD:** C-18 · **Abhi:** history `applications/{id}/statusHistory` mein save ho rahi hai, bas dikh nahi rahi.
+
+**Ho gaya:** `components/StatusTimeline.jsx` + `listStatusHistory`. Customer detail aur admin detail dono mein; customer ko "SevaPoint team".
 
 **Steps:**
 1. `applicationService.js` mein `listStatusHistory(appId)`.
@@ -334,8 +339,10 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-16 · Draft Save + Continue 🟠 P2 · M
+### [x] T-16 · Draft Save + Continue 🟠 P2 · M ✅ (06 Dec 2026)
 **PRD:** C-10
+
+**Ho gaya:** "Save draft", dashboard par "Continue", `/customer/applications/:id/edit`.
 
 **Steps:**
 1. Application form (`portal/ApplicationPage.jsx`) mein "Save as draft" button, jo status `Draft` ke saath save kare (reference number abhi ban jaata hai, ye theek hai).
@@ -345,15 +352,19 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-17 · Submit se Pehle Review Step 🟠 P2 · S
+### [x] T-17 · Submit se Pehle Review Step 🟠 P2 · S ✅ (06 Dec 2026)
 **PRD:** C-11
+
+**Ho gaya:** Details → Review → Submitted (`step` state, `portal/ApplicationPage.jsx`).
 
 **Steps:** Form → **Review** screen (saari details, documents ke naam, charge aur fee alag) → "Edit" ya consent checkbox → Submit. Ek hi page mein `step` state se ho sakta hai.
 
 ---
 
-### [ ] T-18 · Required Documents ki Check 🔴 P1 · M
+### [x] T-18 · Required Documents ki Check 🔴 P1 · M ✅ (06 Dec 2026)
 **PRD:** C-12 · **Abhi:** ek hi upload box hai, aur koi bhi file chalti hai.
+
+**Ho gaya:** Har document ka alag box ya "I will bring it to the centre", baki ho to submit ruk jaata hai, `docType` save. File limit 5 MB (PRD), total 20 MB. Client se final confirm karna baki.
 
 **Steps:**
 1. Service ke `documents[]` (T-02 se) ke hisaab se har document ka **alag upload box**, required/optional ke saath.
@@ -363,15 +374,19 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-19 · Cancel ka Reason Poochhna 🟢 P3 · S
+### [x] T-19 · Cancel ka Reason Poochhna 🟢 P3 · S ✅ (06 Dec 2026)
 **PRD:** C-19 · **Abhi:** `confirm()` popup, aur reason hamesha "Cancelled by customer" save hota hai.
+
+**Ho gaya:** `CancelRequest` (`portal/CustomerPages.jsx`): reason ke saath cancel.
 
 **Steps:** `window.confirm` ki jagah ek modal, jismein reason ka dropdown/textbox ho, aur reason `cancelApplication(app, user, reason)` ko bhejo.
 
 ---
 
-### [ ] T-20 · Duplicate Application Warning 🟢 P3 · S
+### [x] T-20 · Duplicate Application Warning 🟢 P3 · S ✅ (06 Dec 2026)
 **PRD:** C-13
+
+**Ho gaya:** Usi service ki khuli request par warning + "alag request hai" checkbox.
 
 **Steps:** Submit se pehle customer ki applications mein usi `serviceId` ki koi active (closed nahi) application ho, to "Aapki is service ki application pehle se chal rahi hai (SP-…). Phir bhi continue karein?"
 
@@ -421,8 +436,10 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 # Phase 3: Admin ke Core Features
 
-### [ ] T-25 · Application Detail Page + Filters/Search 🔴 P1 · M
+### [ ] T-25 · Application Detail Page + Filters/Search 🔴 P1 · M 🟡 (06 Dec 2026)
 **PRD:** A-08, A-09 · **Abhi:** `/admin/applications` par saari applications cards mein, bina filter ke.
+
+**Ho gaya / baki:** Detail page `/admin/applications/:id`, table (phone par cards), search + service + status + date + overdue filters URL mein. **Baki:** pagination, staff filter (T-31), payment status (T-34).
 
 **Steps:**
 1. List ko table banao: reference, customer, mobile, service, status, date, aur payment status (baad mein).
@@ -433,15 +450,19 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-26 · Internal Notes vs Customer Message 🟠 P2 · S · 🔥
+### [x] T-26 · Internal Notes vs Customer Message 🟠 P2 · S · 🔥 ✅ (06 Dec 2026)
 **PRD:** A-13 · **Abhi:** sirf ek "Message to customer" (`customerRemark`) hai.
+
+**Ho gaya:** Internal notes (`internalNotes`, sirf admin) + customer ke liye message status ke saath, customer ka reply, notification. Alag message thread (bina status badle) baad mein chahiye ho to.
 
 **Steps:** `applications/{id}/internalNotes` (Rules mein sirf admin, already likha hai) aur `applications/{id}/messages` (customer padh sake). UI mein do alag box, aur message bhejne par notification (T-38).
 
 ---
 
-### [ ] T-27 · Walk-in Application 🔴 P1 · L · 🔥
+### [x] T-27 · Walk-in Application 🔴 P1 · L · 🔥 ✅ (06 Dec 2026)
 **PRD:** A-14
+
+**Ho gaya:** `admin/AdminWalkIn.jsx` (`/admin/applications/new`): customer dhoondho ya bina account, `source: walk-in`, `createdBy`, scanned documents. **Baki:** baad mein register par account se jodna (T-41 ke saath), payment (T-34).
 
 **Steps:**
 1. `/admin/applications/new`: customer ko mobile se dhoondho. Na mile to naya customer banao. Ye Firestore mein `users` doc bina login account ke, ya baad mein OTP se jodna.
@@ -451,15 +472,19 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-28 · Overdue Applications 🟠 P2 · S
+### [x] T-28 · Overdue Applications 🟠 P2 · S ✅ (06 Dec 2026)
 **PRD:** A-15
+
+**Ho gaya:** `admin/useOverdue.js` (working days), list mein badge, dashboard par count + "Overdue" view.
 
 **Steps:** `submittedAt + service.processingDays` nikal gaya ho aur status closed na ho to laal **Overdue** badge. Dashboard par overdue count. T-02 se `processingDays` bharna zaroori hai.
 
 ---
 
-### [ ] T-29 · Customer Profile, Suspend, Notes 🟠 P2 · M · 🔥
+### [x] T-29 · Customer Profile, Suspend, Notes 🟠 P2 · M · 🔥 ✅ (06 Dec 2026)
 **PRD:** A-06, A-07
+
+**Ho gaya:** `/admin/customers/:id`: details, requests, suspend/activate (login + Rules), staff notes; list mein search/filter.
 
 **Steps:** `/admin/customers/:id` par profile, uski applications aur payments. **Suspend/Reactivate** (`users.status`). Suspend hone par login ke baad "Account band hai" dikhe, aur Rules mein bhi suspended user kuch na kar sake. Private notes. Customer list mein search aur filter. **Password kabhi nahi dikhega**, Firebase mein wo hota hi nahi.
 
@@ -549,8 +574,10 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-38 · In-app Notifications 🔴 P1 · M · 🔥
+### [x] T-38 · In-app Notifications 🔴 P1 · M · 🔥 ✅ (06 Dec 2026)
 **PRD:** P-06
+
+**Ho gaya:** `services/notificationService.js`, customer header mein ghanti + count, `/customer/notifications`, mark all read, Rules. Admin ke liye enquiries ki alag bell. Document/payment wali notifications un tasks ke saath.
 
 **Steps:**
 1. Collection `notifications`: `{userId, type, title, body, applicationId, readAt, createdAt}`.
@@ -640,8 +667,10 @@ Client ke budget aur maintenance ke hisaab se decide karna.
 - Sentry (errors) aur UptimeRobot (site chal rahi hai ya nahi).
 - Data kitne din rakhna hai: purani applications/documents apne aap hatane wala scheduled function (⛔ client se din).
 
-### [ ] T-49 · Automated Tests Repo mein 🟠 P2 · M
+### [ ] T-49 · Automated Tests Repo mein 🟠 P2 · M 🟡 (06 Dec 2026)
 Abhi ek end-to-end test script hai jo **project ke bahar** (scratchpad) hai: register → apply → cancel → admin → Rules check, aur end mein test data delete.
+
+**Ho gaya / baki:** `tests/` mein 8 unit test files (`npm test`, 38 tests). **Baki:** e2e (Playwright) aur Rules tests (Emulator, Java chahiye).
 1. Use `tests/e2e/` mein laana (Playwright).
 2. Firestore Rules ke liye `@firebase/rules-unit-testing` + Emulator. Iske liye Java install karna padega.
 3. `npm test`, aur chaho to GitHub Actions mein.
@@ -699,7 +728,7 @@ Sab pass hone ke baad hi asli customers.
 ---
 
 ## 🧹 Chhote kaam / saaf-safai
-- [ ] `doc/progress.md` mein kuch purani lines: R1-12 aur A-10 abhi bhi "localStorage" aur "history nahi banti" likhte hain, jo ab Firebase se badal gaya hai. A-16 mein "IndexedDB se download" hai.
+- [x] `doc/progress.md` ki purani lines (A-10, A-16, CustomerDashboard.jsx, localStorage wali chetavni) theek ki (06 Dec 2026 audit).
 - [ ] Build ki "chunk size" warning: admin/portal ko lazy load karo (T-11 mein).
 - [ ] `src/data/site.js` ke placeholder (`[brackets]`) asli data aane par hatao.
 - [ ] Firestore quota reset hone ke baad: purane `test-r2-*` test accounts hatao aur signed-in screens ki jaanch (r2-check, public-check) dobara chalao.

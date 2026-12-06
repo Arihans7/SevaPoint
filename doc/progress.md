@@ -11,6 +11,7 @@
 
 | Date | Task | Kya hua |
 |---|---|---|
+| 06 Dec 2026 | Docs audit | Saare features code se milaaye: draft, review step, required documents, duplicate warning, cancel reason, timeline, status workflow, walk-in, overdue, customer profile/suspend/notes, internal notes, in-app notifications pehle se bane the par docs mein ❌ the. Purane file naam (`CustomerDashboard.jsx`, `/admin/login`) theek kiye. Overall 32% → 46% (Customer 58%, Admin 50%). |
 | 06 Dec 2026 | Phone layout + admin menu/bell (T-51) | Website, customer dashboard aur admin 360–768px par theek kiye: admin tables phone par cards, admin mein ☰ menu (sections ka drawer) aur Log out ke bagal mein enquiries ki 🔔 bell (naye enquiries ki ginti + latest list, click se wahi enquiry khulti hai). Phone par admin logout ka bug theek (button tha hi nahi). Home ~20% aur Services ~25% chhote. Firestore rules/indexes commit ho gaye par abhi deploy baaki (quota). |
 | 06 Dec 2026 | Naya design + PWA (T-51, T-42) | Palette B (Indigo + saffron) teeno hisson mein, naye fonts, home par 3D hero (sirf achhe device par), customer dashboard phone-first + "Apply for a service" page, admin dense tables, customer app install/offline/update (PWA), 30/15 min auto logout, purani CSS saaf. Plan: `doc/redesign-pwa-plan.md` |
 | 05 Dec 2026 | Task 0 | `.gitignore` banaya, aur `node_modules/` aur `dist/` git se hataye (files disk par hain) |
@@ -26,18 +27,18 @@
 ## 📊 Overall Progress
 
 ```
-Overall (poora PRD)       ██████░░░░░░░░░░░░░░  32%
+Overall (poora PRD)       █████████░░░░░░░░░░░  46%
 ```
 
 | Section | Progress | Done | Partial | Baki |
 |---|---|:-:|:-:|:-:|
 | Release 1: Public Website | `████████████████░░░░` **79%** | 12 | 6 | 1 |
-| Release 2: Customer Portal | `██████░░░░░░░░░░░░░░` **32%** | 4 | 8 | 13 |
-| Release 2: Admin Dashboard | `█████░░░░░░░░░░░░░░░` **23%** | 2 | 6 | 14 |
-| Release 2: Payments & Notifications | `░░░░░░░░░░░░░░░░░░░░` **0%** | 0 | 0 | 7 |
+| Release 2: Customer Portal | `████████████░░░░░░░░` **58%** | 12 | 5 | 8 |
+| Release 2: Admin Dashboard | `██████████░░░░░░░░░░` **50%** | 8 | 6 | 8 |
+| Release 2: Payments & Notifications | `███░░░░░░░░░░░░░░░░░` **14%** | 1 | 0 | 6 |
 | Backend, Security & Hosting | `███░░░░░░░░░░░░░░░░░` **14%** | 0 | 4 | 10 |
 | Release 3: Optional Extras | `░░░░░░░░░░░░░░░░░░░░` **0%** | 0 | 0 | 7 |
-| **Total (94 features)** | `██████░░░░░░░░░░░░░░` **32%** | **18** | **24** | **52** |
+| **Total (94 features)** | `█████████░░░░░░░░░░░` **46%** | **33** | **21** | **40** |
 
 **Progress kaise count kiya:** ✅ Done = 1 point, 🟡 Partial = 0.5 point, ❌ Baki = 0 point.
 Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, har block = 5%.
@@ -52,7 +53,9 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 - 🟠 **P2**: usi release mein chahiye
 - 🟢 **P3**: baad mein bhi chalega
 
-> ⚠️ **Important:** Saara data abhi browser ke localStorage aur IndexedDB mein save hota hai. Password bina encryption ke save hote hain, aur admin ka login code mein fixed hai. Isliye "Done" ka matlab sirf **demo level par done** hai. Asli customers ke liye har feature ko backend (Section 5) ke saath dobara jodna padega.
+> ⚠️ **Important:** Login Firebase Auth se hai aur data Firestore (`sevapoint-dev`, Mumbai) mein, Security Rules ke saath. Lekin **uploaded files abhi bhi sirf usi browser (IndexedDB) mein hain** jisse upload hui (Cloud Storage T-21 ke liye Blaze plan chahiye), aur ye dev project hai. Isliye "Done" ka matlab **dev level par done** hai: asli customers se pehle Section 5 (backups, monitoring, prod project) zaroori hai.
+>
+> **Audit (06 Dec 2026):** saare statuses code se milaa kar dobara lagaye gaye.
 
 ---
 
@@ -138,7 +141,7 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 
 ---
 
-## 2. Release 2: Customer Portal — `██████░░░░░░░░░░░░░░` 32%
+## 2. Release 2: Customer Portal — `████████████░░░░░░░░` 58%
 
 ### ✅ / 🟡 Jo ban chuka hai
 
@@ -146,14 +149,14 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 |---|---|:-:|---|---|---|
 | C-01 | Registration | 🟡 | `register` in `context/AppContext.jsx`, UI `portal/AuthPage.jsx` (`/register`) | Naam, mobile, email, password. Same email dobara register nahi hota. Terms + Privacy ka checkbox lag gaya. | PRD ke hisaab se email optional hona chahiye, aur duplicate check mobile number se. Password bina encryption ke save hota hai. |
 | C-02 | Customer login | 🟡 | `login` in `context/AppContext.jsx`, `/login` | Email aur password se login | Mobile + OTP (C-03), server par sessions |
-| C-07 | Customer dashboard | 🟡 | `portal/CustomerDashboard.jsx` (`/customer/dashboard`) | Welcome message, total / in progress / completed counts, profile kitni complete hai, shortcut cards | "Customer ka action chahiye" wala count, notifications, Quick Apply button |
-| C-08 | Application form | 🟡 | `portal/ApplicationPage.jsx` (`/customer/applications/new?service=…`) | Required documents ki list, applicant details profile se bhar jaati hain, consent checkbox | Har service ka alag form nahi hai, sabke liye ek hi form hai |
+| C-07 | Customer dashboard | ✅ | `CustomerOverview` in `portal/CustomerPages.jsx` (`/customer/dashboard`), shell `portal/CustomerLayout.jsx` | "Needs your attention" (reply / draft continue), counts (being handled, need your reply, completed, profile %), recent requests, latest updates, Apply button. Phone par neeche tab bar | — |
+| C-08 | Application form | 🟡 | `portal/ApplicationPage.jsx` (`/customer/applications/new?service=…`), service chunne ka page `portal/CustomerApply.jsx` (`/customer/apply`) | Document checklist, applicant details profile se bhar jaati hain, har document ka alag box, Details → Review → Submitted | Har service ka alag form nahi hai (C-09) |
 | C-14 | Reference number | ✅ | `submitApplication` in `services/applicationService.js` | `SP-2026-000001` format. Firestore transaction se ek ke baad ek number banta hai, kabhi repeat nahi hota (`counters/applications`). | — |
-| C-15 | Document upload | 🟡 | `portal/ApplicationPage.jsx`, IndexedDB `lib/documentStore.js` | PDF/JPG/PNG, max 5 files, 10 MB har file, type check. File ki jaankari Firestore mein (`applications/{id}/documents`, status "Uploaded"). | File khud abhi browser mein hai (Storage ke liye Blaze plan chahiye, phir `.env.local` mein `VITE_DOCUMENT_STORAGE=firebase`). PRD 5 MB suggest karta hai. Upload progress, ek-ek file hatana ya badalna baki. |
-| C-17 | Application tracking | 🟡 | `portal/CustomerDashboard.jsx` (`#my-applications`) | Status badge, progress bar, details popup, admin ka remark | Payment status, poori remark history |
-| C-19 | Application cancel | 🟡 | `cancelApplication` in `services/applicationService.js` | Draft, Submitted aur Information required par cancel ho sakta hai (Rules mein bhi check hota hai). `cancelReason` save hota hai aur status history banti hai. | Customer se reason poochhne ka box (abhi default "Cancelled by customer" save hota hai) |
-| C-20 | Profile edit | ✅ | `saveProfile` in `portal/CustomerDashboard.jsx` | 13 fields, profile kitni complete hai | — |
-| C-21 | Password change | ✅ | `changeDemoPassword` in `portal/CustomerDashboard.jsx` | Purana password check, naya kam se kam 6 characters | Server par hashing (B-03) |
+| C-15 | Document upload | 🟡 | `portal/ApplicationPage.jsx`, `services/documentService.js`, IndexedDB `lib/documentStore.js` | PDF/JPG/PNG, 5 MB har file, 20 MB total, max 10 files, photos apne aap chhoti. File ki jaankari Firestore mein (`documents`, `docType` ke saath) | File khud abhi browser (IndexedDB) mein; Cloud Storage T-21 (Blaze) |
+| C-17 | Application tracking | 🟡 | `CustomerApplications` + `CustomerApplicationDetail` in `portal/CustomerPages.jsx` (`/customer/applications/:id`) | List filters ke saath, progress bar, detail page: details, documents, charges, history timeline, "SevaPoint needs something" + reply | Payment status (P-01 ke baad) |
+| C-19 | Application cancel | ✅ | `CancelRequest` in `portal/CustomerPages.jsx`, `cancelApplication` in `services/applicationService.js` | Draft, Submitted aur Action required par cancel. Reason chunna/likhna zaroori, `cancelReason` + status history, Rules mein bhi check | — |
+| C-20 | Profile edit | ✅ | `CustomerProfile` in `portal/CustomerPages.jsx` (`/customer/profile`) | 13 fields, profile kitni complete hai | — |
+| C-21 | Password change | ✅ | `CustomerSecurity` in `portal/CustomerPages.jsx` (`/customer/security`), `services/authService.js` | Purana password check (re-auth), naya kam se kam 6 characters, Firebase Auth mein hash | — |
 
 ### ❌ Jo baki hai
 
@@ -170,7 +173,8 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 - **Position:** Login page par "Forgot password?" (`portal/AuthPage.jsx` → `sendPasswordReset` in `services/authService.js`).
 - **✅ Ho gaya:** email daal kar "Forgot password?" dabao → Firebase reset link email par bhejta hai. Mobile OTP wala tareeka C-03 ke saath aayega.
 
-#### C-05 · Inactivity par Auto Logout 🟠 P2
+#### C-05 · Inactivity par Auto Logout 🟠 P2 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** `lib/useIdleLogout.js` + `components/IdleWarning.jsx`: customer 30 min, admin 15 min, 1 minute pehle warning.
 - **Description:** Kuch der kuch na karne par apne aap logout.
 - **Kaise kaam karega:** Server par session ki expiry time (jaise customer 30 min, admin 15 min). Logout se pehle warning popup.
 
@@ -183,19 +187,23 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 - **Kaise kaam karega:** Admin form builder (A-19) mein sawal set karega, aur customer ko wahi form dikhega. Application jis form version se bhari gayi thi, wahi version uske saath save rahega.
 - **Pehle kya chahiye:** A-19.
 
-#### C-10 · Draft Save 🟠 P2
+#### C-10 · Draft Save 🟠 P2 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** "Save draft" se status `Draft`; dashboard par "Continue" → `/customer/applications/:id/edit`; submit par `submittedAt` + history.
 - **Description:** Adhoora form save karke baad mein poora karna.
 - **Kaise kaam karega:** "Save as draft" button dabane par status `Draft` hoga. Dashboard par "Continue" button dikhega.
 
-#### C-11 · Submit se Pehle Review Step 🟠 P2
+#### C-11 · Submit se Pehle Review Step 🟠 P2 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** `ApplicationPage.jsx` mein Details → Review (saari details, documents, charge aur fee alag, Edit) → Submit.
 - **Description:** Submit karne se pehle saari bhari hui details ek baar dekhna.
 - **Kaise kaam karega:** Form → Review screen (Edit button ke saath) → Terms agree → Submit.
 
-#### C-12 · Required Documents ki Check 🔴 P1
+#### C-12 · Required Documents ki Check 🔴 P1 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** har required document ka alag box (ya "I will bring it to the centre"); jab tak kuch baki hai submit nahi hota aur list dikhti hai. `docType` Firestore mein. File limit 5 MB.
 - **Description:** Zaroori documents upload kiye bina submit na ho.
 - **Kaise kaam karega:** Har required document ka alag upload box hoga, aur sab upload hone tak Submit button disabled rahega.
 
-#### C-13 · Duplicate Application Warning 🟢 P3
+#### C-13 · Duplicate Application Warning 🟢 P3 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** usi service ki khuli request ho to warning + "phir bhi alag request hai" ka checkbox.
 - **Description:** Same service ki application pehle se chal rahi ho to warning dikhana.
 - **Kaise kaam karega:** Submit ke time check hoga ki usi service ki koi active application hai ya nahi. Hai to "Phir bhi continue karein?" poochha jaayega.
 
@@ -204,7 +212,8 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 - **Kaise kaam karega:** Status: `Uploaded → Under review → Accepted / Rejected / Replacement required`. Reject hone par customer ko reason dikhega aur woh file replace kar sakega. Purani file history mein save rahegi.
 - **Pehle kya chahiye:** A-17 (admin ka document review).
 
-#### C-18 · Status Timeline (History) 🟠 P2 · 🟡 Partial (05 Dec 2026)
+#### C-18 · Status Timeline (History) 🟠 P2 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya (06 Dec):** `components/StatusTimeline.jsx` customer detail aur admin detail dono mein; customer ko staff ka naam nahi, "SevaPoint team" dikhta hai.
 - **Description:** Har status change ki date, time aur remark ke saath list.
 - **Kaise kaam karega:** Har baar status badalne par ek `status_history` record banega: kaun, kab, kis status se kis status par, kyun. Customer ko ek vertical timeline mein dikhega.
 - **Position:** Abhi `portal/CustomerDashboard.jsx` (`timelineSteps`) mein ek fixed 5-step progress bar hai, uski jagah ye timeline aayegi.
@@ -228,18 +237,18 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 
 ---
 
-## 3. Release 2: Admin Dashboard — `█████░░░░░░░░░░░░░░░` 23%
+## 3. Release 2: Admin Dashboard — `██████████░░░░░░░░░░` 50%
 
 ### ✅ / 🟡 Jo ban chuka hai
 
 | ID | Feature | Status | Kahan hai (code) | Kya kaam karta hai | Kya baki hai |
 |---|---|:-:|---|---|---|
-| A-01 | Admin login | 🟡 | `adminLogin` in `context/AppContext.jsx`, `/admin/login` | Firebase Auth se login. Admin wahi hai jiske `users/{uid}` mein `role: "admin"` hai (Console se set hota hai). Customer account admin login par mana ho jaata hai. Fixed password hata diya. | 2FA (A-02), custom claims (production) |
-| A-04 | Admin overview | 🟡 | `AdminOverview` in `admin/AdminPages.jsx` (`/admin/dashboard`) | 4 counts (total applications, pending, customers, categories), 5 recent applications | Aaj ki applications, overdue, unpaid / partly paid, recent registrations |
-| A-06 | Customer list | 🟡 | `AdminCustomers` (`/admin/customers`) | Naam, contact, location, kitni applications | Search, filter, profile page, suspend, notes (A-07) |
-| A-08 | Applications list & detail | 🟡 | `AdminApplications` (`/admin/applications`) | Har application ka card: customer details, documents, notes | Filters (A-09), payments, internal notes |
-| A-10 | Status update + remark | 🟡 | `updateAdminApplication` in `admin/AdminPages.jsx` | Dropdown se status, remark textarea | Status PRD jaise nahi hain, koi bhi status kisi bhi status par jaa sakta hai, history nahi banti (A-11) |
-| A-16 | Document download | ✅ | `downloadApplicationDocument` in `admin/AdminPages.jsx` | IndexedDB se file download | Server storage, audit log mein entry |
+| A-01 | Admin login | 🟡 | `/login` (ek hi login), `services/authService.js` | Firebase Auth. Role `admin` wala user `/admin/dashboard` par jaata hai, customer admin pages nahi khol sakta (route + Rules). 15 min inactivity par logout | 2FA (A-02) |
+| A-04 | Admin overview | 🟡 | `AdminOverview` in `admin/AdminPages.jsx` (`/admin/dashboard`) | Counts: total applications, awaiting action, customers, overdue (click karke filter), recent applications | Aaj ki applications, unpaid (P-01), naye customers, charts (A-05) |
+| A-06 | Customer list | ✅ | `admin/AdminCustomers.jsx` (`/admin/customers`) | Naam, email, mobile, location, requests (kitni open), status; search aur filter (URL mein) | — |
+| A-08 | Applications list & detail | ✅ | `admin/AdminApplications.jsx` (`/admin/applications`, `/admin/applications/:id`) | Table (phone par cards), detail page: customer, documents, charges, status update, internal notes, timeline | Payments (P-01) baad mein |
+| A-10 | Status update + remark | ✅ | `updateApplicationByAdmin` in `services/applicationService.js`, UI `admin/AdminApplications.jsx` | Sirf allowed agle status (`ADMIN_TRANSITIONS`), Action required / Rejected / Cancelled par customer ke liye message zaroori, har change `statusHistory` mein, customer ko notification | — |
+| A-16 | Document download | ✅ | `downloadApplicationDocument` in `services/documentService.js` | Download audit log mein jaata hai. File abhi IndexedDB se (sirf usi browser mein jahan upload hui) | Cloud Storage (T-21) |
 
 ### ❌ Jo baki hai
 
@@ -261,14 +270,17 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 #### A-05 · Overview Charts 🟢 P3
 - **Kaise kaam karega:** Applications over time (line chart), sabse zyada maangi gayi services (bar chart), kitna paisa aaya vs kitna baki, staff workload. Saare numbers database ke records se aayenge, haath se nahi bhare jaayenge.
 
-#### A-07 · Customer Profile, Suspend aur Notes 🟠 P2
+#### A-07 · Customer Profile, Suspend aur Notes 🟠 P2 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** `/admin/customers/:id`: details, requests, suspend/activate (login aur Rules dono mein band), staff notes. Password kahin nahi dikhta.
 - **Kaise kaam karega:** `/admin/customers/:id` par customer ki applications aur payments. Suspend / Reactivate button. Private internal notes. Customer ka password admin ko kabhi nahi dikhna chahiye.
 
-#### A-09 · Application Filters aur Search 🔴 P1
+#### A-09 · Application Filters aur Search 🔴 P1 · 🟡 Partial (06 Dec 2026)
+- **✅ Ho gaya:** search (reference, naam, mobile), service, status, date range, "Overdue" view; filters URL mein. **Baki:** pagination (500+ applications par zaroori), payment status (P-01), staff (A-12).
 - **Kaise kaam karega:** Reference number, naam, mobile, service, status, payment status, date range aur assigned staff se filter. Table mein pagination.
 - **Position:** `/admin/applications`.
 
-#### A-11 · PRD ke hisaab se Status Workflow 🔴 P1
+#### A-11 · PRD ke hisaab se Status Workflow 🔴 P1 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** `ADMIN_TRANSITIONS` (UI mein sirf allowed agle status) + `adminCanMove` / `customerCanMove` (Rules). Purana "Information required" = "Action required". Reject/cancel par reason zaroori.
 - **Description:** Sahi statuses, aur sirf allowed changes.
 - **Kaise kaam karega:**
   - Normal flow: `Draft → Submitted → Under review → Accepted for processing → In progress → Completed → Closed`.
@@ -283,15 +295,18 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 #### A-12 · Staff Assignment 🟠 P2
 - **Kaise kaam karega:** Har application par "Assign to" dropdown. Ek application ek staff ko. Staff ko sirf apni assigned applications dikhengi.
 
-#### A-13 · Internal Notes aur Customer Messages 🟠 P2
+#### A-13 · Internal Notes aur Customer Messages 🟠 P2 · 🟡 Partial (06 Dec 2026)
+- **✅ Ho gaya:** internal notes (`internalNotes`, sirf admin), customer ke liye message status ke saath + customer ka reply, notification. **Baki:** bina status badle alag message thread.
 - **Kaise kaam karega:** Do alag cheezein. **Internal note** sirf staff aur admin ko dikhega. **Message** customer ko dikhega aur uske paas notification jaayega. Abhi sirf ek "admin remark" hai, jo customer ko dikhta hai.
 
-#### A-14 · Walk-in Application 🔴 P1
+#### A-14 · Walk-in Application 🔴 P1 · 🟡 Partial (06 Dec 2026)
+- **✅ Ho gaya:** `/admin/applications/new` (`admin/AdminWalkIn.jsx`): customer mobile/naam se dhoondho ya bina account ke, service, details, scanned documents; `source: walk-in`, `createdBy`. **Baki:** baad mein register karne par account se jodna (T-41 OTP), payment (P-01).
 - **Description:** Counter par aaye customer (jiske paas smartphone nahi hai) ki application staff khud banaye.
 - **Kaise kaam karega:** Staff customer ko mobile number se dhoondhega ya naya customer banayega, phir same form, documents aur payment flow chalega. Records aur status flow online application jaisa hi hoga.
 - **Position:** `/admin/applications/new`.
 
-#### A-15 · Overdue Applications 🟠 P2
+#### A-15 · Overdue Applications 🟠 P2 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** `admin/useOverdue.js` (working days + service `processingDays`): list mein laal "Overdue" badge, dashboard par count.
 - **Kaise kaam karega:** Har service ka processing time set hoga (A-18). Itna time nikal gaya to application list mein laal "Overdue" badge, aur dashboard par overdue ka count.
 
 #### A-17 · Document Review 🔴 P1
@@ -332,7 +347,7 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 
 ---
 
-## 4. Payments & Notifications — `░░░░░░░░░░░░░░░░░░░░` 0%
+## 4. Payments & Notifications — `███░░░░░░░░░░░░░░░░░` 14%
 
 #### P-01 · Payment Entry (Cash / UPI) 🔴 P1
 - **Description:** Staff haath se payment ki entry kare.
@@ -354,7 +369,8 @@ Percentage = points ÷ total features × 100. Progress bar mein 20 blocks hain, 
 #### P-05 · Daily Cash Summary 🟠 P2
 - **Kaise kaam karega:** Din ke end mein cash aur UPI ka total, taaki counter ka hisaab milaya ja sake.
 
-#### P-06 · In-app Notifications 🔴 P1
+#### P-06 · In-app Notifications 🔴 P1 · ✅ Done (06 Dec 2026)
+- **✅ Ho gaya:** `services/notificationService.js`: submit aur har status change par notification; customer header mein ghanti + unread count, `/customer/notifications`, "Mark all as read"; Rules: user sirf apni padhe aur `readAt` badle. Document reject / payment wali notifications un features ke saath aayengi.
 - **Kab aayegi:** application submit hui, accept hui, document reject hua, aur documents chahiye, status badla, payment record hua, kaam complete hua.
 - **Kaise kaam karega:** Header mein ghanti ka icon aur unread count. List `/customer/notifications` par.
 
@@ -428,30 +444,30 @@ Phase 6  →  Release 3 extras
 ### Phase 1: Release 1 Complete
 - [x] Task 0: `.gitignore`, aur `node_modules/` aur `dist/` git se hataye
 - [x] R1-14 Routing (React Router) aur `main.jsx` ko alag files mein todna (detail pages abhi baki)
-- [ ] Service data model (string se object): code, slug, charge, govt fee, documents, processing time, open/closed
-- [ ] R1-03 Service detail page
-- [ ] R1-02 Services list par price, category filter, open/closed filter, sorting
-- [ ] R1-01 Home banner ka search chalana, popular services
+- [x] Service data model (string se object): code, slug, charge, govt fee, documents, processing time, open/closed
+- [x] R1-03 Service detail page
+- [x] R1-02 Services list par price, category filter, open/closed filter, sorting
+- [x] R1-01 Home banner ka search chalana, popular services
 - [x] R1-11 Privacy, Terms, Refund pages (draft; client ki approval baki)
 - [x] R1-10 FAQ page
-- [ ] R1-05 / R1-06 About aur Contact poora karna (asli details client se lena)
-- [ ] R1-09 Notices page (`/notices`) start/end date ke saath
+- [x] R1-05 / R1-06 About aur Contact poora karna (asli details client se lena)
+- [x] R1-09 Notices page (`/notices`) start/end date ke saath
 
 ### Phase 2: Backend Foundation
 - [ ] B-01 Backend server, B-02 PostgreSQL database
 - [ ] B-03 Secure login aur sessions, C-03 Mobile OTP, C-04 Forgot password, C-06 Lockout
 - [ ] A-03 Roles aur server par permission checks (B-04)
 - [ ] B-05 Private document storage + B-06 virus scan + B-07 server par file validation
-- [ ] R1-08 Enquiry inbox + R1-19 CAPTCHA
-- [ ] R1-13 Website content management
+- [ ] R1-08 Enquiry inbox ✅ + R1-19 CAPTCHA (baki)
+- [x] R1-13 Website content management (settings + policies admin se)
 
 ### Phase 3: Customer + Admin Core
-- [ ] A-11 Status workflow + C-18 timeline (history)
-- [ ] A-18 Service management (poori details)
-- [ ] C-10 Draft, C-11 Review step, C-12 Required documents ki check
+- [x] A-11 Status workflow + C-18 timeline (history)
+- [x] A-18 Service management (poori details)
+- [x] C-10 Draft, C-11 Review step, C-12 Required documents ki check
 - [ ] A-17 Document review + C-16 Document status aur replace
-- [ ] A-09 Filters, A-12 Staff assignment, A-13 Notes aur messages
-- [ ] A-14 Walk-in application, A-15 Overdue
+- [ ] A-09 Filters ✅ (pagination baki), A-12 Staff assignment, A-13 Notes ✅ aur messages
+- [x] A-14 Walk-in application (account se jodna baki), A-15 Overdue
 - [ ] A-22 Audit log, A-02 Admin 2FA
 - [ ] C-26 Final documents download
 
@@ -459,10 +475,10 @@ Phase 6  →  Release 3 extras
 - [ ] P-01 Payment entry, P-02 Charge aur fee alag, P-03 Receipt PDF
 - [ ] P-04 Reversal entry, P-05 Daily cash summary
 - [ ] C-23 Customer ke payments ka page
-- [ ] P-06 In-app notifications
+- [x] P-06 In-app notifications
 - [ ] A-21 Reports aur export, A-04 / A-05 dashboard ke counts aur charts
 - [ ] A-19 Form builder + C-09 Har service ka alag form
-- [ ] A-20 Staff management, A-07 Customer management
+- [ ] A-20 Staff management, A-07 Customer management ✅
 
 ### Phase 5: Launch ki Taiyari
 - [ ] B-08 HTTPS / Cloudflare, B-09 Rate limiting
