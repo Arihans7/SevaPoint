@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import { sendPasswordReset } from '../services/authService';
 import { friendlyError } from '../services/helpers';
 import { safeNextPath } from '../lib/storage';
+import OfflineBanner from '../components/OfflineBanner';
 import usePageTitle from '../lib/usePageTitle';
 
 /** Login and registration. One login for everyone: admins go to the admin console, customers to their account. `mode` is 'login' | 'register'. */
@@ -14,7 +15,9 @@ export default function AuthPage({ mode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const [authMessage, setAuthMessage] = useState(location.state?.pendingService ? 'Please log in or create an account to continue with this application.' : '');
+  const [authMessage, setAuthMessage] = useState(searchParams.get('reason') === 'idle'
+    ? 'You were logged out because there was no activity for a while. Please log in again.'
+    : location.state?.pendingService ? 'Please log in or create an account to continue with this application.' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   usePageTitle(mode === 'register' ? 'Create account' : 'Login');
@@ -75,14 +78,14 @@ export default function AuthPage({ mode }) {
   const switchMode = (path) => { setAuthMessage(''); setShowPassword(false); navigate(withNext(path)); };
 
   return (
-    <div className="auth-page">
+    <div className="auth-page sp-site">
       <div className="auth-topbar">
         <Brand />
         <Link className="auth-back" to="/"><ArrowRight size={15}/> Back to website</Link>
       </div>
       <div className="auth-layout">
         <section className="auth-welcome">
-          <div className="auth-welcome-badge"><ShieldCheck size={15}/> YOUR DIGITAL SERVICE COMPANION</div>
+          <div className="auth-welcome-badge"><ShieldCheck size={15}/> Your digital service companion</div>
           <h1>{mode === 'register' ? <>Get started with<br/><span>SevaPoint.</span></> : <>Welcome back<br/><span>to SevaPoint.</span></>}</h1>
           <p>Keep your service journey organised. Create your account to prepare for applications, save your basic details and access your services in one place.</p>
           <div className="auth-benefits">
@@ -93,8 +96,9 @@ export default function AuthPage({ mode }) {
           <div className="auth-help-card"><MessageCircle size={18}/><span><strong>Need help?</strong><small>Visit or contact the SevaPoint service centre.</small></span></div>
         </section>
         <section className="auth-card">
+          <OfflineBanner />
           <div className="auth-card-mark"><UserRound size={21}/></div>
-          <div className="eyebrow">{mode === 'register' ? 'CREATE YOUR ACCOUNT' : 'SIGN IN'}</div>
+          <div className="eyebrow">{mode === 'register' ? 'Create your account' : 'Sign in'}</div>
           <h2>{mode === 'register' ? 'Create an account' : 'Sign in to continue'}</h2>
           <p className="auth-card-intro">{mode === 'register' ? 'A few details to get your SevaPoint account ready.' : 'Customers and SevaPoint staff sign in here with the same form.'}</p>
           {pendingService && <div className="auth-redirect-note"><FileCheck2 size={16}/><span>After signing in, you’ll continue to <strong>{pendingService}</strong>.</span></div>}

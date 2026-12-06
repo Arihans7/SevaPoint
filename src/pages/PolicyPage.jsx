@@ -30,7 +30,7 @@ export default function PolicyPage({ policyKey }) {
   return (
     <section className="section info-page">
       <div className="container info-narrow">
-        <div className="eyebrow">POLICIES</div>
+        <div className="eyebrow">Policies</div>
         <h1 className="info-title">{policy.title}</h1>
         <p className="info-lead">{policy.summary}</p>
         <p className="policy-updated">Last updated: <Text text={policy.lastUpdated} /></p>

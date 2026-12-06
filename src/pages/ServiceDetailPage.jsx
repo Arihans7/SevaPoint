@@ -40,7 +40,7 @@ export default function ServiceDetailPage() {
 
         <div className="service-detail-layout">
           <div className="service-detail-main">
-            <div className="eyebrow">{category.tag || 'SERVICE'}</div>
+            <div className="eyebrow">{category.tag || 'Service'}</div>
             <h1 className="info-title">{service.name}</h1>
             <p className="info-lead">{service.shortDescription || category.text || 'Application assistance at the SevaPoint centre.'}</p>
             {service.code && <p className="service-code">Service code: <strong>{service.code}</strong></p>}

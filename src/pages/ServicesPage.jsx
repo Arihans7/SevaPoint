@@ -56,7 +56,7 @@ export default function ServicesPage() {
   return (
     <section className="section services-browse">
       <div className="container">
-        <div className="eyebrow">ALL SERVICES</div>
+        <div className="eyebrow">All services</div>
         <h1 className="info-title">Find the service you need</h1>
         <p className="info-lead">Search by name or choose a category. Open a service to see its charges, documents and processing time before you apply.</p>
 

@@ -1,0 +1,447 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, ArrowRight, Bell, CheckCheck, CheckCircle2, FileCheck2, FilePen, FileText, Paperclip, Search, UserRound } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { changePassword, saveProfile as saveProfileToServer } from '../services/authService';
+import { ACTIVE_STATUSES, cancelApplication, CUSTOMER_CANCELLABLE, respondToActionRequired } from '../services/applicationService';
+import { listDocuments } from '../services/documentService';
+import { markAllNotificationsRead, markNotificationRead } from '../services/notificationService';
+import { formatDateTime, friendlyError } from '../services/helpers';
+import { formatRupees } from '../lib/format';
+import StatusTimeline from '../components/StatusTimeline';
+import InstallAppCard from '../components/InstallAppCard';
+
+// ---------- shared ----------
+const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
+const STEPS = ['Submitted', 'Under review', 'Accepted for processing', 'In progress', 'Completed'];
+const SHORT = { 'Accepted for processing': 'Accepted' };
+const stepIndex = (status) => {
+  if (['Cancelled', 'Rejected', 'Draft'].includes(status)) return -1;
+  if (status === 'Action required') return STEPS.indexOf('Under review');
+  if (status === 'Closed') return STEPS.length - 1;
+  return Math.max(0, STEPS.indexOf(status));
+};
+const firstName = (name) => (name || '').split(' ')[0] || 'there';
+const fee = (value) => (value === null || value === undefined ? 'Confirmed at the centre' : value === 0 ? 'No charge' : formatRupees(value));
+
+/** Five-step progress bar. Ended requests (Rejected / Cancelled) and drafts show no progress. */
+function Progress({ status, compact = false }) {
+  const index = stepIndex(status);
+  if (index < 0) return null;
+  return (
+    <ol className={`cust-progress${compact ? ' is-compact' : ''}`} aria-label={`Progress: ${status}`}>
+      {STEPS.map((step, i) => (
+        <li key={step} className={i < index ? 'is-done' : i === index ? (status === 'Action required' ? 'is-waiting' : 'is-current') : ''}>
+          <i aria-hidden="true"/><span>{SHORT[step] || step}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function ApplicationRow({ item }) {
+  return (
+    <Link className="cust-app-row" to={item.status === 'Draft' ? `/customer/applications/${item.id}/edit` : `/customer/applications/${item.id}`}>
+      <span className="cust-app-icon">{item.status === 'Draft' ? <FilePen size={17}/> : <FileText size={17}/>}</span>
+      <span className="cust-app-main">
+        <strong>{item.service}</strong>
+        <small>{item.reference} · {item.status === 'Draft' ? `Draft saved ${item.updatedAtText}` : `Submitted ${item.submittedAtText}`}</small>
+        {item.status === 'Action required' && <em className="cust-app-alert"><AlertCircle size={13}/> {item.customerRemark || 'SevaPoint needs something from you.'}</em>}
+      </span>
+      <span className="cust-app-side"><span className={statusClass(item.status)}>{item.status}</span><ArrowRight size={15} aria-hidden="true"/></span>
+      <span className="cust-app-progress"><Progress status={item.status} compact/></span>
+    </Link>
+  );
+}
+
+const completionFields = ['fullName', 'mobile', 'email', 'fatherName', 'dateOfBirth', 'gender', 'address', 'city', 'district', 'state', 'pincode', 'education', 'occupation'];
+const useProfileCompletion = () => {
+  const { profile } = useApp();
+  const done = completionFields.filter(field => String(profile[field] || '').trim()).length;
+  return { done, total: completionFields.length, percent: Math.round((done / completionFields.length) * 100) };
+};
+
+// ---------- /customer/dashboard ----------
+export function CustomerOverview() {
+  const { currentUser, applications, dataError } = useApp();
+  const { notifications } = useOutletContext();
+  const completion = useProfileCompletion();
+  const needReply = applications.filter(item => item.status === 'Action required');
+  const drafts = applications.filter(item => item.status === 'Draft');
+  const active = applications.filter(item => ACTIVE_STATUSES.includes(item.status));
+  const completed = applications.filter(item => ['Completed', 'Closed'].includes(item.status));
+  const recent = applications.filter(item => item.status !== 'Draft').slice(0, 4);
+
+  const summary = needReply.length
+    ? `${needReply.length} request${needReply.length === 1 ? ' needs' : 's need'} your reply.`
+    : active.length ? `${active.length} request${active.length === 1 ? ' is' : 's are'} being handled by SevaPoint.`
+      : 'Start a new request whenever you are ready.';
+
+  return (
+    <div className="cust-stack">
+      <section className="cust-hero">
+        <div><h2>Hello, {firstName(currentUser.fullName)}</h2><p>{summary}</p></div>
+        <Link className="button cust-hero-button" to="/customer/apply">Apply for a service <ArrowRight size={16}/></Link>
+      </section>
+      {dataError && <div className="application-error" role="alert">{dataError}</div>}
+      <InstallAppCard />
+
+      {(needReply.length > 0 || drafts.length > 0) && (
+        <section className="cust-card cust-attention" aria-labelledby="attention-title">
+          <h3 id="attention-title">Needs your attention</h3>
+          <ul>
+            {needReply.map(item => <li key={item.id} className="is-alert"><AlertCircle size={17}/><span><strong>{item.service} · {item.reference}</strong><small>{item.customerRemark || 'SevaPoint needs something from you to continue.'}</small></span><Link className="button button-primary" to={`/customer/applications/${item.id}`}>Reply</Link></li>)}
+            {drafts.map(item => <li key={item.id}><FilePen size={17}/><span><strong>{item.service} · draft</strong><small>Saved {item.updatedAtText}. Not sent to SevaPoint yet.</small></span><Link className="button button-outline" to={`/customer/applications/${item.id}/edit`}>Continue</Link></li>)}
+          </ul>
+        </section>
+      )}
+
+      <div className="cust-stats">
+        <Link to="/customer/applications?show=active"><span>Being handled</span><strong>{active.length}</strong></Link>
+        <Link to="/customer/applications?show=reply" className={needReply.length ? 'is-alert' : ''}><span>Need your reply</span><strong>{needReply.length}</strong></Link>
+        <Link to="/customer/applications?show=done"><span>Completed</span><strong>{completed.length}</strong></Link>
+        <Link to="/customer/profile"><span>Profile</span><strong>{completion.percent}%</strong><i className="cust-mini-bar"><b style={{ width: `${completion.percent}%` }}/></i></Link>
+      </div>
+
+      <div className="cust-two-col">
+        <section className="cust-card">
+          <div className="cust-card-head"><h3>Recent requests</h3>{applications.length > 0 && <Link to="/customer/applications">View all <ArrowRight size={14}/></Link>}</div>
+          {recent.length
+            ? <div className="cust-app-list">{recent.map(item => <ApplicationRow item={item} key={item.id}/>)}</div>
+            : <div className="cust-empty"><FileCheck2 size={24}/><strong>No requests yet</strong><p>Choose a service, fill in your details and attach your documents. You can follow every step here.</p><Link className="button button-primary" to="/customer/apply">Apply for a service</Link></div>}
+        </section>
+        <aside className="cust-side-col">
+          <section className="cust-card">
+            <div className="cust-card-head"><h3>Latest updates</h3><Link to="/customer/notifications">All <ArrowRight size={14}/></Link></div>
+            {notifications === null && <p className="cust-empty-line">Loading…</p>}
+            {notifications?.length === 0 && <p className="cust-empty-line">Updates on your requests will appear here.</p>}
+            {notifications?.length > 0 && <ul className="cust-updates">{notifications.slice(0, 4).map(item => (
+              <li key={item.id} className={item.readAt ? '' : 'is-unread'}><Link to={item.applicationId ? `/customer/applications/${item.applicationId}` : '/customer/notifications'} onClick={() => { if (!item.readAt) markNotificationRead(item.id).catch(() => {}); }}><strong>{item.title}</strong><small>{formatDateTime(item.createdAt)}</small></Link></li>
+            ))}</ul>}
+          </section>
+          {completion.percent < 100 && (
+            <section className="cust-card cust-profile-nudge">
+              <UserRound size={20}/>
+              <h3>Complete your profile</h3>
+              <p>{completion.done} of {completion.total} details added. Saved details are filled into your application forms.</p>
+              <div className="cust-mini-bar"><b style={{ width: `${completion.percent}%` }}/></div>
+              <Link to="/customer/profile">Add details <ArrowRight size={14}/></Link>
+            </section>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+// ---------- /customer/applications ----------
+const FILTERS = {
+  all: { label: 'All', match: () => true },
+  active: { label: 'Being handled', match: s => ACTIVE_STATUSES.includes(s) && s !== 'Action required' },
+  reply: { label: 'Need your reply', match: s => s === 'Action required' },
+  draft: { label: 'Drafts', match: s => s === 'Draft' },
+  done: { label: 'Completed', match: s => ['Completed', 'Closed'].includes(s) },
+  ended: { label: 'Rejected / cancelled', match: s => ['Rejected', 'Cancelled'].includes(s) },
+};
+
+export function CustomerApplications() {
+  const { applications, dataError } = useApp();
+  const [params, setParams] = useSearchParams();
+  const show = FILTERS[params.get('show')] ? params.get('show') : 'all';
+  const setShow = (key) => setParams(key === 'all' ? {} : { show: key }, { replace: true });
+  const [q, setQ] = useState('');
+  const counts = useMemo(() => Object.fromEntries(Object.entries(FILTERS).map(([key, f]) => [key, applications.filter(item => f.match(item.status)).length])), [applications]);
+  const needle = q.trim().toLowerCase();
+  const list = applications.filter(item => FILTERS[show].match(item.status)
+    && (!needle || `${item.reference} ${item.service}`.toLowerCase().includes(needle)));
+
+  return (
+    <div className="cust-stack">
+      {dataError && <div className="application-error" role="alert">{dataError}</div>}
+      <InstallAppCard />
+      <section className="cust-card">
+        <div className="cust-toolbar">
+          <div className="cust-tabs" role="group" aria-label="Show">
+            {Object.entries(FILTERS).map(([key, f]) => (counts[key] > 0 || key === 'all' || key === show) && (
+              <button type="button" key={key} className={show === key ? 'active' : ''} aria-pressed={show === key} onClick={() => setShow(key)}>{f.label} <span>{counts[key]}</span></button>
+            ))}
+          </div>
+          {applications.length > 4 && <label className="cust-search"><Search size={15}/><span className="sr-only">Search requests</span><input type="search" value={q} onChange={event => setQ(event.target.value)} placeholder="Reference or service"/></label>}
+        </div>
+        {list.length
+          ? <div className="cust-app-list">{list.map(item => <ApplicationRow item={item} key={item.id}/>)}</div>
+          : applications.length
+            ? <p className="cust-empty-line">No requests here.</p>
+            : <div className="cust-empty"><FileCheck2 size={24}/><strong>No requests yet</strong><p>Your service requests will be listed here with their progress.</p><Link className="button button-primary" to="/customer/apply">Apply for a service</Link></div>}
+      </section>
+    </div>
+  );
+}
+
+// ---------- /customer/applications/:id ----------
+export function CustomerApplicationDetail() {
+  const { id } = useParams();
+  const { applications, applicationsLoaded, currentUser } = useApp();
+  const item = applications.find(app => app.id === id);
+  const [reply, setReply] = useState('');
+  const [replyState, setReplyState] = useState(null);
+  const [sending, setSending] = useState(false);
+  const [documents, setDocuments] = useState(null);
+
+  useEffect(() => {
+    if (!item) return undefined;
+    let active = true;
+    listDocuments(item.id).then(list => active && setDocuments(list)).catch(() => active && setDocuments([]));
+    return () => { active = false; };
+  }, [item?.id, item?.documentCount]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!applicationsLoaded) return <p className="cust-empty-line" role="status">Loading…</p>;
+  if (!item) return <section className="cust-card"><h2>Request not found</h2><p className="cust-empty-line">The link may be wrong.</p><Link className="text-link" to="/customer/applications"><ArrowLeft size={14}/> My applications</Link></section>;
+  if (item.status === 'Draft') return <Navigate to={`/customer/applications/${item.id}/edit`} replace />;
+
+  const sendReply = async (event) => {
+    event.preventDefault();
+    setSending(true);
+    setReplyState(null);
+    try {
+      await respondToActionRequired(item, reply, currentUser);
+      setReply('');
+      setReplyState({ type: 'success', text: 'Reply sent. Your request is back with the SevaPoint team.' });
+    } catch (error) {
+      setReplyState({ type: 'error', text: friendlyError(error) });
+    } finally {
+      setSending(false);
+    }
+  };
+  const ended = ['Rejected', 'Cancelled'].includes(item.status) && (item.statusReason || item.cancelReason);
+  const bring = item.formData?.bringToCentre || [];
+
+  return (
+    <div className="cust-stack">
+      <Link className="cust-back" to="/customer/applications"><ArrowLeft size={14}/> My applications</Link>
+      <section className="cust-card cust-detail-head">
+        <div><span className="cust-ref">{item.reference}</span><h2>{item.service}</h2><p>Submitted {item.submittedAtText} · Last update {item.updatedAtText}</p></div>
+        <span className={statusClass(item.status)}>{item.status}</span>
+        <div className="cust-detail-progress"><Progress status={item.status}/></div>
+      </section>
+
+      {item.status === 'Action required' && (
+        <section className="cust-card cust-action-card" aria-labelledby="action-title">
+          <h3 id="action-title"><AlertCircle size={18}/> SevaPoint needs something from you</h3>
+          <p className="cust-action-message">{item.customerRemark || 'Please contact the centre.'}</p>
+          <form onSubmit={sendReply}>
+            <label htmlFor="reply">Your reply <small>For example, which document you will bring or have corrected.</small></label>
+            <textarea id="reply" rows="3" maxLength="1000" value={reply} onChange={event => setReply(event.target.value)} required/>
+            <button type="submit" className="button button-primary" disabled={sending || !reply.trim()}>{sending ? 'Sending…' : 'Send reply'}</button>
+          </form>
+        </section>
+      )}
+      {replyState && <div className={replyState.type === 'error' ? 'application-error' : 'application-success'} role={replyState.type === 'error' ? 'alert' : 'status'}>{replyState.text}</div>}
+      {ended && <div className="cust-card cust-ended"><strong>{item.status === 'Rejected' ? 'Reason for rejection' : 'Cancellation reason'}</strong><p>{item.statusReason || item.cancelReason}</p></div>}
+      {item.customerRemark && item.status !== 'Action required' && <div className="cust-card cust-message"><strong>Latest message from SevaPoint</strong><p>{item.customerRemark}</p></div>}
+
+      <div className="cust-two-col">
+        <div className="cust-stack">
+          <section className="cust-card">
+            <h3>Your details</h3>
+            <dl className="cust-dl">
+              <div><dt>Applicant</dt><dd>{item.applicantName || '—'}</dd></div>
+              <div><dt>Mobile</dt><dd>{item.mobile || '—'}</dd></div>
+              <div><dt>Email</dt><dd>{item.contactEmail || '—'}</dd></div>
+              <div><dt>Address</dt><dd>{item.address || '—'}</dd></div>
+              {item.notes && <div><dt>Your notes</dt><dd>{item.notes}</dd></div>}
+              {item.customerReply && <div><dt>Your last reply</dt><dd>{item.customerReply}</dd></div>}
+            </dl>
+          </section>
+          <section className="cust-card">
+            <h3>Documents</h3>
+            {documents === null && <p className="cust-empty-line">Loading…</p>}
+            {documents?.length === 0 && !bring.length && <p className="cust-empty-line">No documents attached.</p>}
+            {documents?.length > 0 && <ul className="cust-doc-list">{documents.map(file => <li key={file.id}><Paperclip size={14}/><span><strong>{file.docType || 'Document'}</strong><small>{file.name}</small></span><em>{file.status || 'Uploaded'}</em></li>)}</ul>}
+            {bring.length > 0 && <p className="cust-bring">To bring to the centre: {bring.join('; ')}</p>}
+          </section>
+          <section className="cust-card">
+            <h3>Charges</h3>
+            <dl className="cust-dl">
+              <div><dt>SevaPoint service charge</dt><dd>{fee(item.serviceCharge)}</dd></div>
+              <div><dt>Government fee</dt><dd>{fee(item.governmentFee)}</dd></div>
+            </dl>
+          </section>
+        </div>
+        <aside className="cust-side-col">
+          <section className="cust-card"><h3>History</h3><StatusTimeline applicationId={item.id} viewer="customer" refreshKey={item.status}/></section>
+          {CUSTOMER_CANCELLABLE.includes(item.status) && <CancelRequest application={item} />}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+const CANCEL_REASONS = ['I don’t need this service any more', 'I applied somewhere else', 'I chose the wrong service', 'I will visit the centre instead', 'Other reason'];
+
+/** Cancel with a reason (PRD C-19). Shown while the customer may still cancel. */
+function CancelRequest({ application }) {
+  const { currentUser } = useApp();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [other, setOther] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const finalReason = reason === 'Other reason' ? other.trim() : reason;
+
+  const confirm = async (event) => {
+    event.preventDefault();
+    if (!finalReason) { setError(reason === 'Other reason' ? 'Please write the reason.' : 'Please choose a reason.'); return; }
+    setBusy(true);
+    setError('');
+    try {
+      await cancelApplication(application, currentUser, finalReason.slice(0, 300));
+    } catch (err) {
+      setError(friendlyError(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="cust-card cust-cancel">
+      <h3>Don’t need this any more?</h3>
+      {!open && <><p>You can cancel while the request is waiting to be reviewed or waiting for you.</p><button type="button" className="button button-outline" onClick={() => setOpen(true)}>Cancel request</button></>}
+      {open && (
+        <form onSubmit={confirm}>
+          <fieldset className="cust-reasons">
+            <legend>Why are you cancelling?</legend>
+            {CANCEL_REASONS.map(text => <label key={text}><input type="radio" name="cancel-reason" value={text} checked={reason === text} onChange={() => setReason(text)}/> {text}</label>)}
+          </fieldset>
+          {reason === 'Other reason' && <label className="cust-reason-other">Your reason<textarea rows="2" maxLength="300" value={other} onChange={event => setOther(event.target.value)} autoFocus/></label>}
+          {error && <div className="application-error" role="alert">{error}</div>}
+          <p>This cannot be undone. Any fee already paid follows the cancellation policy.</p>
+          <div className="cust-cancel-actions">
+            <button type="button" className="button button-outline" onClick={() => { setOpen(false); setReason(''); setError(''); }}>Keep request</button>
+            <button type="submit" className="button cust-danger" disabled={busy}>{busy ? 'Cancelling…' : 'Cancel request'}</button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+// ---------- /customer/notifications ----------
+export function CustomerNotifications() {
+  const { notifications, notificationsError } = useOutletContext();
+  const navigate = useNavigate();
+  const unread = (notifications || []).filter(item => !item.readAt).length;
+  const open = (item) => {
+    if (!item.readAt) markNotificationRead(item.id).catch(() => {});
+    if (item.applicationId) navigate(`/customer/applications/${item.applicationId}`);
+  };
+  return (
+    <section className="cust-card">
+      <div className="cust-card-head"><h3>{unread ? `${unread} unread` : 'All caught up'}</h3>{unread > 0 && <button type="button" className="text-link" onClick={() => markAllNotificationsRead(notifications).catch(() => {})}><CheckCheck size={15}/> Mark all as read</button>}</div>
+      {notificationsError && <div className="application-error" role="alert">{notificationsError}</div>}
+      {notifications === null && <p className="cust-empty-line">Loading…</p>}
+      {notifications?.length === 0 && !notificationsError && <div className="cust-empty"><Bell size={24}/><strong>No notifications yet</strong><p>You will be told here when SevaPoint updates one of your requests.</p></div>}
+      {notifications?.length > 0 && <ul className="cust-notification-list">{notifications.map(item => (
+        <li key={item.id}><button type="button" className={item.readAt ? '' : 'is-unread'} onClick={() => open(item)}>
+          <i aria-hidden="true"/>
+          <span><strong>{item.title}</strong>{item.body && <span>{item.body}</span>}<small>{formatDateTime(item.createdAt)}{!item.readAt ? ' · New' : ''}</small></span>
+          {item.applicationId && <ArrowRight size={15} aria-hidden="true"/>}
+        </button></li>
+      ))}</ul>}
+    </section>
+  );
+}
+
+// ---------- /customer/profile ----------
+const profileGroups = [
+  ['Contact', [['fullName', 'Full name', 'text'], ['mobile', 'Mobile number', 'tel'], ['email', 'Email address', 'email']]],
+  ['Personal', [['fatherName', 'Father’s / guardian’s name', 'text'], ['dateOfBirth', 'Date of birth', 'date'], ['gender', 'Gender', 'select'], ['education', 'Education', 'text'], ['occupation', 'Occupation', 'text']]],
+  ['Address', [['address', 'House no., street, area', 'textarea'], ['city', 'City / town', 'text'], ['district', 'District', 'text'], ['state', 'State', 'text'], ['pincode', 'PIN code', 'text']]],
+];
+
+export function CustomerProfile() {
+  const { currentUser, profile, updateCurrentUser } = useApp();
+  const completion = useProfileCompletion();
+  const [message, setMessage] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  const save = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setMessage(null);
+    try {
+      const saved = await saveProfileToServer(currentUser.uid, Object.fromEntries(new FormData(event.currentTarget).entries()));
+      updateCurrentUser(saved);
+      setMessage({ type: 'success', text: 'Your profile has been saved.' });
+    } catch (error) {
+      setMessage({ type: 'error', text: friendlyError(error) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="cust-stack">
+      <section className="cust-card cust-profile-top">
+        <span className="cust-avatar is-large">{(currentUser.fullName || 'S').slice(0, 1).toUpperCase()}</span>
+        <div><h2>{currentUser.fullName || 'Your profile'}</h2><p>{completion.done} of {completion.total} details added. These are filled into your application forms, and only you and SevaPoint staff can see them.</p><div className="cust-mini-bar"><b style={{ width: `${completion.percent}%` }}/></div></div>
+      </section>
+      <form className="cust-card cust-profile-form" onSubmit={save}>
+        {profileGroups.map(([group, fields]) => (
+          <fieldset key={group}>
+            <legend>{group}</legend>
+            {fields.map(([name, label, type]) => (
+              <label key={name} className={type === 'textarea' ? 'is-wide' : ''}>{label}
+                {type === 'select'
+                  ? <select name={name} defaultValue={profile[name] || ''}><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select>
+                  : type === 'textarea'
+                    ? <textarea name={name} rows="2" defaultValue={profile[name] || ''}/>
+                    : <input name={name} type={type} defaultValue={profile[name] || ''} required={['fullName', 'mobile'].includes(name)} readOnly={name === 'email'} aria-readonly={name === 'email'}/>}
+                {name === 'email' && <small>Email cannot be changed here. Contact the centre if it is wrong.</small>}
+              </label>
+            ))}
+          </fieldset>
+        ))}
+        {message && <div className={message.type === 'error' ? 'application-error' : 'application-success'} role={message.type === 'error' ? 'alert' : 'status'}>{message.type === 'success' && <CheckCircle2 size={16}/>}{message.text}</div>}
+        <div className="cust-form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></div>
+      </form>
+    </div>
+  );
+}
+
+// ---------- /customer/security ----------
+export function CustomerSecurity() {
+  const [message, setMessage] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const current = String(form.get('currentPassword') || '');
+    const next = String(form.get('newPassword') || '');
+    if (next.length < 6) { setMessage({ type: 'error', text: 'Your new password must have at least 6 characters.' }); return; }
+    if (next !== String(form.get('confirmNewPassword') || '')) { setMessage({ type: 'error', text: 'The new passwords do not match.' }); return; }
+    setSaving(true);
+    setMessage(null);
+    try {
+      await changePassword(current, next);
+      formElement.reset();
+      setMessage({ type: 'success', text: 'Your password has been updated.' });
+    } catch (error) {
+      setMessage({ type: 'error', text: ['auth/invalid-credential', 'auth/wrong-password'].includes(error?.code) ? 'Your current password is incorrect.' : friendlyError(error) });
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <form className="cust-card cust-password" onSubmit={submit}>
+      <h3>Change password</h3>
+      <p className="cust-empty-line">Use at least 6 characters. You stay logged in on this device.</p>
+      <label>Current password<input type="password" name="currentPassword" autoComplete="current-password" required/></label>
+      <label>New password<input type="password" name="newPassword" autoComplete="new-password" minLength="6" required/></label>
+      <label>Confirm new password<input type="password" name="confirmNewPassword" autoComplete="new-password" minLength="6" required/></label>
+      {message && <div className={message.type === 'error' ? 'application-error' : 'application-success'} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</div>}
+      <div className="cust-form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Updating…' : 'Update password'}</button></div>
+      <p className="cust-empty-line">Forgot your current password? Log out and use “Forgot password?” on the login page.</p>
+    </form>
+  );
+}
