@@ -24,8 +24,10 @@ export const saveApplicationDocuments = async (applicationId, files) => {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(DOCUMENT_STORE_NAME, 'readwrite');
     const store = transaction.objectStore(DOCUMENT_STORE_NAME);
+    const batch = Date.now().toString(36);
     const metadata = files.map((file, index) => {
-      const id = `${applicationId}-DOC-${index + 1}`;
+      // Unique per upload, so adding files to a draft later never overwrites earlier ones.
+      const id = `${applicationId}-DOC-${batch}-${index + 1}`;
       store.put({ id, applicationId, fileName: file.name, fileType: file.type || 'application/octet-stream', fileSize: file.size, blob: file });
       return { id, name: file.name, type: file.type || 'application/octet-stream', size: file.size };
     });
