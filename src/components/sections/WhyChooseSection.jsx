@@ -11,13 +11,15 @@ const reasons = [
 
 export default function WhyChooseSection() {
   return (
-    <section className="section why-section" id="why-us">
-      <div className="container">
-        <div className="eyebrow">WHY SEVAPOINT</div>
-        <h2>Clear help, from the first step.</h2>
-        <div className="why-grid">
+    <section className="sp-band sp-band--white" id="why-us" aria-labelledby="why-title">
+      <div className="sp-wrap sp-why">
+        <div>
+          <h2 id="why-title">Clear help, from the first step</h2>
+          <p className="sp-lead">SevaPoint is a private service centre. We help you apply correctly; the government department makes the decision.</p>
+        </div>
+        <div className="sp-why-list">
           {reasons.map(({ icon: Icon, title, text }) => (
-            <article key={title}><span className="why-icon"><Icon size={20} /></span><h3>{title}</h3><p>{text}</p></article>
+            <article className="sp-why-item" key={title}><Icon size={26} aria-hidden="true" /><h3>{title}</h3><p>{text}</p></article>
           ))}
         </div>
       </div>

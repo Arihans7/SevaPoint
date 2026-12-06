@@ -22,6 +22,7 @@ export function AppProvider({ children }) {
   // False until the first answer from Firestore (or an error), so detail pages do not show 404 too early.
   const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [applications, setApplications] = useState([]);
+  const [applicationsLoaded, setApplicationsLoaded] = useState(false);
   const [dataError, setDataError] = useState('');
   const [business, setBusiness] = useState(site);
   // While registering, the auth listener fires before users/{uid} exists; ignore it until register() finishes.
@@ -45,11 +46,13 @@ export function AppProvider({ children }) {
   // Applications: the customer's own, or all of them for the admin
   useEffect(() => {
     setApplications([]);
+    setApplicationsLoaded(false);
     if (!currentUser) return undefined;
-    const onError = (error) => setDataError(friendlyError(error));
+    const onError = (error) => { setDataError(friendlyError(error)); setApplicationsLoaded(true); };
+    const receive = (list) => { setApplications(list); setApplicationsLoaded(true); };
     return currentUser.role === 'admin'
-      ? watchAllApplications(setApplications, onError)
-      : watchCustomerApplications(currentUser.uid, setApplications, onError);
+      ? watchAllApplications(receive, onError)
+      : watchCustomerApplications(currentUser.uid, receive, onError);
   }, [currentUser?.uid, currentUser?.role]);
 
   /** Each returns an error message, or null on success. */
@@ -68,10 +71,11 @@ export function AppProvider({ children }) {
     } catch (error) { return { error: friendlyError(error) }; }
   }, []);
 
-  const logout = useCallback(async () => {
+  /** Signs out and goes to `to` (the home page by default). */
+  const logout = useCallback(async (to = '/') => {
     await authService.logout();
     setCurrentUser(null);
-    navigate('/');
+    navigate(typeof to === 'string' ? to : '/');
   }, [navigate]);
 
   /** Re-reads the signed-in user's profile after it is saved. */
@@ -110,10 +114,10 @@ export function AppProvider({ children }) {
 
   const value = useMemo(() => ({
     authReady, currentUser, profile, updateCurrentUser,
-    applications, dataError,
+    applications, applicationsLoaded, dataError,
     serviceCatalog, catalogSeeded, catalogLoaded, findService, findServiceBySlug, business,
     register, login, logout, startApplication,
-  }), [authReady, currentUser, profile, updateCurrentUser, applications, dataError, serviceCatalog, catalogSeeded, catalogLoaded, findService, findServiceBySlug, business, register, login, logout, startApplication]);
+  }), [authReady, currentUser, profile, updateCurrentUser, applications, applicationsLoaded, dataError, serviceCatalog, catalogSeeded, catalogLoaded, findService, findServiceBySlug, business, register, login, logout, startApplication]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
