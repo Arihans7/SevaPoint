@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b3a9b">
+<title>You are offline · SevaPoint</title>
+<style>
+  /* Self-contained: shown by the service worker when there is no network and no saved app page. Colours = tokens.css (palette B). */
+  :root { --paper: #f9f9f6; --ink: #131628; --muted: #545870; --brand: #2b3a9b; --brand-dark: #1d276b; --white: #ffffff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--paper); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 420px; text-align: center; }
+  .mark { width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); box-shadow: inset 0 0 0 4px var(--brand), inset 0 0 0 6px var(--white); }
+  h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; }
+  p { margin: 0 0 24px; color: var(--muted); }
+  button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: var(--brand); color: var(--white); font: 600 16px system-ui, sans-serif; cursor: pointer; }
+  button:hover { background: var(--brand-dark); }
+  button:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 7h-4z"/><path d="M5 14a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3H5z"/><path d="M4 21h16"/></svg></div>
+  <h1>You are offline</h1>
+  <p>SevaPoint needs the internet to show your applications. Check your mobile data or Wi-Fi, then try again.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>

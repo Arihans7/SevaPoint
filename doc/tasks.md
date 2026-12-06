@@ -594,10 +594,12 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-42 · Inactivity Logout 🟠 P2 · S
+### [x] T-42 · Inactivity Logout 🟠 P2 · S ✅ (06 Dec 2026)
 **PRD:** C-05
 
 **Steps:** Ek hook `useIdleLogout(minutes)`: customer 30 min, admin 15 min. 1 minute pehle warning popup "Abhi bhi yahan ho?". Mouse/keyboard activity par timer reset.
+
+**Ho gaya:** `src/lib/useIdleLogout.js` + `src/components/IdleWarning.jsx`. Customer 30 min, admin 15 min, 1 minute pehle warning, phir `/login?reason=idle`.
 
 ---
 
@@ -657,6 +659,25 @@ Sab pass hone ke baad hi asli customers.
 
 ---
 
+## 🎨 Naya Design + Customer App
+
+### [x] T-51 · Poori site ka naya design (palette B) + Customer PWA ✅ (06 Dec 2026)
+**Design doc:** `doc/redesign-pwa-design.md` · **Plan:** `doc/redesign-pwa-plan.md`
+
+**Kya hua:**
+- Teeno hisse (website, customer dashboard, admin) ek hi palette par: Indigo + saffron. Saare rang `src/styles/tokens.css` mein, baaki CSS mein hex nahi (test isko check karta hai).
+- Fonts: Schibsted Grotesk (headings) + IBM Plex Sans (text). Labels sentence case mein, ALL CAPS hata diye.
+- Home hero mein 3D stamp scene (three.js). Sirf achhe phone/computer par load hota hai; data saver, reduced motion ya kamzor phone par sirf flat kaagaz wali image.
+- Customer dashboard phone ke liye: neeche tab bar, naya "Apply for a service" page (`/customer/apply`, search ke saath).
+- Admin: dense tables (row ~50px), bade aur padhne laayak text, indigo sidebar.
+- Customer app (PWA): install ho sakta hai (Android button, iPhone par "Share → Add to Home Screen"), offline screen, "Update available" banner, naye release ke baad purani files ka ek baar reload.
+- Pehli paint ke liye halka splash (`index.html`), fonts render nahi rokte: slow phone par FCP ~4.4s se ~2.2s.
+- Purani `styles.css` se ~500 bekaar rules hataye (105 KB → 67 KB).
+
+**Baki:** Firestore ka daily quota khatam hone ki wajah se signed-in screens ki aakhri jaanch (r2-check) baad mein dobara chalani hai.
+
+---
+
 ## ⛔ Client se Kya Chahiye (inke bina kuch tasks atke hain)
 
 | Kya chahiye | Kis task ke liye |
@@ -677,6 +698,7 @@ Sab pass hone ke baad hi asli customers.
 - [ ] `doc/progress.md` mein kuch purani lines: R1-12 aur A-10 abhi bhi "localStorage" aur "history nahi banti" likhte hain, jo ab Firebase se badal gaya hai. A-16 mein "IndexedDB se download" hai.
 - [ ] Build ki "chunk size" warning: admin/portal ko lazy load karo (T-11 mein).
 - [ ] `src/data/site.js` ke placeholder (`[brackets]`) asli data aane par hatao.
+- [ ] Firestore quota reset hone ke baad: purane `test-r2-*` test accounts hatao aur signed-in screens ki jaanch (r2-check, public-check) dobara chalao.
 - [ ] Har bada task poora hone par `npm run build`, test, aur phir `main` par commit + push.
 
 ---
