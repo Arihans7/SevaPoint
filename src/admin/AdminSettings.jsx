@@ -7,6 +7,7 @@ import { POLICY_FIELDS } from '../data/policies';
 import usePolicySettings from '../lib/usePolicySettings';
 import { normalisePhone } from '../services/enquiryService';
 import { formatDateTime, friendlyError } from '../services/helpers';
+import { parseHolidays } from '../lib/workingDays';
 
 const lines = (value) => String(value || '').split('\n').map(item => item.trim()).filter(Boolean);
 
@@ -60,7 +61,7 @@ function BusinessSettings() {
   return (
     <section className="admin-panel">
       <div className="admin-panel-heading">
-        <div><span className="eyebrow">WEBSITE CONTENT</span><h2>Business details</h2><p>Shown in the header, footer, Contact and About pages. Values in [square brackets] are placeholders that still need real details.</p></div>
+        <div><span className="eyebrow">Website content</span><h2>Business details</h2><p>Shown in the header, footer, Contact and About pages. Values in [square brackets] are placeholders that still need real details.</p></div>
         {business.updatedAt && <span className="admin-count-pill">Saved {formatDateTime(business.updatedAt)}</span>}
       </div>
       <form className="admin-edit-form" onSubmit={save} key={business.updatedAt?.getTime?.() || 'defaults'}>
@@ -93,7 +94,7 @@ function BusinessSettings() {
             <label>Opening hours<input name="hours" defaultValue={business.hours} maxLength="80"/></label>
             <label>Short hours (footer)<input name="hoursShort" defaultValue={business.hoursShort} maxLength="40"/></label>
             <label className="admin-edit-full">Note (e.g. Sunday)<input name="sundayNote" defaultValue={business.sundayNote} maxLength="80"/></label>
-            <label className="admin-edit-full">Holidays<textarea name="holidays" rows="4" defaultValue={(business.holidays || []).join('\n')} placeholder={'One per line, e.g.\n26 Jan – Republic Day\n15 Aug – Independence Day'}/></label>
+            <label className="admin-edit-full">Holidays<textarea name="holidays" rows="5" defaultValue={(business.holidays || []).join('\n')} placeholder={'One per line, starting with the date, e.g.\n26 Jan – Republic Day\n8 Nov 2026 – Diwali\n8-10 Nov 2026 – Diwali holidays'}/><small>Start each line with the date. “26 Jan” repeats every year; “8 Nov 2026” is for that year only. These days are shown on the Contact page and are skipped when counting overdue applications (Sundays are always skipped).</small><HolidayCheck lines={business.holidays}/></label>
           </div>
         </fieldset>
 
@@ -147,7 +148,7 @@ function PolicySettings() {
   return (
     <section className="admin-panel" id="policy-settings">
       <div className="admin-panel-heading">
-        <div><span className="eyebrow">LEGAL PAGES</span><h2>Policy details</h2><p>These fill the highlighted gaps in the <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy</a>, <a href="/terms" target="_blank" rel="noreferrer">Terms</a> and <a href="/refund-policy" target="_blank" rel="noreferrer">Refund</a> policies. Get the final wording approved by the owner (and ideally a legal adviser).</p></div>
+        <div><span className="eyebrow">Legal pages</span><h2>Policy details</h2><p>These fill the highlighted gaps in the <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy</a>, <a href="/terms" target="_blank" rel="noreferrer">Terms</a> and <a href="/refund-policy" target="_blank" rel="noreferrer">Refund</a> policies. Get the final wording approved by the owner (and ideally a legal adviser).</p></div>
         <span className={settings.approved && !missingCount ? 'admin-open-tag' : 'admin-popular-tag'}>{settings.approved && !missingCount ? 'Approved' : `Draft · ${missingCount} to fill`}</span>
       </div>
       <form className="admin-edit-form" onSubmit={save} key={settings.updatedAt?.getTime?.() || 'empty'}>
@@ -171,5 +172,18 @@ function PolicySettings() {
         <div className="admin-edit-actions"><button className="button button-primary" type="submit" disabled={saving}><Save size={15}/> {saving ? 'Saving…' : 'Save policy details'}</button></div>
       </form>
     </section>
+  );
+}
+
+/** Under the holidays box: how many saved lines count as dates for the overdue clock. */
+function HolidayCheck({ lines = [] }) {
+  if (!lines.length) return null;
+  const { yearly, dated, notDates } = parseHolidays(lines);
+  const count = yearly.size + dated.size;
+  return (
+    <span className="holiday-check">
+      Saved: {count} holiday date{count === 1 ? '' : 's'} skipped for overdue.
+      {notDates.length > 0 && <> Not read as a date (shown on the website only): {notDates.map(line => `“${line}”`).join(', ')}.</>}
+    </span>
   );
 }

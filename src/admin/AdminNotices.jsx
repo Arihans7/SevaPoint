@@ -70,7 +70,7 @@ export default function AdminNotices() {
     <>
       <section className="admin-panel">
         <div className="admin-panel-heading">
-          <div><span className="eyebrow">JOBS & FORMS</span><h2>Notices</h2><p>Notices appear on the home page and on /notices between their “show from” and “hide after” dates. Notices are never deleted; hide them instead.</p></div>
+          <div><span className="eyebrow">Jobs & Forms</span><h2>Notices</h2><p>Notices appear on the home page and on /notices between their “show from” and “hide after” dates. Notices are never deleted; hide them instead.</p></div>
           {!editing && <button type="button" className="button button-primary" onClick={() => { setFormError(''); setEditing({}); }}><Plus size={15}/> Add notice</button>}
         </div>
 
@@ -106,7 +106,7 @@ export default function AdminNotices() {
         {notices === null && <p className="admin-no-documents">Loading notices…</p>}
         {notices?.length === 0 && !loadError && <div className="admin-empty"><Megaphone size={24}/><strong>No notices yet</strong><p>Add a recruitment, exam or scholarship notice to show it on the website.</p></div>}
         {notices?.length > 0 && (
-          <div className="admin-table-wrap"><table className="admin-table admin-notice-table"><thead><tr><th>Notice</th><th>Last date</th><th>Shown</th><th>Status</th><th></th></tr></thead><tbody>
+          <div className="admin-table-wrap"><table className="admin-table admin-notice-table is-stack is-notices"><thead><tr><th>Notice</th><th>Last date</th><th>Shown</th><th>Status</th><th></th></tr></thead><tbody>
             {notices.map(notice => {
               const state = noticeState(notice, today);
               return (

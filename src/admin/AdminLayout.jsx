@@ -1,12 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowUpRight, BriefcaseBusiness, CheckCircle2, FileCheck2, Inbox, KeyRound, Landmark, Megaphone, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, CheckCircle2, FileCheck2, Inbox, KeyRound, Landmark, LogOut, Megaphone, Menu, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
 import { watchEnquiries } from '../services/enquiryService';
 import { friendlyError } from '../services/helpers';
 import Brand from '../components/Brand';
 import LogoutModal from '../components/LogoutModal';
 import { useApp } from '../context/AppContext';
 import usePageTitle from '../lib/usePageTitle';
+import useIdleLogout from '../lib/useIdleLogout';
+import IdleWarning from '../components/IdleWarning';
+import EnquiryBell from './EnquiryBell';
 import { DOCUMENT_STORAGE } from '../services/documentService';
 
 const adminNav = [
@@ -34,13 +37,29 @@ export default function AdminLayout() {
   const section = pathname.replace('/admin/categories', '/admin/services');
   const current = adminNav.find(item => section.startsWith(item.to)) || adminNav[0];
   usePageTitle(`Admin · ${current.label}`);
+  // Staff screens hold customer data, so they sign out sooner than customers (PRD C-05).
+  const idle = useIdleLogout(15, () => logout('/login?reason=idle'));
+  // Phone: the sections sit behind a menu button; it closes on navigation and on Escape.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') { setMenuOpen(false); menuButtonRef.current?.focus(); } };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Brand className="admin-brand" to="/admin/dashboard" subtitle="ADMIN CONSOLE" />
-        <div className="admin-sidebar-label">WORKSPACE</div>
-        <nav className="admin-nav" aria-label="Admin navigation">
+      <aside className={menuOpen ? 'admin-sidebar is-menu-open' : 'admin-sidebar'}>
+        <Brand className="admin-brand" to="/admin/dashboard" subtitle="Admin console" />
+        <button type="button" className="admin-menu-button" ref={menuButtonRef} aria-expanded={menuOpen} aria-controls="admin-menu"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(value => !value)}>
+          {menuOpen ? <X size={20}/> : <Menu size={20}/>}
+        </button>
+        <div className="admin-sidebar-label">Workspace</div>
+        <nav className="admin-nav" id="admin-menu" aria-label="Admin navigation">
           {adminNav.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive || section.startsWith(to) ? 'active' : '')} onClick={() => setAdminMessage('')}>
               <Icon size={17}/> {label}
@@ -49,14 +68,16 @@ export default function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="admin-sidebar-bottom"><div className="admin-user-chip"><span className="admin-avatar">SP</span><span><strong>Administrator</strong><small>{currentUser?.email}</small></span></div><button type="button" className="admin-logout" onClick={() => setShowLogoutConfirm(true)}>Log out <ArrowUpRight size={15}/></button></div>
+        <div className="admin-sidebar-bottom"><div className="admin-user-chip"><span className="admin-avatar">SP</span><span><strong>Administrator</strong><small>{currentUser?.email}</small></span></div><div className="admin-account-actions"><button type="button" className="admin-logout" onClick={() => setShowLogoutConfirm(true)} aria-label="Log out"><span>Log out</span> <ArrowUpRight size={15} className="admin-logout-arrow"/><LogOut size={18} className="admin-logout-icon"/></button><EnquiryBell enquiries={enquiries} error={enquiriesError} /></div></div>
       </aside>
+      {menuOpen && <button type="button" className="admin-menu-backdrop" aria-label="Close menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />}
       <main className="admin-main">
-        <header className="admin-topbar"><div><span className="eyebrow">SEVAPOINT MANAGEMENT</span><h1>{current.title}</h1></div><div className="admin-topbar-right"><span className="admin-live"><i/> Development workspace</span><span className="admin-top-avatar">SP</span></div></header>
+        <header className="admin-topbar"><div><span className="eyebrow">SevaPoint management</span><h1>{current.title}</h1></div><div className="admin-topbar-right"><span className="admin-live"><i/> Development workspace</span><span className="admin-top-avatar">SP</span></div></header>
         {adminMessage && <div className="admin-feedback" role="status"><CheckCircle2 size={16}/>{adminMessage}<button type="button" onClick={() => setAdminMessage('')} aria-label="Dismiss message">×</button></div>}
         <Outlet context={{ setAdminMessage, enquiries, enquiriesError }} />
         <div className="admin-demo-warning"><ShieldCheck size={17}/><p><strong>Development workspace:</strong> Data is saved in the sevapoint-dev Firebase project.{DOCUMENT_STORAGE === 'local' ? ' Uploaded files are still kept in the browser they were uploaded from, so they can only be downloaded on that browser until Cloud Storage is enabled.' : ''} Do not use real customer data until the system is approved for live use.</p></div>
       </main>
+      {idle.secondsLeft !== null && <IdleWarning secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => logout()} />}
       {showLogoutConfirm && <LogoutModal title="Log out of admin?" message="You'll return to the public SevaPoint website." onCancel={() => setShowLogoutConfirm(false)} onConfirm={() => { setShowLogoutConfirm(false); logout(); }} />}
     </div>
   );

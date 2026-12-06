@@ -14,7 +14,7 @@ service firebase.storage {
     match /applications/{appId}/{fileName} {
       allow read: if isAdmin() || ownsApp(appId);
       allow create: if ownsApp(appId)
-                    && request.resource.size < 10 * 1024 * 1024
+                    && request.resource.size <= 5 * 1024 * 1024
                     && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
       allow update, delete: if false;
     }
