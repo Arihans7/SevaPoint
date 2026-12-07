@@ -13,4 +13,3 @@ export const formatRupees = (amount) => {
 export const servicePath = (service) => `/services/${service.slug || service.id}`;
 
 /** URL of a category page. */
-export const categoryPath = (category) => `/categories/${category.slug || category.id}`;

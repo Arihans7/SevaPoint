@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import useNotices, { formatDay } from '../../lib/useNotices';
+import { isNewNotice, newestFirst } from '../../lib/noticeNew';
 
 /** '2027-01-12' → { day: '12', rest: 'Jan 2027' } for the date block. */
 const dateParts = (iso) => {
@@ -16,13 +17,13 @@ export default function UpdatesSection({ limit }) {
   const [noticeFilter, setNoticeFilter] = useState('All');
   const categories = ['All', ...new Set(notices.map(n => n.category).filter(Boolean))];
   const filtered = notices.filter(n => noticeFilter === 'All' || n.category === noticeFilter);
-  const shown = limit ? filtered.slice(0, limit) : filtered;
+  const shown = limit ? newestFirst(filtered) : filtered;
   const Title = limit ? 'h2' : 'h1';
 
   return (
     <section className="sp-band" id="updates" aria-labelledby="updates-title">
       <div className="sp-wrap sp-notices-grid">
-        <div>
+        <div className="sp-notices-top">
           <div className="sp-head sp-head--single">
             <Title id="updates-title">Jobs &amp; Forms</Title>
             <p className="sp-lead">Recruitment, exam and scheme forms with their last dates. We help you fill them correctly and on time.</p>
@@ -32,30 +33,16 @@ export default function UpdatesSection({ limit }) {
               {categories.map(f => <button type="button" key={f} onClick={() => setNoticeFilter(f)} className="sp-chip" aria-pressed={noticeFilter === f}>{f}</button>)}
             </div>
           )}
+        </div>
+        <div>
           {loading && <p className="sp-muted-line">Loading notices…</p>}
           {!loading && !shown.length && <p className="sp-muted-line">{error ? 'Notices could not be loaded right now. Please try again later.' : 'There are no active notices right now. Check back soon, or ask us about a form.'}</p>}
           {shown.length > 0 && (
-            <ul className="sp-notice-list">{shown.map(n => {
-              const parts = n.lastDate ? dateParts(n.lastDate) : null;
-              return (
-                <li className="sp-notice" key={n.id}>
-                  <div className="sp-notice-date">{parts ? <><b>{parts.day}</b><span>{parts.rest}</span></> : <span>Open</span>}</div>
-                  <div className="sp-notice-body">
-                    <h3>{n.title}</h3>
-                    {n.summary && <p>{n.summary}</p>}
-                    <p className="sp-notice-last">{n.lastDate ? `Last date ${formatDay(n.lastDate)}` : 'No last date given'}</p>
-                  </div>
-                  <div className="sp-notice-end">
-                    {n.category && <span className="sp-tag">{n.category}</span>}
-                    {n.link
-                      ? <a className="sp-notice-link" href={n.link} target="_blank" rel="noopener noreferrer" aria-label={`Official notice: ${n.title}`}>Official notice <ExternalLink size={15} /></a>
-                      : <Link className="sp-notice-link" to="/contact#enquiry" aria-label={`Ask about ${n.title}`}>Ask about it <ArrowRight size={15} /></Link>}
-                  </div>
-                </li>
-              );
-            })}</ul>
+            limit
+              ? <NoticeTicker notices={shown} />
+              : <ul className="sp-notice-list">{shown.map(n => <NoticeRow key={n.id} n={n} />)}</ul>
           )}
-          {limit && filtered.length > limit && <Link className="sp-head-link" to="/notices">See all {filtered.length} notices <ArrowRight size={16} /></Link>}
+          {limit && <Link className="sp-head-link" to="/notices">See all notices <ArrowRight size={16} /></Link>}
           <p className="sp-small-note">Dates are summarised for convenience. Always check every notice against the official website before applying.</p>
         </div>
         <aside className="sp-notice-aside" aria-label="Help with a form">
@@ -66,5 +53,66 @@ export default function UpdatesSection({ limit }) {
         </aside>
       </div>
     </section>
+  );
+}
+
+/** One notice: date block, title, summary, last date, category and link. New ones get a "New" tag. */
+function NoticeRow({ n, hidden = false }) {
+  const parts = n.lastDate ? dateParts(n.lastDate) : null;
+  return (
+    <li className={`sp-notice${isNewNotice(n) ? ' is-new' : ''}${parts ? '' : ' no-date'}`}>
+      {parts && <div className="sp-notice-date"><b>{parts.day}</b><span>{parts.rest}</span></div>}
+      <div className="sp-notice-body">
+        <h3>{isNewNotice(n) && <span className="sp-new">New</span>}{n.title}</h3>
+        {n.summary && <p>{n.summary}</p>}
+        <p className="sp-notice-last">{n.lastDate ? `Last date ${formatDay(n.lastDate)}` : 'No last date given'}</p>
+      </div>
+      <div className="sp-notice-end">
+          {n.link
+          ? <a className="sp-notice-link" href={n.link} tabIndex={hidden ? -1 : undefined} target="_blank" rel="noopener noreferrer" aria-label={`Official notice: ${n.title}`}>Official notice <ExternalLink size={15} /></a>
+          : <Link className="sp-notice-link" to="/contact#enquiry" tabIndex={hidden ? -1 : undefined} aria-label={`Ask about ${n.title}`}>Ask about it <ArrowRight size={15} /></Link>}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * Home page panel: notices drift upward in a loop (second copy makes it seamless).
+ * Pauses on hover or keyboard focus; still and scrollable by hand when motion is reduced or the list fits.
+ */
+function NoticeTicker({ notices }) {
+  const boxRef = useRef(null);
+  const listRef = useRef(null);
+  const paused = useRef(false);
+  const [moving, setMoving] = useState(false);
+
+  useEffect(() => {
+    const box = boxRef.current, list = listRef.current;
+    if (!box || !list) return undefined;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const fits = list.offsetHeight <= box.clientHeight;
+    setMoving(!reduce && !fits);
+    if (reduce || fits) return undefined;
+    let frame, last = performance.now(), pos = box.scrollTop;
+    const step = (time) => {
+      const dt = Math.min(time - last, 100); last = time;
+      if (!paused.current) {
+        pos += dt * 0.03; // about 30px a second
+        if (pos >= list.offsetHeight) pos -= list.offsetHeight;
+        box.scrollTop = pos;
+      } else pos = box.scrollTop;
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [notices]);
+
+  const pause = (value) => () => { paused.current = value; };
+  return (
+    <div className={moving ? 'sp-ticker is-moving' : 'sp-ticker'} ref={boxRef} tabIndex={moving ? -1 : 0} aria-label="Latest notices"
+      onMouseEnter={pause(true)} onMouseLeave={pause(false)} onFocus={pause(true)} onBlur={pause(false)} onTouchStart={pause(true)} onTouchEnd={pause(false)}>
+      <ul className="sp-notice-list" ref={listRef}>{notices.map(n => <NoticeRow key={n.id} n={n} />)}</ul>
+      {moving && <ul className="sp-notice-list" aria-hidden="true">{notices.map(n => <NoticeRow key={n.id} n={n} hidden />)}</ul>}
+    </div>
   );
 }
