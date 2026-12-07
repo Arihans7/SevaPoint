@@ -730,6 +730,8 @@ Sab pass hone ke baad hi asli customers.
 ## 🧹 Chhote kaam / saaf-safai
 - [x] `doc/progress.md` ki purani lines (A-10, A-16, CustomerDashboard.jsx, localStorage wali chetavni) theek ki (06 Dec 2026 audit).
 - [ ] Build ki "chunk size" warning: admin/portal ko lazy load karo (T-11 mein).
+- [x] Firestore reads kam kiye (06 Dec 2026): service catalog browser cache + version doc `settings/catalog`, overview mein count query. **Dhyan:** naye features mein bhi poori collection ka live listener har page par mat lagao; jahan ho sake cache, `limit` ya count query.
+- [ ] Admin ke liye saari applications ka live listener (`AppContext`) applications badhne par mehenga hoga: T-25 pagination ke saath sirf zaroori (khuli / haal ki) applications sunna.
 - [ ] `src/data/site.js` ke placeholder (`[brackets]`) asli data aane par hatao.
 - [ ] Firestore quota reset hone ke baad: purane `test-r2-*` test accounts hatao aur signed-in screens ki jaanch (r2-check, public-check) dobara chalao.
 - [ ] Har bada task poora hone par `npm run build`, test, aur phir `main` par commit + push.

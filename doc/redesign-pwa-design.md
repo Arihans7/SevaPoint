@@ -1,6 +1,6 @@
 # Naya design (poori site ek jaisi) + Customer App (PWA): design
 
-Status: **owner ne approve kiya (6 Dec 2026)**. Rang bhi final: palette B.
+Status: **owner ne approve kiya (6 Dec 2026)**. Rang final: "Ocean blue", white background (6 Dec 2026 ko palette B ki jagah).
 
 ## 1. Kyon
 
@@ -45,19 +45,20 @@ Customer app ke liye do raaste the: (1) alag mobile app (Play Store), (2) PWA. *
 ## 6. Design system
 
 ### Rang
-**Final: palette B, "Indigo + saffron"**, owner ne 6 Dec 2026 ko chuna. Preview: https://claude.ai/artifact/LAWSxR1mNBPMiDikLzEmDu. Saare rang CSS variables mein rahenge, isliye baad mein badalna ek jagah se hoga.
+**Final: "Ocean blue", white background (V3)**, owner ne 6 Dec 2026 ko chuna. Isne pehle wala palette B (Indigo + saffron) hata diya. Owner ka palette: Deep Ocean Blue #1F658D, Dark Slate Navy #233044, Cool Slate Gray #64748B, Soft Ice Blue #F3F6FA, White, Pale Sky Blue #E8F0FE. Preview (wahi home page, sirf rang badle): https://claude.ai/artifact/KQcBchsEFGF8rwrA2h15f4. Saare rang `src/styles/tokens.css` mein; baaki shades (hover, borders) builder ne isi palette se nikaale.
 
 | Naam | Value | Kahan |
 |---|---|---|
-| paper | #f9f9f6 | page ka background |
+| paper | #ffffff | page ka background (V3: white) |
 | white | #ffffff | cards |
-| ink | #131628 | text (paper par 17.0:1) |
-| muted | #545870 | halka text (paper par 6.6:1) |
-| line | #e1e3ea | borders |
-| brand (indigo) | #2b3a9b | buttons, links, active nav (white text 9.6:1) |
-| brand-dark | #1d276b | hover, sidebar (white text 13.5:1) |
-| brand-soft | #eaedfb | halke background, chips (brand text 8.3:1) |
-| marker (kesari) | #ffc240 | highlight, mohar, zaroori baat (ink 11.1:1) |
+| ink | #233044 (Dark Slate Navy) | text, aur dark hisse: upar ki patti, About band, footer (white par 13.3:1) |
+| muted | #64748b (Cool Slate Gray) | halka text (white par 4.8:1) |
+| line / line-strong | #dce3ec / #c3cdda | borders |
+| brand | #1f658d (Deep Ocean Blue) | buttons, links, active nav (white text 6.4:1) |
+| brand-dark | #174e6d | hover, website/customer/admin sidebar (white text 8.9:1) |
+| brand-soft / brand-soft-2 | #e8f0fe (Pale Sky Blue) / #d6e4f5 | halke background, chips (brand text 5.5:1) |
+| marker | #e8f0fe | dark band par highlight aur button (navy par 11.6:1) |
+| neutral-soft | #f8fafc | Draft/Closed badge ka background (gray text 4.5:1; Soft Ice Blue #F3F6FA par gray sirf 4.4:1 aata, isliye thoda aur halka) |
 | ok | #17663f on #e1f2e8 | Completed (6.0:1) |
 | warn | #7a4a00 on #fff0c7 | Action required (6.6:1) |
 | danger | #9b2c22 on #fbe8e5 | Rejected / Cancelled (6.4:1) |
@@ -111,7 +112,7 @@ Har hissa poora karke owner ko report jaayegi.
 
 1. Phone par app ka naam: **SevaPoint** (6 Dec 2026). Icon: abhi ka brand mark naye rang mein.
 2. Installed app mein bhi **30 minute auto logout: haan** (6 Dec 2026).
-3. Rang: **palette B (Indigo + saffron), final** (6 Dec 2026).
+3. Rang: **"Ocean blue", white background, final** (6 Dec 2026; palette B ki jagah).
 
 ## 9. Builder ke faisle (owner check kar le)
 

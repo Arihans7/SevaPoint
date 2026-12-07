@@ -1,12 +1,11 @@
 import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import RequireAuth from './components/RequireAuth';
 import ScrollManager from './components/ScrollManager';
 import HomePage from './pages/HomePage';
 import ServicesPage from './pages/ServicesPage';
 import ServiceDetailPage from './pages/ServiceDetailPage';
-import CategoryPage from './pages/CategoryPage';
 import NoticesPage from './pages/NoticesPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
@@ -16,7 +15,7 @@ import PolicyPage from './pages/PolicyPage';
 import { policyOrder } from './data/policies';
 import AuthPage from './portal/AuthPage';
 import CustomerLayout from './portal/CustomerLayout';
-import { CustomerApplicationDetail, CustomerApplications, CustomerNotifications, CustomerOverview, CustomerProfile, CustomerSecurity } from './portal/CustomerPages';
+import { CustomerApplicationDetail, CustomerApplications, CustomerNotifications, CustomerOverview, CustomerProfile } from './portal/CustomerPages';
 import ApplicationPage from './portal/ApplicationPage';
 import CustomerApply from './portal/CustomerApply';
 import AdminLayout from './admin/AdminLayout';
@@ -40,7 +39,7 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="services" element={<ServicesPage />} />
           <Route path="services/:slug" element={<ServiceDetailPage />} />
-          <Route path="categories/:slug" element={<CategoryPage />} />
+          <Route path="categories/:slug" element={<CategoryRedirect />} />
           <Route path="notices" element={<NoticesPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="contact" element={<ContactPage />} />
@@ -67,7 +66,7 @@ export default function App() {
           <Route path="applications/:id/edit" element={<ApplicationPage key="edit" />} />
           <Route path="notifications" element={<CustomerNotifications />} />
           <Route path="profile" element={<CustomerProfile />} />
-          <Route path="security" element={<CustomerSecurity />} />
+          <Route path="security" element={<Navigate to="/customer/profile#password" replace />} />
         </Route>
 
         {/* Admin console */}
@@ -90,4 +89,10 @@ export default function App() {
       </Routes>
     </>
   );
+}
+
+/** Old category pages now open the Services page with that category picked. */
+function CategoryRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={`/services?category=${encodeURIComponent(slug)}`} replace />;
 }
