@@ -8,6 +8,7 @@ import { friendlyError } from '../services/helpers';
 import { safeNextPath } from '../lib/storage';
 import OfflineBanner from '../components/OfflineBanner';
 import usePageTitle from '../lib/usePageTitle';
+import { MIN_PASSWORD, passwordProblem } from '../lib/password';
 
 /** Login and registration. One login for everyone: admins go to the admin console, customers to their account. `mode` is 'login' | 'register'. */
 export default function AuthPage({ mode }) {
@@ -38,6 +39,8 @@ export default function AuthPage({ mode }) {
     const password = String(form.get('password') || '');
 
     if (mode === 'register') {
+      const weak = passwordProblem(password);
+      if (weak) { setAuthMessage(weak); return; }
       if (password !== String(form.get('confirmPassword') || '')) {
         setAuthMessage('Passwords do not match. Please try again.');
         return;
@@ -108,8 +111,8 @@ export default function AuthPage({ mode }) {
               <label>Mobile number<input name="mobile" type="tel" autoComplete="tel" inputMode="numeric" pattern="[0-9+() -]{10,15}" maxLength="15" placeholder="Enter mobile number" required/></label>
             </>}
             <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required/></label>
-            <label>Password<span className="auth-password-wrap"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} placeholder="Enter your password" required minLength="6"/><button type="button" className="auth-password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>
-            {mode === 'register' && <label>Confirm password<span className="auth-password-wrap"><input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter your password" required minLength="6"/></span></label>}
+            <label>Password<span className="auth-password-wrap"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} placeholder="Enter your password" required minLength={mode === 'register' ? MIN_PASSWORD : undefined}/><button type="button" className="auth-password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>
+            {mode === 'register' && <label>Confirm password<span className="auth-password-wrap"><input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter your password" required minLength={mode === 'register' ? MIN_PASSWORD : undefined}/></span></label>}
             {mode === 'register' && <label className="auth-terms"><input name="acceptTerms" type="checkbox" required/><span>I agree to the <Link to="/terms" target="_blank" rel="noopener">Terms and Conditions</Link> and <Link to="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</Link>.</span></label>}
             {mode === 'login' && <button className="auth-forgot" type="button" onClick={handleForgotPassword}>Forgot password?</button>}
             {authMessage && <div className="auth-error" role="alert">{authMessage}</div>}

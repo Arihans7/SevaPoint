@@ -1,6 +1,7 @@
 // Firebase initialisation. Only files in src/services/ (and this file) may import Firebase,
 // so the backend can be swapped later without touching the pages.
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, inMemoryPersistence, initializeAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
@@ -18,6 +19,16 @@ if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
 }
 
 export const firebaseApp = initializeApp(firebaseConfig);
+
+// Bot protection (Firebase App Check, reCAPTCHA v3). Only real visitors of this site get a token; once
+// "Enforce" is on in the Firebase console, scripts and bots calling Firestore/Auth directly are refused.
+// Off until VITE_RECAPTCHA_SITE_KEY is set. Started before Auth and Firestore, so their first calls carry a token.
+const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+if (recaptchaSiteKey && typeof window !== 'undefined') {
+  // On localhost the console prints a debug token; add it under App Check → Manage debug tokens.
+  if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  initializeAppCheck(firebaseApp, { provider: new ReCaptchaV3Provider(recaptchaSiteKey), isTokenAutoRefreshEnabled: true });
+}
 export const auth = getAuth(firebaseApp);
 export const db = getFirestore(firebaseApp);
 

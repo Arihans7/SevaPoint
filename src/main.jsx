@@ -11,6 +11,7 @@ import './styles/site.css';
 import './styles/pages.css';
 import './styles/portal.css';
 import './styles/admin.css';
+import ErrorBoundary from './components/ErrorBoundary';
 
 // Customer app: offline shell + updates. Production only, so the dev server never serves stale files.
 if (import.meta.env.PROD) registerServiceWorker();
@@ -18,10 +19,12 @@ installChunkErrorReload();
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <AppProvider>
-        <App />
-      </AppProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AppProvider>
+          <App />
+        </AppProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </React.StrictMode>
 );

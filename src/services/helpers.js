@@ -28,7 +28,7 @@ export const friendlyError = (error) => {
     'auth/wrong-password': 'The password is incorrect.',
     'auth/user-not-found': 'No account was found with this email.',
     'auth/invalid-email': 'Please enter a valid email address.',
-    'auth/weak-password': 'Please choose a stronger password (at least 6 characters).',
+    'auth/weak-password': 'Please choose a stronger password (at least 8 characters).',
     'auth/too-many-requests': 'Too many attempts. Please wait a few minutes and try again.',
     'auth/network-request-failed': 'Network problem. Please check your internet connection and try again.',
     'auth/requires-recent-login': 'For your security, please log out and log in again before doing this.',

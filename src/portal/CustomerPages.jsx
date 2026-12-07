@@ -15,6 +15,7 @@ import InstallAppCard from '../components/InstallAppCard';
 import Skeleton from '../components/Skeleton';
 import DocumentButtons from '../components/DocumentButtons';
 import MyDocuments from './MyDocuments';
+import { MIN_PASSWORD, passwordProblem } from '../lib/password';
 
 // ---------- shared ----------
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
@@ -468,7 +469,8 @@ function ChangePassword() {
     const form = new FormData(formElement);
     const current = String(form.get('currentPassword') || '');
     const next = String(form.get('newPassword') || '');
-    if (next.length < 6) { setMessage({ type: 'error', text: 'Your new password must have at least 6 characters.' }); return; }
+    const weak = passwordProblem(next);
+    if (weak) { setMessage({ type: 'error', text: weak }); return; }
     if (next !== String(form.get('confirmNewPassword') || '')) { setMessage({ type: 'error', text: 'The new passwords do not match.' }); return; }
     setSaving(true);
     setMessage(null);
@@ -485,10 +487,10 @@ function ChangePassword() {
   return (
     <form id="password" className="cust-card cust-password" onSubmit={submit}>
       <h3>Change password</h3>
-      <p className="cust-empty-line">Use at least 6 characters. You stay logged in on this device.</p>
+      <p className="cust-empty-line">Use at least 8 characters: a short phrase is easy to remember and hard to guess. You stay logged in on this device.</p>
       <label>Current password<input type="password" name="currentPassword" autoComplete="current-password" required/></label>
-      <label>New password<input type="password" name="newPassword" autoComplete="new-password" minLength="6" required/></label>
-      <label>Confirm new password<input type="password" name="confirmNewPassword" autoComplete="new-password" minLength="6" required/></label>
+      <label>New password<input type="password" name="newPassword" autoComplete="new-password" minLength={MIN_PASSWORD} required/></label>
+      <label>Confirm new password<input type="password" name="confirmNewPassword" autoComplete="new-password" minLength={MIN_PASSWORD} required/></label>
       {message && <div className={message.type === 'error' ? 'application-error' : 'application-success'} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</div>}
       <div className="cust-form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Updating…' : 'Update password'}</button></div>
       <p className="cust-empty-line">Forgot your current password? Log out and use “Forgot password?” on the login page.</p>

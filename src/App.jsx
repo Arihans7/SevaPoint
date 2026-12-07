@@ -9,6 +9,7 @@ import ServiceDetailPage from './pages/ServiceDetailPage';
 import NoticesPage from './pages/NoticesPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
+import ThankYouPage from './pages/ThankYouPage';
 import NotFoundPage from './pages/NotFoundPage';
 import FaqPage from './pages/FaqPage';
 import PolicyPage from './pages/PolicyPage';
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="notices" element={<NoticesPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="contact" element={<ContactPage />} />
+          <Route path="contact/thank-you" element={<ThankYouPage />} />
           <Route path="faq" element={<FaqPage />} />
           {policyOrder.map(key => <Route key={key} path={key} element={<PolicyPage policyKey={key} />} />)}
           <Route path="*" element={<NotFoundPage />} />

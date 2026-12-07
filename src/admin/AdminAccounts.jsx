@@ -7,6 +7,7 @@ import { ROLES, setUserRole, setUserStatus, watchAllUsers } from '../services/us
 import { normalisePhone } from '../services/enquiryService';
 import { formatDateTime, friendlyError } from '../services/helpers';
 import Skeleton from '../components/Skeleton';
+import { passwordProblem } from '../lib/password';
 
 /** A readable 10-character temporary password. */
 const makePassword = () => {
@@ -44,7 +45,8 @@ export default function AdminAccounts() {
     if (!fullName) { setFormError('Please enter the full name.'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFormError('Please enter a valid email address.'); return; }
     if (mobileInput && !mobile) { setFormError('Mobile must be a valid 10-digit number.'); return; }
-    if (password.length < 6) { setFormError('The password must have at least 6 characters.'); return; }
+    const weak = passwordProblem(password);
+    if (weak) { setFormError(weak); return; }
 
     setFormError('');
     setCreated(null);
@@ -120,8 +122,8 @@ export default function AdminAccounts() {
                 <label>Email (used to log in)<input name="email" type="email" required maxLength="120" autoComplete="off"/></label>
                 <label>Mobile<input name="mobile" inputMode="numeric" maxLength="16" placeholder="10-digit mobile (optional)" autoComplete="off"/></label>
                 <label>Temporary password
-                  <span className="admin-password-row"><input name="password" value={password} onChange={event => setPassword(event.target.value)} minLength="6" required autoComplete="new-password"/><button type="button" className="admin-icon-button" onClick={() => setPassword(makePassword())} aria-label="Generate a new password"><RefreshCw size={14}/> New</button></span>
-                  <small>At least 6 characters. You will see it once after saving.</small>
+                  <span className="admin-password-row"><input name="password" value={password} onChange={event => setPassword(event.target.value)} minLength="8" required autoComplete="new-password"/><button type="button" className="admin-icon-button" onClick={() => setPassword(makePassword())} aria-label="Generate a new password"><RefreshCw size={14}/> New</button></span>
+                  <small>At least 8 characters, not an easy one. You will see it once after saving.</small>
                 </label>
                 <label className="admin-check-label"><input type="checkbox" name="sendReset"/> Also email them a link to set their own password (needs a real email address)</label>
               </div>

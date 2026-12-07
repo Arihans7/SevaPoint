@@ -400,7 +400,12 @@ service firebase.storage {
 - **Local mode (abhi)**: documents usi browser ke IndexedDB mein rehte hain. Shared / cyber cafe computer par woh logout ke baad bhi browser mein reh jaate hain. Isliye **launch se pehle Cloud Storage zaroori hai** (VITE_DOCUMENT_STORAGE=firebase).
 - **Storage chalu karte waqt (Blaze ke baad)**: (1) `firebase deploy --only storage`; (2) `storage.cors.json` mein asli website ka domain daal ke `gsutil cors set storage.cors.json gs://<bucket>` (getBlob ke liye zaroori; bina iske View/Download nahi chalega); (3) Vercel par `VITE_DOCUMENT_STORAGE=firebase`.
 - Admin account ka password leak = saare customers ke documents khatre mein. Admin 2FA (T-43) launch se pehle.
-- Enquiry form (bina login) par koi rate limit nahi: spam ho sakta hai. Launch se pehle **Firebase App Check** (reCAPTCHA v3/Enterprise) lagana.
+- Enquiry form (bina login) par koi rate limit nahi: spam ho sakta hai. **App Check ka code taiyaar hai** (src/firebase/config.js). Chalu karne ke steps:
+  1. Google reCAPTCHA admin (g.co/recaptcha/admin) mein v3 key banao, domains: seva-point.vercel.app aur localhost.
+  2. Firebase Console → App Check → web app → reCAPTCHA v3 → secret key daalo.
+  3. Vercel aur .env.local mein VITE_RECAPTCHA_SITE_KEY = site key, phir redeploy.
+  4. 1–2 din App Check ke metrics dekho (sab "verified" aa rahe hon), tab Firestore aur Authentication par **Enforce** dabao. Localhost ke liye console mein jo debug token chhapta hai, use "Manage debug tokens" mein jodo.
+- Password: app mein naya password 8+ akshar. Firebase Console → Authentication → Settings → **Password policy** mein bhi minimum 8 set karo, taaki seedha API se bhi kamzor password na bane.
 - Application ki keemat ab rules mein service doc se milayi jaati hai (07 Dec 2026). Admin ke price badalte hi purane cache wale customer ka apply ek baar mana ho sakta hai; page reload se theek.
 - Hosting headers (vercel.json): nosniff, frame DENY, Referrer-Policy, Permissions-Policy, HSTS. Poora Content-Security-Policy (script-src) abhi nahi: Firebase aur fonts ke domain test karke baad mein.
 

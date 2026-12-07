@@ -275,6 +275,7 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 ---
 
 ### [ ] T-11 · SEO: Meta Tags, Sitemap, Pre-render 🟠 P2 · M
+> **Launch checklist (07 Dec 2026, reel se), 15 points:** ✅ 01 Custom 404 · ✅ 02 Page titles · 🟡 03 Meta description (abhi ek hi, har page ka alag chahiye) · ❌ 04 Preview image (og:image/og:title) · ✅ 05 Alt text · ✅ 06 Internal links · ❌ 07 sitemap.xml · ❌ 08 robots.txt · ✅ 09 HTTPS (Vercel + HSTS) · 🟡 10 Spam protection (honeypot + 3 sec + 60 sec rok ho gaye; App Check key permanent deploy ke baad) · ✅ 11 Thank-you page (/contact/thank-you) · ❌ 12 Google Analytics (client ka Google account) · ✅ 13 Privacy policy · ✅ 14 FAQ · ❌ 15 Testimonials (asli reviews chahiye).
 **PRD:** R1-14 (SEO wala hissa)
 
 **Steps:**
@@ -543,6 +544,7 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 # Phase 4: Payments aur Notifications
 
 ### [ ] T-34 · Payment Entry (Cash/UPI) 🔴 P1 · L · 🔥 · ⛔ Client
+> **Security (07 Dec 2026 ki reels checklist se, payment banate waqt zaroor):** amount, quantity aur discount kabhi browser se mat maano: rules/server mein service ke asli charge se milaao; minus ya 0 quantity/amount mana; "paid" status sirf admin ya payment gateway ka server likhe (customer kabhi nahi, success page par seedha jaane se payment nahi maana jaaye); coupon/offer ek user ek baar (rules mein record); receipt number bhi counter se, customer se nahi. Agar kabhi AI chatbot jode: uske paas data likhne ki shakti na ho, aur "pichhle instructions bhool jao" jaise messages se rules na badlein.
 **PRD:** P-01, P-02
 
 **Steps:**

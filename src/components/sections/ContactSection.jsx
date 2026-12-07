@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock3, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { cooldownLeft, looksAutomated } from '../../lib/enquiryGuard';
 import { useApp } from '../../context/AppContext';
 import { isPlaceholder, phoneLink, whatsappLink } from '../../lib/business';
 import { createEnquiry, normalisePhone } from '../../services/enquiryService';
 import { friendlyError } from '../../services/helpers';
+
+const LAST_SENT_KEY = 'sevapoint:last-enquiry-at';
 
 /** A business detail, or a highlighted note while it is still a [placeholder]. */
 const Detail = ({ value, missing }) => (isPlaceholder(value) ? <span className="sp-pending">{missing}</span> : <>{value}</>);
@@ -13,13 +16,20 @@ const Detail = ({ value, missing }) => (isPlaceholder(value) ? <span className="
 export default function ContactSection({ asPage = false }) {
   const { serviceCatalog, business: site } = useApp();
   const [status, setStatus] = useState({ state: 'idle', message: '' }); // idle | sending | sent | error
+  const navigate = useNavigate();
+  const openedAt = useRef(Date.now()); // bots send the form the moment it appears
 
   const submit = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     // Honeypot: real visitors never see or fill this field; simple bots do.
-    if (String(data.get('website') || '')) { setStatus({ state: 'sent', message: '' }); form.reset(); return; }
+    // Bots (a filled hidden field, or a form sent in under 3 seconds) are told "sent" but nothing is saved.
+    if (String(data.get('website') || '') || looksAutomated(openedAt.current)) { setStatus({ state: 'sent', message: '' }); form.reset(); return; }
+    let lastSent = null;
+    try { lastSent = localStorage.getItem(LAST_SENT_KEY); } catch { /* storage blocked */ }
+    const wait = cooldownLeft(lastSent);
+    if (wait) { setStatus({ state: 'error', message: `You sent an enquiry a moment ago. Please wait ${wait} seconds before sending another, or call the centre.` }); return; }
     const name = String(data.get('name') || '').trim();
     const phone = normalisePhone(data.get('phone'));
     if (!name) { setStatus({ state: 'error', message: 'Please enter your name.' }); return; }
@@ -27,8 +37,9 @@ export default function ContactSection({ asPage = false }) {
     setStatus({ state: 'sending', message: '' });
     try {
       await createEnquiry({ name, phone, serviceInterest: String(data.get('serviceInterest') || ''), message: String(data.get('message') || '') });
+      try { localStorage.setItem(LAST_SENT_KEY, String(Date.now())); } catch { /* storage blocked */ }
       form.reset();
-      setStatus({ state: 'sent', message: '' });
+      navigate('/contact/thank-you', { state: { sent: true, name } });
     } catch (error) {
       setStatus({ state: 'error', message: `Your enquiry could not be sent. ${friendlyError(error)} You can also call or visit the centre.` });
     }
