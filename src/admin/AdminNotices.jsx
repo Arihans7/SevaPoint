@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Eye, EyeOff, Megaphone, Pencil, Plus, Save, X } from 'lucide-react';
+import { Eye, EyeOff, Megaphone, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { NOTICE_CATEGORIES, noticeState, saveNotice, setNoticeVisible, todayISO, watchAllNotices } from '../services/noticeService';
+import { deleteNotice, NOTICE_CATEGORIES, noticeState, saveNotice, setNoticeVisible, todayISO, watchAllNotices } from '../services/noticeService';
 import { friendlyError } from '../services/helpers';
 import { formatDay } from '../lib/useNotices';
 
@@ -56,6 +56,20 @@ export default function AdminNotices() {
     try {
       await setNoticeVisible(notice.id, notice.isVisible === false, currentUser);
       setAdminMessage(`"${notice.title}" is now ${notice.isVisible === false ? 'visible' : 'hidden'}.`);
+    } catch (error) {
+      setAdminMessage(friendlyError(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (notice) => {
+    if (!window.confirm(`Delete "${notice.title}"? This cannot be undone. To keep it for later, use Hide instead.`)) return;
+    setBusy(true);
+    try {
+      await deleteNotice(notice.id, currentUser);
+      if (editing?.id === notice.id) setEditing(null);
+      setAdminMessage(`"${notice.title}" has been deleted.`);
     } catch (error) {
       setAdminMessage(friendlyError(error));
     } finally {
@@ -118,6 +132,7 @@ export default function AdminNotices() {
                   <td className="admin-row-actions">
                     <button type="button" className="admin-icon-button" disabled={busy} onClick={() => { setFormError(''); setEditing(notice); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label={`Edit ${notice.title}`}><Pencil size={14}/> Edit</button>
                     <button type="button" className="admin-icon-button" disabled={busy} onClick={() => toggle(notice)} aria-label={`${notice.isVisible === false ? 'Show' : 'Hide'} ${notice.title}`}>{notice.isVisible === false ? <><Eye size={14}/> Show</> : <><EyeOff size={14}/> Hide</>}</button>
+                    <button type="button" className="admin-icon-button is-danger" disabled={busy} onClick={() => remove(notice)} aria-label={`Delete ${notice.title}`}><Trash2 size={14}/> Delete</button>
                   </td>
                 </tr>
               );

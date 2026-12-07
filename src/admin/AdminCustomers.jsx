@@ -126,7 +126,10 @@ export function AdminCustomerProfile() {
         <div className="admin-application-meta">
           <span><small>Mobile</small><strong>{p.mobile ? <a href={`tel:${p.mobile}`}>{p.mobile}</a> : '—'}</strong></span>
           <span><small>Father’s / guardian’s name</small><strong>{p.fatherName || '—'}</strong></span>
+          <span><small>Mother’s name</small><strong>{p.motherName || '—'}</strong></span>
           <span><small>Date of birth</small><strong>{p.dateOfBirth || '—'}</strong></span>
+          <span><small>Category</small><strong>{p.socialCategory || '—'}</strong></span>
+          {p.alternateMobile && <span><small>Another mobile</small><strong><a href={`tel:${p.alternateMobile}`}>{p.alternateMobile}</a></strong></span>}
           <span><small>Address</small><strong>{[p.address, place(p), p.pincode].filter(Boolean).join(', ') || 'Not added'}</strong></span>
           <span><small>Requests</small><strong>{requests.length} total · {open.length} open</strong></span>
         </div>

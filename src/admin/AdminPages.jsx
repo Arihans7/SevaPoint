@@ -9,19 +9,19 @@ import { useAdminCatalog } from './AdminServiceEdit';
 import { formatRupees } from '../lib/format';
 import { listDocuments, openDocument } from '../services/documentService';
 import { logAction } from '../services/auditService';
-import { listCustomers } from '../services/userService';
+import { countCustomers } from '../services/userService';
 import { friendlyError } from '../services/helpers';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 
-/** Loads the customer list once; returns { customers, loading, error }. */
-function useCustomers() {
-  const [state, setState] = useState({ customers: [], loading: true, error: '' });
+/** Number of customer accounts (a count query, not the whole list); returns { count, loading, error }. */
+function useCustomerCount() {
+  const [state, setState] = useState({ count: 0, loading: true, error: '' });
   useEffect(() => {
     let active = true;
-    listCustomers()
-      .then(customers => active && setState({ customers, loading: false, error: '' }))
-      .catch(error => active && setState({ customers: [], loading: false, error: friendlyError(error) }));
+    countCustomers()
+      .then(count => active && setState({ count, loading: false, error: '' }))
+      .catch(error => active && setState({ count: 0, loading: false, error: friendlyError(error) }));
     return () => { active = false; };
   }, []);
   return state;
@@ -29,7 +29,7 @@ function useCustomers() {
 
 export function AdminOverview() {
   const { applications, dataError } = useApp();
-  const { customers, loading } = useCustomers();
+  const { count: customerCount, loading } = useCustomerCount();
   const submitted = applications.filter(item => item.status !== 'Draft');
   const pendingApplications = applications.filter(item => !CLOSED_STATUSES.includes(item.status) && item.status !== 'Draft');
   const clock = useOverdue();
@@ -42,7 +42,7 @@ export function AdminOverview() {
       <div className="admin-stat-grid">
         <article><span>Total applications</span><strong>{submitted.length}</strong><small>All customer requests</small></article>
         <article><span>Awaiting action</span><strong>{pendingApplications.length}</strong><small>Requests not yet completed</small></article>
-        <article><span>Registered customers</span><strong>{loading ? '…' : customers.length}</strong><small>Customer accounts</small></article>
+        <article><span>Registered customers</span><strong>{loading ? '…' : customerCount}</strong><small>Customer accounts</small></article>
         <Link className={`admin-stat-link${overdueCount ? ' is-alert' : ''}`} to="/admin/applications?view=overdue"><span>Overdue</span><strong>{overdueCount}</strong><small>{waitingCount ? `${waitingCount} waiting for the customer` : 'Past the processing time'}</small></Link>
       </div>
       <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">Latest activity</span><h2>Recent applications</h2></div><Link className="admin-text-button" to="/admin/applications">View all <ArrowRight size={15}/></Link></div>

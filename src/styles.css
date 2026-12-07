@@ -552,9 +552,6 @@ a.application-back{display:inline-block}
 .policy-draft-note svg{flex-shrink:0;margin-top:1px}
 .policy-draft-note p{margin:0;font-size:12px;line-height:1.6}
 .placeholder-mark{background:#ffe9a8;color:#5c4510;padding:0 3px;border-radius:3px}
-.policy-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 8px}
-.policy-tabs a{padding:8px 12px;border:1px solid #d6dfe4;border-radius:6px;background:#f8fafb;color:#51626e;font-size:11px;font-weight:700}
-.policy-tabs a.active{background:#1e6288;border-color:#1e6288;color:#fff}
 .policy-body section{padding:22px 0;border-bottom:1px solid #e6ebee}
 .policy-body section:last-child{border-bottom:0}
 .policy-body h2{font-family:Manrope,sans-serif;font-size:17px;font-weight:800;letter-spacing:-.3px;margin:0 0 10px;color:#202a36}
@@ -689,7 +686,6 @@ a.service-item-apply{color:inherit}
 /* ---- Category page (T-04) ---- */
 .category-hero{display:flex;gap:18px;align-items:flex-start;margin-bottom:26px}
 .category-hero-icon{width:56px;height:56px;border-radius:16px;background:#e5f0f6;color:#1e6288;display:grid;place-items:center;flex-shrink:0}
-.category-page .info-cta{margin-top:30px}
 .category-others{margin-top:30px}
 .category-others strong{font-size:12px;color:#202a36}
 .category-others .filter-row{margin:10px 0 0}

@@ -20,7 +20,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 function palette() {
   const css = getComputedStyle(document.documentElement);
   const get = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
-  return { brand: get('--brand', '#2b3a9b'), brandDark: get('--brand-dark', '#1d276b'), ink: get('--ink', '#131628'), muted: get('--muted', '#545870'), line: get('--line', '#e1e3ea'), soft: get('--brand-soft-2', '#dde2f8') };
+  return { brand: get('--brand', '#1f658d'), brandDark: get('--brand-dark', '#174e6d'), ink: get('--ink', '#233044'), muted: get('--muted', '#64748b'), line: get('--line', '#dce3ec'), soft: get('--brand-soft-2', '#d6e4f5') };
 }
 
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -31,7 +31,7 @@ function drawForm(title, variant, colors, city, rand, small) {
   const g = c.getContext('2d');
   g.scale(k, k);
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 1448);
-  for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(20,25,70,${rand() * 0.035})`; g.fillRect(rand() * 1024, rand() * 1448, 2, 2); }
+  for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(35,48,68,${rand() * 0.035})`; g.fillRect(rand() * 1024, rand() * 1448, 2, 2); }
   g.fillStyle = colors.brand; g.fillRect(72, 70, 880, 8);
   g.fillStyle = colors.muted; g.font = '500 30px "IBM Plex Sans", sans-serif'; g.fillText('Application form', 72, 140);
   g.fillStyle = colors.ink; g.font = '800 58px "Schibsted Grotesk", sans-serif';

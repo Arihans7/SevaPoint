@@ -146,7 +146,7 @@ export function AdminServiceEdit() {
           <div className="admin-edit-checks">
             <label><input type="checkbox" name="isOpen" defaultChecked={service.isOpen !== false}/> Applications open</label>
             <label><input type="checkbox" name="isVisible" defaultChecked={service.isVisible !== false}/> Show on website</label>
-            <label><input type="checkbox" name="popular" defaultChecked={!!service.popular}/> Popular (shown on the home page)</label>
+            <label><input type="checkbox" name="popular" defaultChecked={!!service.popular}/> Popular (badge on the Services page, listed first)</label>
             <label><input type="checkbox" name="dependsOnGovtOffice" defaultChecked={service.dependsOnGovtOffice !== false}/> Time depends on the government office</label>
             <label className="admin-edit-order">Display order<input name="order" type="number" step="1" defaultValue={service.order ?? 0}/></label>
           </div>
