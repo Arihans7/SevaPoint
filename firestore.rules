@@ -28,6 +28,61 @@ service cloud.firestore {
           || (from == 'In progress' && to in ['Completed', 'Rejected', 'Cancelled'])
           || (from == 'Completed' && to == 'Closed');
     }
+    // A customer's new application: only the fields the app writes, a real reference format, and the
+    // service's own charges (so nobody can apply at ₹0 by editing the request). Services not yet in
+    // Firestore (built-in list) have no charges, so those must stay empty.
+    function serviceDoc(id) { return /databases/$(database)/documents/services/$(id); }
+    function newCustomerApplication(data) {
+      return data.keys().hasOnly(['referenceNo', 'customerId', 'customerName', 'customerMobile', 'customerEmail', 'source',
+                                  'serviceId', 'serviceName', 'serviceCharge', 'governmentFee', 'status', 'formData',
+                                  'customerRemark', 'cancelReason', 'documentCount', 'createdAt', 'updatedAt'])
+          && data.source == 'online'
+          && data.referenceNo is string && data.referenceNo.matches('SP-[0-9]{4}-[0-9]{6}')
+          && data.documentCount == 0
+          && data.serviceId is string
+          && ((exists(serviceDoc(data.serviceId))
+                && get(serviceDoc(data.serviceId)).data.get('serviceCharge', null) == data.get('serviceCharge', null)
+                && get(serviceDoc(data.serviceId)).data.get('governmentFee', null) == data.get('governmentFee', null))
+              || (!exists(serviceDoc(data.serviceId))
+                && data.get('serviceCharge', null) == null && data.get('governmentFee', null) == null));
+    }
+    // ---- Uploaded files (records only; the file itself is in Storage or, in development, the browser) ----
+    function okFile(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 200
+          && d.type in ['application/pdf', 'image/jpeg', 'image/png']
+          && d.size is int && d.size > 0 && d.size <= 5 * 1024 * 1024;
+    }
+    // A file stored for this application only: its path must be inside this application's folder.
+    function appFileLocation(d, appId) {
+      return (d.storage == 'firebase' && d.storagePath is string && d.storagePath.matches('applications/' + appId + '/[A-Za-z0-9]{20}-[A-Za-z0-9._-]{1,80}')
+              && !('localId' in d) && !('savedDocId' in d))
+          || (d.storage == 'local' && d.localId is string && d.localId.matches(appId + '-DOC-[A-Za-z0-9]{20}')
+              && !('storagePath' in d) && !('savedDocId' in d));
+    }
+    // A saved document reused: it must be the customer's own, still in My documents, and point at the same file.
+    function linksOwnSavedFile(d, uid) {
+      let saved = get(/databases/$(database)/documents/users/$(uid)/documents/$(d.savedDocId)).data;
+      return d.savedDocId is string && saved.status == 'active' && saved.storage == d.storage
+          && saved.get('storagePath', null) == d.get('storagePath', null)
+          && saved.get('localId', null) == d.get('localId', null)
+          && saved.size == d.size && saved.type == d.type;
+    }
+    function savedFileLocation(d, uid, docId) {
+      return (d.storage == 'firebase' && d.storagePath is string && d.storagePath.matches('users/' + uid + '/documents/' + docId + '-[A-Za-z0-9._-]{1,80}')
+              && !('localId' in d))
+          || (d.storage == 'local' && d.localId == 'USER-' + uid + '-' + docId && !('storagePath' in d));
+    }
+    // Anyone can call Firestore straight from the browser console with their own login, so every limit the
+    // screens apply is repeated here: only known fields, and text of a sensible length.
+    function shortText(d, field, max) { return !(field in d) || (d[field] is string && d[field].size() <= max); }
+    function profileFieldsOk(d) {
+      return shortText(d, 'fullName', 100) && shortText(d, 'mobile', 15) && shortText(d, 'alternateMobile', 15)
+          && shortText(d, 'fatherName', 100) && shortText(d, 'motherName', 100) && shortText(d, 'dateOfBirth', 10)
+          && shortText(d, 'gender', 30) && shortText(d, 'maritalStatus', 30) && shortText(d, 'socialCategory', 30)
+          && shortText(d, 'address', 500) && shortText(d, 'city', 80) && shortText(d, 'taluka', 80)
+          && shortText(d, 'district', 80) && shortText(d, 'state', 80) && shortText(d, 'pincode', 6)
+          && shortText(d, 'education', 80) && shortText(d, 'occupation', 80);
+    }
     // Rejecting or cancelling needs a written reason for the customer.
     function hasReason(data) {
       return !(data.status in ['Rejected', 'Cancelled'])
@@ -40,16 +95,44 @@ service cloud.firestore {
       // Anyone registering is always a customer. Admins can create accounts for others (Admin → Accounts).
       allow create: if (signedIn() && request.auth.uid == uid
                         && request.resource.data.role == 'customer'
-                        && request.resource.data.status == 'active')
+                        && request.resource.data.status == 'active'
+                        && request.resource.data.keys().hasOnly(['role', 'status', 'fullName', 'mobile', 'email', 'acceptedTermsAt', 'createdAt', 'updatedAt'])
+                        // The email on the profile is the one they signed up with, never someone else's.
+                        && request.resource.data.email is string && request.auth.token.email is string
+                        && request.resource.data.email.lower() == request.auth.token.email.lower()
+                        && profileFieldsOk(request.resource.data))
                     || (isAdmin() && request.resource.data.role in ['customer', 'admin']
                         && request.resource.data.status == 'active');
-      // Customers cannot change their own role, status or email.
+      // Customers can change only their profile details (never role, status, email or anything else).
+      // Keep this list the same as PROFILE_FIELDS in src/services/authService.js.
       allow update: if isAdmin()
                     || (active() && request.auth.uid == uid
-                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'email']));
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'mobile', 'alternateMobile', 'fatherName',
+                             'motherName', 'dateOfBirth', 'gender', 'maritalStatus', 'socialCategory', 'address', 'city', 'taluka', 'district',
+                             'state', 'pincode', 'education', 'occupation', 'updatedAt'])
+                        && profileFieldsOk(request.resource.data));
       allow delete: if false;
 
       // Staff-only notes about a customer (Admin → Customers → profile). Kept as a record.
+      // My documents: a customer's own saved papers (Aadhaar, photo…), reused on applications.
+      // Only the customer and staff can read them. Nothing is ever deleted or overwritten: replacing or
+      // removing only marks the record "removed", so applications that used the file keep working.
+      match /documents/{docId} {
+        allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+        allow create: if active() && request.auth.uid == uid
+                      && request.resource.data.keys().hasOnly(['kind', 'label', 'name', 'type', 'size', 'storage', 'storagePath', 'localId', 'status', 'uploadedAt'])
+                      && request.resource.data.kind is string && request.resource.data.kind.matches('[a-z0-9]{2,20}')
+                      && request.resource.data.label is string && request.resource.data.label.size() <= 60
+                      && okFile(request.resource.data)
+                      && request.resource.data.status == 'active'
+                      && request.resource.data.uploadedAt == request.time
+                      && savedFileLocation(request.resource.data, uid, docId);
+        allow update: if active() && request.auth.uid == uid && resource.data.status == 'active'
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'removedAt'])
+                      && request.resource.data.status == 'removed' && request.resource.data.removedAt == request.time;
+        allow delete: if false;
+      }
+
       match /adminNotes/{id} {
         allow read: if isAdmin();
         allow create: if isAdmin() && request.resource.data.authorId == request.auth.uid
@@ -74,6 +157,7 @@ service cloud.firestore {
     }
 
     // Contact form: anyone may send one (no login), with size limits. Only admins read or update.
+    // Spam: there is no rate limit here; turn on Firebase App Check (reCAPTCHA) before launch.
     match /enquiries/{id} {
       allow create: if request.resource.data.status == 'New'
                     && request.resource.data.keys().hasOnly(['name', 'phone', 'serviceInterest', 'message', 'status', 'createdAt'])
@@ -99,7 +183,8 @@ service cloud.firestore {
       allow read: if isAdmin() || (signedIn() && resource.data.customerId == request.auth.uid);
       allow create: if (active()
                         && request.resource.data.customerId == request.auth.uid
-                        && request.resource.data.status in ['Draft', 'Submitted'])
+                        && request.resource.data.status in ['Draft', 'Submitted']
+                        && newCustomerApplication(request.resource.data))
                     // Walk-in (Admin → New walk-in application): created as Draft for a customer at the counter.
                     || (isAdmin() && request.resource.data.source == 'walk-in'
                         && request.resource.data.createdBy == request.auth.uid
@@ -115,22 +200,48 @@ service cloud.firestore {
                              .hasOnly(['status', 'formData', 'cancelReason', 'customerReply', 'updatedAt', 'submittedAt', 'documentCount', 'pauses', 'pausedAt'])
                         // Overdue clock: a customer can only close a pause (when replying or cancelling), never open one.
                         && request.resource.data.get('pausedAt', null) == null
+                        && shortText(request.resource.data, 'customerReply', 1000)
+                        && shortText(request.resource.data, 'cancelReason', 1000)
+                        && request.resource.data.get('formData', {}) is map && request.resource.data.get('formData', {}).size() <= 30
+                        && request.resource.data.get('documentCount', 0) is int && request.resource.data.get('documentCount', 0) >= 0
+                        && request.resource.data.get('documentCount', 0) <= 100
                         && request.resource.data.get('pauses', []) is list
                         && request.resource.data.get('pauses', []).size() <= 50));
       allow delete: if false;
 
       match /statusHistory/{id} {
         allow read: if isAdmin() || ownsApp(appId);
+        // A customer's entry must say it was the customer (no "changed by staff" look-alikes).
+        // A customer's line must match the status the application really has now (no made-up "Completed").
         allow create: if signedIn() && request.resource.data.changedBy == request.auth.uid
-                      && (isAdmin() || ownsAppActive(appId));
+                      && request.resource.data.keys().hasOnly(['from', 'to', 'changedBy', 'changedByRole', 'reason', 'at'])
+                      && request.resource.data.at == request.time
+                      && shortText(request.resource.data, 'reason', 1000)
+                      && (isAdmin() || (ownsAppActive(appId)
+                          && request.resource.data.get('changedByRole', 'customer') == 'customer'
+                          && request.resource.data.to == getAfter(/databases/$(database)/documents/applications/$(appId)).data.status));
         allow update, delete: if false;
       }
       match /documents/{docId} {
         allow read: if isAdmin() || ownsApp(appId);
-        // File details only (the file itself is in Storage). Same 5 MB limit as the app and storage.rules.
-        allow create: if (isAdmin() || (ownsAppActive(appId) && request.resource.data.status == 'Uploaded'))
-                      && request.resource.data.size is int && request.resource.data.size <= 5 * 1024 * 1024;
-        allow update: if isAdmin();
+        // File details only (the file itself is in Storage). Only the app's own fields, a real PDF/JPG/PNG
+        // up to 5 MB, and a location inside this application's folder or one of the customer's own saved files.
+        allow create: if request.resource.data.keys().hasOnly(['name', 'docType', 'type', 'size', 'storage', 'storagePath', 'localId',
+                                                              'savedDocId', 'status', 'kind', 'uploadedBy', 'uploadedAt'])
+                      && okFile(request.resource.data)
+                      && request.resource.data.docType is string && request.resource.data.docType.size() <= 300
+                      && request.resource.data.uploadedBy == request.auth.uid
+                      && request.resource.data.uploadedAt == request.time
+                      && request.resource.data.status == 'Uploaded' && request.resource.data.kind == 'customer'
+                      && ((isAdmin() && appFileLocation(request.resource.data, appId))
+                          || (ownsAppActive(appId)
+                              && (('savedDocId' in request.resource.data)
+                                    ? linksOwnSavedFile(request.resource.data, request.auth.uid)
+                                    : appFileLocation(request.resource.data, appId))));
+        // Staff can review a file (status, notes) but never point the record at another file.
+        allow update: if isAdmin()
+                      && !request.resource.data.diff(resource.data).affectedKeys()
+                           .hasAny(['storage', 'storagePath', 'localId', 'savedDocId', 'uploadedBy', 'uploadedAt', 'size', 'type', 'name']);
         allow delete: if false;
       }
       // Staff-only notes. Kept as a record: no edits or deletes.
@@ -149,14 +260,21 @@ service cloud.firestore {
       allow create: if active() && request.resource.data.userId is string
                     && (isAdmin() || request.resource.data.userId == request.auth.uid)
                     && request.resource.data.readAt == null
-                    && request.resource.data.title is string && request.resource.data.title.size() <= 140;
+                    && request.resource.data.title is string && request.resource.data.title.size() <= 140
+                    && shortText(request.resource.data, 'body', 500)
+                    && request.resource.data.keys().hasOnly(['userId', 'type', 'title', 'body', 'applicationId', 'readAt', 'createdAt']);
       allow update: if signedIn() && resource.data.userId == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
       allow delete: if false;
     }
 
     match /auditLogs/{id} {
-      allow create: if signedIn() && request.resource.data.actorId == request.auth.uid;
+      // Only admins may write entries marked as an admin action.
+      allow create: if signedIn() && request.resource.data.actorId == request.auth.uid
+                    && (isAdmin() || request.resource.data.get('actorRole', 'customer') == 'customer')
+                    && request.resource.data.keys().hasOnly(['action', 'actorId', 'actorRole', 'targetType', 'targetId', 'details', 'at'])
+                    && request.resource.data.action is string && request.resource.data.action.size() <= 60
+                    && request.resource.data.at == request.time;
       allow read: if isAdmin();
       allow update, delete: if false;
     }

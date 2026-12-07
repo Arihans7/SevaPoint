@@ -396,7 +396,13 @@ service firebase.storage {
 - Admin ka role `users` document se check hota hai, aur har check par ek extra read lagta hai. Production mein ye **custom claims** se hona chahiye, jo Cloud Functions se set hote hain.
 - Audit log aur status history browser se likhe jaate hain, isliye koi chalaak user log likhna skip kar sakta hai. Production mein ye **Cloud Functions** se likhe jaane chahiye.
 - Counter: ek logged-in user bina application banaye bhi number badha sakta hai. Isse bas number mein gap aayega, aur kuch nuksaan nahi.
-- Virus scan nahi hai.
+- Virus scan nahi hai. (App file ke pehle bytes jaanchta hai, par yeh virus scan nahi hai: Blaze ke baad Cloud Functions se scan.)
+- **Local mode (abhi)**: documents usi browser ke IndexedDB mein rehte hain. Shared / cyber cafe computer par woh logout ke baad bhi browser mein reh jaate hain. Isliye **launch se pehle Cloud Storage zaroori hai** (VITE_DOCUMENT_STORAGE=firebase).
+- **Storage chalu karte waqt (Blaze ke baad)**: (1) `firebase deploy --only storage`; (2) `storage.cors.json` mein asli website ka domain daal ke `gsutil cors set storage.cors.json gs://<bucket>` (getBlob ke liye zaroori; bina iske View/Download nahi chalega); (3) Vercel par `VITE_DOCUMENT_STORAGE=firebase`.
+- Admin account ka password leak = saare customers ke documents khatre mein. Admin 2FA (T-43) launch se pehle.
+- Enquiry form (bina login) par koi rate limit nahi: spam ho sakta hai. Launch se pehle **Firebase App Check** (reCAPTCHA v3/Enterprise) lagana.
+- Application ki keemat ab rules mein service doc se milayi jaati hai (07 Dec 2026). Admin ke price badalte hi purane cache wale customer ka apply ek baar mana ho sakta hai; page reload se theek.
+- Hosting headers (vercel.json): nosniff, frame DENY, Referrer-Policy, Permissions-Policy, HSTS. Poora Content-Security-Policy (script-src) abhi nahi: Firebase aur fonts ke domain test karke baad mein.
 
 ---
 

@@ -6,6 +6,7 @@ import { createAccountByAdmin, sendPasswordReset } from '../services/authService
 import { ROLES, setUserRole, setUserStatus, watchAllUsers } from '../services/userService';
 import { normalisePhone } from '../services/enquiryService';
 import { formatDateTime, friendlyError } from '../services/helpers';
+import Skeleton from '../components/Skeleton';
 
 /** A readable 10-character temporary password. */
 const makePassword = () => {
@@ -144,7 +145,7 @@ export default function AdminAccounts() {
           <div className="search-box admin-service-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, email or mobile" aria-label="Search accounts"/></div>
         </div>
         {loadError && <div className="application-error" role="alert">{loadError}</div>}
-        {users === null && <p className="admin-no-documents">Loading accounts…</p>}
+        {users === null && <Skeleton label="Loading accounts…" />}
         {users && !visible.length && <div className="admin-empty"><UserRound size={24}/><strong>No accounts found</strong></div>}
         {visible.length > 0 && (
           <div className="admin-table-wrap"><table className="admin-table admin-account-table is-stack is-accounts"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>

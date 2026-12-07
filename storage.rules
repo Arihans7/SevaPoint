@@ -1,21 +1,35 @@
 rules_version = '2';
 // SevaPoint Cloud Storage rules — used once Storage is enabled (Blaze plan) and VITE_DOCUMENT_STORAGE=firebase.
+// Files are private: only the owner and active staff can read them, through the app (getBlob), which checks
+// these rules on every read. Uploaded files are never overwritten or deleted from the app.
 service firebase.storage {
   match /b/{bucket}/o {
-    function isAdmin() {
-      return request.auth != null
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
+    function signedIn() { return request.auth != null; }
+    function profile() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
+    function notSuspended() { return profile().get('status', 'active') != 'suspended'; }
+    function isAdmin() { return signedIn() && profile().get('role', '') == 'admin' && notSuspended(); }
     function ownsApp(appId) {
-      return request.auth != null
+      return signedIn()
         && firestore.get(/databases/(default)/documents/applications/$(appId)).data.customerId == request.auth.uid;
     }
+    // Only a real PDF, JPEG or PNG up to 5 MB (the app also checks the file's first bytes before upload).
+    function okUpload() {
+      return request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+    }
+    // "<20-character record id>-<plain file name>", as the app writes it.
+    function okName(fileName) { return fileName.matches('[A-Za-z0-9]{20}-[A-Za-z0-9._-]{1,80}'); }
 
     match /applications/{appId}/{fileName} {
       allow read: if isAdmin() || ownsApp(appId);
-      allow create: if ownsApp(appId)
-                    && request.resource.size <= 5 * 1024 * 1024
-                    && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+      allow create: if okUpload() && okName(fileName)
+                    && ((ownsApp(appId) && notSuspended()) || isAdmin());
+      allow update, delete: if false;
+    }
+    // My documents (saved once, reused on applications).
+    match /users/{uid}/documents/{fileName} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid && notSuspended() && okUpload() && okName(fileName);
       allow update, delete: if false;
     }
     match /final/{appId}/{fileName} {

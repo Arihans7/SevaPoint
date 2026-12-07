@@ -9,6 +9,7 @@ import StatusTimeline from '../components/StatusTimeline';
 import { ApplicationDocuments } from './AdminPages';
 import { formatRupees } from '../lib/format';
 import useOverdue from './useOverdue';
+import Skeleton from '../components/Skeleton';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 const PAGE_SIZE = 25;
@@ -204,7 +205,7 @@ export function AdminApplicationDetail() {
               </select>
               {!next.length && <small className="admin-status-final">{item.status === 'Draft' ? 'Not submitted yet' : 'Final status, no further changes'}</small>}
             </label>
-            <label className="admin-remarks-field">Message to customer<textarea name="customerRemark" rows="3" defaultValue={item.customerRemark || ''} placeholder="Required for Action required, Rejected or Cancelled. The customer sees this."/></label>
+            <label className="admin-remarks-field">Message to customer<textarea name="customerRemark" rows="3" maxLength="1000" defaultValue={item.customerRemark || ''} placeholder="Required for Action required, Rejected or Cancelled. The customer sees this."/></label>
             {formError && <div className="application-error" role="alert">{formError}</div>}
             <button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save update'} <ArrowRight size={15}/></button>
           </form>
@@ -247,7 +248,7 @@ function InternalNotes({ applicationId }) {
   return (
     <div className="admin-internal-notes">
       <h3 className="admin-detail-title"><Lock size={14}/> Internal notes <small>Staff only. The customer does not see these.</small></h3>
-      {notes === null && <p className="status-timeline-empty">Loading notes…</p>}
+      {notes === null && <Skeleton label="Loading notes…" />}
       {notes?.length === 0 && <p className="status-timeline-empty">No notes yet.</p>}
       {notes?.length > 0 && <ul>{notes.map(note => <li key={note.id}><p>{note.text}</p><small>{note.authorName} · {formatDateTime(note.at)}</small></li>)}</ul>}
       <form onSubmit={add}>

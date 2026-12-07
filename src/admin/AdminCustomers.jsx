@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { CLOSED_STATUSES } from '../services/applicationService';
 import { addCustomerNote, listCustomers, setUserStatus, watchCustomerNotes, watchUser } from '../services/userService';
 import { formatDateTime, friendlyError } from '../services/helpers';
+import Skeleton from '../components/Skeleton';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 const digitsOf = (value) => String(value || '').replace(/\D/g, '');
@@ -56,7 +57,7 @@ export function AdminCustomerList() {
         <label>Show<select value={show} onChange={event => setParam('show', event.target.value)}><option value="all">All customers</option><option value="open">With open requests</option><option value="suspended">Suspended</option></select></label>
         {(q || show !== 'all') && <button type="button" className="admin-icon-button" onClick={() => setParams({}, { replace: true })}><X size={14}/> Clear</button>}
       </div>
-      {customers === null && <p className="admin-no-documents">Loading customers…</p>}
+      {customers === null && <Skeleton label="Loading customers…" />}
       {customers && (list.length
         ? <div className="admin-table-wrap"><table className="admin-table admin-app-table is-stack is-customers"><thead><tr><th>Customer</th><th>Mobile</th><th>Location</th><th>Requests</th><th>Account</th><th><span className="sr-only">Open</span></th></tr></thead><tbody>
           {list.map(customer => {
@@ -89,7 +90,7 @@ export function AdminCustomerProfile() {
 
   useEffect(() => watchUser(id, setCustomer, err => { setCustomer(null); setError(friendlyError(err)); }), [id]);
 
-  if (customer === undefined) return <p className="admin-no-documents">Loading customer…</p>;
+  if (customer === undefined) return <Skeleton label="Loading customer…" />;
   if (!customer) return <section className="admin-panel"><h2>Customer not found</h2>{error && <p className="admin-no-documents">{error}</p>}<Link className="admin-text-button" to="/admin/customers"><ArrowLeft size={15}/> All customers</Link></section>;
 
   const requests = applications.filter(item => item.customerId === id && item.status !== 'Draft');
@@ -174,7 +175,7 @@ function CustomerNotes({ customerId }) {
   return (
     <div className="admin-internal-notes admin-internal-notes-top">
       <h3 className="admin-detail-title"><Lock size={14}/> Staff notes <small>Only staff see these.</small></h3>
-      {notes === null && <p className="status-timeline-empty">Loading notes…</p>}
+      {notes === null && <Skeleton label="Loading notes…" />}
       {notes?.length === 0 && <p className="status-timeline-empty">No notes yet.</p>}
       {notes?.length > 0 && <ul>{notes.map(note => <li key={note.id}><p>{note.text}</p><small>{note.authorName} · {formatDateTime(note.at)}</small></li>)}</ul>}
       <form onSubmit={add}>
