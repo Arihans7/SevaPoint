@@ -9,8 +9,12 @@ import { markAllNotificationsRead, markNotificationRead } from '../services/noti
 import { formatDateTime, friendlyError } from '../services/helpers';
 import { formatRupees } from '../lib/format';
 import { progressNote, SHORT, STEPS, stepIndex } from '../lib/progress';
+import { fieldErrors } from '../lib/formErrors';
 import StatusTimeline from '../components/StatusTimeline';
 import InstallAppCard from '../components/InstallAppCard';
+import Skeleton from '../components/Skeleton';
+import DocumentButtons from '../components/DocumentButtons';
+import MyDocuments from './MyDocuments';
 
 // ---------- shared ----------
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
@@ -109,7 +113,7 @@ export function CustomerOverview() {
         <aside className="cust-side-col">
           <section className="cust-card">
             <div className="cust-card-head"><h3>Latest updates</h3><Link to="/customer/notifications">All <ArrowRight size={14}/></Link></div>
-            {notifications === null && <p className="cust-empty-line">Loading…</p>}
+            {notifications === null && <Skeleton />}
             {notifications?.length === 0 && <p className="cust-empty-line">Updates on your requests will appear here.</p>}
             {notifications?.length > 0 && <ul className="cust-updates">{notifications.slice(0, 4).map(item => (
               <li key={item.id} className={item.readAt ? '' : 'is-unread'}><Link to={item.applicationId ? `/customer/applications/${item.applicationId}` : '/customer/notifications'} onClick={() => { if (!item.readAt) markNotificationRead(item.id).catch(() => {}); }}><strong>{item.title}</strong><small>{formatDateTime(item.createdAt)}</small></Link></li>
@@ -182,6 +186,7 @@ export function CustomerApplicationDetail() {
   const [replyState, setReplyState] = useState(null);
   const [sending, setSending] = useState(false);
   const [documents, setDocuments] = useState(null);
+  const [docError, setDocError] = useState('');
 
   useEffect(() => {
     if (!item) return undefined;
@@ -190,7 +195,7 @@ export function CustomerApplicationDetail() {
     return () => { active = false; };
   }, [item?.id, item?.documentCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!applicationsLoaded) return <p className="cust-empty-line" role="status">Loading…</p>;
+  if (!applicationsLoaded) return <Skeleton />;
   if (!item) return <section className="cust-card"><h2>Request not found</h2><p className="cust-empty-line">The link may be wrong.</p><Link className="text-link" to="/customer/applications"><ArrowLeft size={14}/> My applications</Link></section>;
   if (item.status === 'Draft') return <Navigate to={`/customer/applications/${item.id}/edit`} replace />;
 
@@ -250,9 +255,10 @@ export function CustomerApplicationDetail() {
           </section>
           <section className="cust-card">
             <h3>Documents</h3>
-            {documents === null && <p className="cust-empty-line">Loading…</p>}
+            {documents === null && <Skeleton />}
             {documents?.length === 0 && !bring.length && <p className="cust-empty-line">No documents attached.</p>}
-            {documents?.length > 0 && <ul className="cust-doc-list">{documents.map(file => <li key={file.id}><Paperclip size={14}/><span><strong>{file.docType || 'Document'}</strong><small>{file.name}</small></span><em>{file.status || 'Uploaded'}</em></li>)}</ul>}
+            {documents?.length > 0 && <ul className="cust-doc-list">{documents.map(file => <li key={file.id}><Paperclip size={14}/><span><strong>{file.docType || 'Document'}</strong><small>{file.name}{file.savedDocId ? ' · from My documents' : ''}</small></span><em>{file.status || 'Uploaded'}</em><DocumentButtons file={file} onError={setDocError}/></li>)}</ul>}
+            {docError && <div className="application-error" role="alert">{docError}</div>}
             {bring.length > 0 && <p className="cust-bring">To bring to the centre: {bring.join('; ')}</p>}
           </section>
           <section className="cust-card">
@@ -333,7 +339,7 @@ export function CustomerNotifications() {
     <section className="cust-card">
       <div className="cust-card-head"><h3>{unread ? `${unread} unread` : 'All caught up'}</h3>{unread > 0 && <button type="button" className="text-link" onClick={() => markAllNotificationsRead(notifications).catch(() => {})}><CheckCheck size={15}/> Mark all as read</button>}</div>
       {notificationsError && <div className="application-error" role="alert">{notificationsError}</div>}
-      {notifications === null && <p className="cust-empty-line">Loading…</p>}
+      {notifications === null && <Skeleton />}
       {notifications?.length === 0 && !notificationsError && <div className="cust-empty"><Bell size={24}/><strong>No notifications yet</strong><p>You will be told here when SevaPoint updates one of your requests.</p></div>}
       {notifications?.length > 0 && <ul className="cust-notification-list">{notifications.map(item => (
         <li key={item.id}><button type="button" className={item.readAt ? '' : 'is-unread'} onClick={() => open(item)}>
@@ -358,7 +364,7 @@ const MOBILE = { type: 'tel', inputMode: 'numeric', pattern: '[6-9][0-9]{9}', ma
 /** My profile form: [section, help line, fields]. A field: [name, label, type, hint, extra input props]. */
 const profileGroups = [
   ['Contact details', 'How SevaPoint reaches you about your requests.', [
-    ['fullName', 'Full name', 'text', 'As written on your Aadhaar card.', { required: true, autoComplete: 'name' }],
+    ['fullName', 'Full name', 'text', 'As written on your Aadhaar card.', { required: true, autoComplete: 'name', maxLength: 100 }],
     ['mobile', 'Mobile number', 'tel', '10 digits, without +91.', { ...MOBILE, required: true, autoComplete: 'tel-national' }],
     ['alternateMobile', 'Another mobile number', 'tel', 'Optional. A family member we can call.', MOBILE],
     ['email', 'Email address', 'email', 'Used to log in. Ask the centre to change it.', { readOnly: true }],
@@ -372,15 +378,15 @@ const profileGroups = [
     ['occupation', 'Occupation', 'select'],
   ]],
   ['Family / guardian details', 'Most government forms ask for these names. Write them as on your documents.', [
-    ['fatherName', 'Father’s / husband’s name', 'text', '', {}],
-    ['motherName', 'Mother’s name', 'text', '', {}],
+    ['fatherName', 'Father’s / husband’s name', 'text', '', { maxLength: 100 }],
+    ['motherName', 'Mother’s name', 'text', '', { maxLength: 100 }],
   ]],
   ['Address', 'Your current home address, as on your documents.', [
-    ['address', 'House no., street, area / village', 'textarea', '', { autoComplete: 'street-address' }],
-    ['city', 'City / town / village', 'text', '', {}],
-    ['taluka', 'Taluka', 'text', '', {}],
-    ['district', 'District', 'text', '', {}],
-    ['state', 'State', 'text', '', { placeholder: 'Maharashtra' }],
+    ['address', 'House no., street, area / village', 'textarea', '', { autoComplete: 'street-address', maxLength: 500 }],
+    ['city', 'City / town / village', 'text', '', { maxLength: 80 }],
+    ['taluka', 'Taluka', 'text', '', { maxLength: 80 }],
+    ['district', 'District', 'text', '', { maxLength: 80 }],
+    ['state', 'State', 'text', '', { placeholder: 'Maharashtra', maxLength: 80 }],
     ['pincode', 'PIN code', 'text', '6 digits.', { inputMode: 'numeric', pattern: '[0-9]{6}', maxLength: 6, title: '6-digit PIN code', autoComplete: 'postal-code' }],
   ]],
 ];
@@ -390,9 +396,17 @@ export function CustomerProfile() {
   const completion = useProfileCompletion();
   const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
 
   const save = async (event) => {
     event.preventDefault();
+    const found = fieldErrors(event.currentTarget.elements);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      event.currentTarget.elements[Object.keys(found)[0]]?.focus();
+      setMessage({ type: 'error', text: 'Please fix the highlighted fields.' });
+      return;
+    }
     setSaving(true);
     setMessage(null);
     try {
@@ -412,7 +426,7 @@ export function CustomerProfile() {
         <span className="cust-avatar is-large">{(currentUser.fullName || 'S').slice(0, 1).toUpperCase()}</span>
         <div><h2>{currentUser.fullName || 'Your profile'}</h2><p>{completion.done} of {completion.total} details added. These are filled into your application forms, and only you and SevaPoint staff can see them.</p><div className="cust-mini-bar"><b style={{ width: `${completion.percent}%` }}/></div></div>
       </section>
-      <form className="cust-card cust-profile-form" onSubmit={save}>
+      <form className="cust-card cust-profile-form" onSubmit={save} noValidate onInput={event => errors[event.target.name] && setErrors(({ [event.target.name]: _, ...rest }) => rest)}>
         <p className="cust-form-note">Fields marked <b aria-hidden="true">*</b><span className="sr-only">with a star</span> are required. Everything else is optional but saves time when you apply.</p>
         {profileGroups.map(([group, help, fields], index) => (
           <fieldset key={group}>
@@ -426,8 +440,8 @@ export function CustomerProfile() {
                     ? <select name={name} defaultValue={profile[name] || ''}><option value="">Select</option>{OPTIONS[name].map(option => <option key={option}>{option}</option>)}{profile[name] && !OPTIONS[name].includes(profile[name]) && <option>{profile[name]}</option>}</select>
                     : type === 'textarea'
                       ? <textarea name={name} rows="2" defaultValue={profile[name] || ''} {...extra}/>
-                      : <input name={name} type={type} defaultValue={profile[name] || ''} aria-readonly={extra.readOnly || undefined} {...extra}/>}
-                  {hint && <small>{hint}</small>}
+                      : <input name={name} type={type} defaultValue={profile[name] || ''} aria-readonly={extra.readOnly || undefined} aria-invalid={errors[name] ? true : undefined} aria-describedby={errors[name] ? `${name}-error` : undefined} {...extra}/>}
+                  {errors[name] ? <small className="cust-field-error" id={`${name}-error`}>{errors[name]}</small> : hint && <small>{hint}</small>}
                 </label>
               ))}
             </div>
@@ -436,6 +450,7 @@ export function CustomerProfile() {
         {message && <div className={message.type === 'error' ? 'application-error' : 'application-success'} role={message.type === 'error' ? 'alert' : 'status'}>{message.type === 'success' && <CheckCircle2 size={16}/>}{message.text}</div>}
         <div className="cust-form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></div>
       </form>
+      <MyDocuments />
       <ChangePassword />
     </div>
   );

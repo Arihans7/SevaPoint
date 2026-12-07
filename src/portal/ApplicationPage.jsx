@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, FileCheck2, Paperclip, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, FileCheck2, Paperclip, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getRequiredDocuments } from '../data/services';
 import { cancelApplication, CLOSED_STATUSES, saveApplication } from '../services/applicationService';
-import { DOCUMENT_STORAGE, formatFileSize, listDocuments, MAX_FILE_SIZE_TEXT, MAX_FILES, MAX_TOTAL_SIZE, MAX_TOTAL_SIZE_TEXT, prepareFiles, validateFiles } from '../services/documentService';
+import { DOCUMENT_STORAGE, formatFileSize, listDocuments, listSavedDocuments, MAX_FILE_SIZE_TEXT, MAX_FILES, MAX_TOTAL_SIZE, MAX_TOTAL_SIZE_TEXT, prepareFiles, validateFiles } from '../services/documentService';
 import { friendlyError } from '../services/helpers';
 import { formatRupees } from '../lib/format';
 import usePageTitle from '../lib/usePageTitle';
+import Skeleton from '../components/Skeleton';
+import DocumentButtons from '../components/DocumentButtons';
+import { documentKind } from '../lib/documentKinds';
 
 const FIELDS = ['applicantName', 'mobile', 'email', 'address', 'notes'];
 const ACCEPT = '.pdf,.jpg,.jpeg,.png';
@@ -38,6 +41,10 @@ export default function ApplicationPage() {
   const [extraFiles, setExtraFiles] = useState([]); // other supporting files
   const [bring, setBring] = useState([]);           // documents the customer will bring to the centre
   const [existing, setExisting] = useState([]);     // files already saved with the draft
+  const [savedDocs, setSavedDocs] = useState([]);   // My documents (Aadhaar, photo…), reused automatically
+  const [skipSaved, setSkipSaved] = useState({});   // { [document name]: true } when the customer picks another file instead
+  const [saveToProfile, setSaveToProfile] = useState(true); // new files of a known kind also go to My documents
+  const [docError, setDocError] = useState('');
   const [consent, setConsent] = useState(false);
   // After the first "Save as draft" the page moves to the draft's own link and shows this message there.
   const [message, setMessage] = useState(location.state?.savedMessage ? { type: 'success', text: location.state.savedMessage } : null);
@@ -68,15 +75,24 @@ export default function ApplicationPage() {
     return () => { active = false; };
   }, [draftId, draft?.documentCount]);
 
+  useEffect(() => {
+    let active = true;
+    listSavedDocuments(currentUser?.uid).then(list => active && setSavedDocs(list)).catch(() => active && setSavedDocs([]));
+    return () => { active = false; };
+  }, [currentUser?.uid]);
+
   const documentList = useMemo(() => {
     const names = service.documents?.length ? service.documents : (serviceName ? getRequiredDocuments(serviceName) : []);
     return names.map(name => ({ name, optional: isOptionalDocument(name) }));
   }, [service.documents, serviceName]);
 
   const savedFor = (name) => existing.filter(file => file.docType === name);
+  const profileDocOf = (doc) => { const kind = documentKind(doc.name); return kind ? savedDocs.find(item => item.kind === kind) || null : null; };
+  const profileDocFor = (doc) => (skipSaved[doc.name] ? null : profileDocOf(doc));
   const statusOf = (doc) => {
     if (files[doc.name]) return 'new';
     if (savedFor(doc.name).length) return 'saved';
+    if (profileDocFor(doc)) return 'profile';
     if (bring.includes(doc.name)) return 'bring';
     return doc.optional ? 'optional' : 'missing';
   };
@@ -89,7 +105,7 @@ export default function ApplicationPage() {
   if (!draftId && !serviceName) return <Navigate to="/customer/apply" replace />;
   // A draft saved a moment ago may not be in the live list yet.
   const waitingForDraft = draftId && !draft && location.state?.savedMessage;
-  if (!catalogLoaded || (draftId && !applicationsLoaded) || waitingForDraft) return <div className="page-loading" role="status">Loading…</div>;
+  if (!catalogLoaded || (draftId && !applicationsLoaded) || waitingForDraft) return <Skeleton page label="Loading…" lines={4} />;
 
   // Shown inside the customer portal layout (sidebar and top bar come from CustomerLayout).
   const shell = (children) => <div className="cust-apply">{children}</div>;
@@ -116,23 +132,25 @@ export default function ApplicationPage() {
     </>);
   }
 
-  if (!values) return <div className="page-loading" role="status">Loading…</div>;
+  if (!values) return <Skeleton page label="Loading…" lines={4} />;
 
   const setValue = (name) => (event) => setValues(current => ({ ...current, [name]: event.target.value }));
   const newFiles = () => [
-    ...documentList.filter(doc => files[doc.name]).map(doc => ({ file: files[doc.name], docType: doc.name })),
+    ...documentList.filter(doc => files[doc.name]).map(doc => ({ file: files[doc.name], docType: doc.name, saveAs: saveToProfile ? documentKind(doc.name) : null })),
+    ...documentList.filter(doc => statusOf(doc) === 'profile').map(doc => ({ saved: profileDocFor(doc), docType: doc.name })),
     ...extraFiles.map(file => ({ file, docType: 'Other document' })),
   ];
   const formData = () => ({
     ...Object.fromEntries(FIELDS.map(name => [name, String(values[name] || '').trim()])),
-    bringToCentre: bring.filter(name => documentList.some(doc => doc.name === name) && !files[name]),
+    bringToCentre: bring.filter(name => documentList.some(doc => doc.name === name && statusOf(doc) === 'bring')),
   });
   const checkFiles = () => {
     const items = newFiles();
     if (existing.length + items.length > MAX_FILES) return `Please attach no more than ${MAX_FILES} files in total.`;
-    const total = [...existing, ...items.map(item => item.file)].reduce((sum, file) => sum + (file.size || 0), 0);
+    const uploads = items.filter(item => item.file).map(item => item.file); // reused saved documents are not uploaded again
+    const total = [...existing, ...uploads].reduce((sum, file) => sum + (file.size || 0), 0);
     if (total > MAX_TOTAL_SIZE) return `All files together are ${formatFileSize(total)}. One application can have up to ${MAX_TOTAL_SIZE_TEXT} in total. Remove a file or bring it to the centre.`;
-    return validateFiles(items.map(item => item.file));
+    return validateFiles(uploads);
   };
 
   // Photos are shrunk in the browser right away, so the customer sees the size that will be saved.
@@ -159,6 +177,7 @@ export default function ApplicationPage() {
     try {
       const saved = await saveApplication({ user: currentUser, service, draft, formData: formData(), documents: newFiles(), submit });
       setFiles({});
+      listSavedDocuments(currentUser?.uid, { fresh: true }).then(setSavedDocs).catch(() => {});
       setExtraFiles([]);
       if (submit) {
         setResult(saved);
@@ -239,6 +258,7 @@ export default function ApplicationPage() {
       const state = statusOf(doc);
       if (state === 'new') return files[doc.name].name;
       if (state === 'saved') return savedFor(doc.name).map(file => file.name).join(', ');
+      if (state === 'profile') return `${profileDocFor(doc).name} (from My documents)`;
       if (state === 'bring') return 'I will bring it to the centre';
       return 'Not attached (optional)';
     };
@@ -313,14 +333,27 @@ export default function ApplicationPage() {
                   <div className="application-doc-name"><label htmlFor={inputId}><strong>{doc.name}</strong></label><small>{doc.optional ? 'Optional' : 'Required'}</small></div>
                   <div className="application-doc-input">
                     {saved.length > 0 && <span className="application-doc-saved"><Paperclip size={13}/> {saved.map(file => file.name).join(', ')} (saved)</span>}
+                    {state === 'profile' && (
+                      <span className="application-doc-saved is-profile">
+                        <BadgeCheck size={16} aria-hidden="true"/>
+                        <span>Using your saved {profileDocFor(doc).label}<small>{profileDocFor(doc).name}</small></span>
+                        <span className="application-doc-profile-actions">
+                          <DocumentButtons file={profileDocFor(doc)} onError={setDocError}/>
+                          <button type="button" className="application-doc-switch" onClick={() => setSkipSaved(current => ({ ...current, [doc.name]: true }))}>Use a different file</button>
+                        </span>
+                      </span>
+                    )}
+                    {skipSaved[doc.name] && profileDocOf(doc) && !files[doc.name] && !saved.length && <button type="button" className="application-doc-switch" onClick={() => setSkipSaved(current => ({ ...current, [doc.name]: false }))}>Use my saved {profileDocOf(doc).label} instead</button>}
                     {files[doc.name] && <span className="application-doc-saved"><Paperclip size={13}/> {files[doc.name].name} <small>{formatFileSize(files[doc.name].size)}</small></span>}
-                    {state !== 'bring' && <input id={inputId} type="file" accept={ACCEPT} onChange={pickFile(doc.name)} aria-describedby={`${inputId}-state`}/>}
-                    {!saved.length && !files[doc.name] && <label className="application-doc-bring"><input type="checkbox" checked={bring.includes(doc.name)} onChange={toggleBring(doc.name)}/> I will bring it to the centre</label>}
+                    {state !== 'bring' && state !== 'profile' && <input id={inputId} type="file" accept={ACCEPT} onChange={pickFile(doc.name)} aria-describedby={`${inputId}-state`}/>}
+                    {!saved.length && !files[doc.name] && state !== 'profile' && <label className="application-doc-bring"><input type="checkbox" checked={bring.includes(doc.name)} onChange={toggleBring(doc.name)}/> I will bring it to the centre</label>}
                     <span id={`${inputId}-state`} className="sr-only">{state === 'missing' ? 'Still needed' : state}</span>
                   </div>
                 </div>
               );
             })}
+            {docError && <div className="application-error" role="alert">{docError}</div>}
+            {documentList.some(doc => documentKind(doc.name)) && <label className="application-doc-remember"><input type="checkbox" checked={saveToProfile} onChange={event => setSaveToProfile(event.target.checked)}/> Also save new files like Aadhaar, PAN or photo to My documents, so you do not upload them again</label>}
             <div className="application-doc-row">
               <div className="application-doc-name"><label htmlFor="doc-other"><strong>Other documents</strong></label><small>Optional</small></div>
               <div className="application-doc-input"><input id="doc-other" type="file" accept={ACCEPT} multiple onChange={async event => { const input = event.target; const { files: ready, error } = await prepareFiles(input.files); if (error) { setMessage({ type: 'error', text: error }); input.value = ''; return; } setMessage(null); setExtraFiles(ready); }}/></div>

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import useNotices, { formatDay } from '../../lib/useNotices';
 import { isNewNotice, newestFirst } from '../../lib/noticeNew';
+import Skeleton from '../Skeleton';
+import { safeExternalUrl } from '../../lib/safeUrl';
 
 /** '2027-01-12' → { day: '12', rest: 'Jan 2027' } for the date block. */
 const dateParts = (iso) => {
@@ -35,7 +37,7 @@ export default function UpdatesSection({ limit }) {
           )}
         </div>
         <div>
-          {loading && <p className="sp-muted-line">Loading notices…</p>}
+          {loading && <Skeleton label="Loading notices…" />}
           {!loading && !shown.length && <p className="sp-muted-line">{error ? 'Notices could not be loaded right now. Please try again later.' : 'There are no active notices right now. Check back soon, or ask us about a form.'}</p>}
           {shown.length > 0 && (
             limit
@@ -68,8 +70,8 @@ function NoticeRow({ n, hidden = false }) {
         <p className="sp-notice-last">{n.lastDate ? `Last date ${formatDay(n.lastDate)}` : 'No last date given'}</p>
       </div>
       <div className="sp-notice-end">
-          {n.link
-          ? <a className="sp-notice-link" href={n.link} tabIndex={hidden ? -1 : undefined} target="_blank" rel="noopener noreferrer" aria-label={`Official notice: ${n.title}`}>Official notice <ExternalLink size={15} /></a>
+          {safeExternalUrl(n.link)
+          ? <a className="sp-notice-link" href={safeExternalUrl(n.link)} tabIndex={hidden ? -1 : undefined} target="_blank" rel="noopener noreferrer" aria-label={`Official notice: ${n.title}`}>Official notice <ExternalLink size={15} /></a>
           : <Link className="sp-notice-link" to="/contact#enquiry" tabIndex={hidden ? -1 : undefined} aria-label={`Ask about ${n.title}`}>Ask about it <ArrowRight size={15} /></Link>}
       </div>
     </li>

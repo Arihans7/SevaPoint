@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import usePageTitle from '../lib/usePageTitle';
 import { formatRupees, servicePath } from '../lib/format';
 import NotFoundPage from './NotFoundPage';
+import Skeleton from '../components/Skeleton';
 
 /** Turns the instructions field (array or text with one step per line) into a list. */
 const toSteps = (instructions) => (Array.isArray(instructions) ? instructions : String(instructions || '').split('\n'))
@@ -18,7 +19,7 @@ export default function ServiceDetailPage() {
   const match = findServiceBySlug(slug);
   usePageTitle(match?.service.name || (catalogLoaded ? 'Service not found' : 'Service'), match ? (match.service.shortDescription || `${match.service.name}: charges, required documents and how to apply at SevaPoint.`) : undefined);
 
-  if (!match) return catalogLoaded ? <NotFoundPage /> : <div className="page-loading">Loading service…</div>;
+  if (!match) return catalogLoaded ? <NotFoundPage /> : <Skeleton page label="Loading service…" lines={4} />;
 
   const { service, category } = match;
   const charge = formatRupees(service.serviceCharge);

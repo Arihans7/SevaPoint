@@ -104,8 +104,8 @@ export default function AuthPage({ mode }) {
           {pendingService && <div className="auth-redirect-note"><FileCheck2 size={16}/><span>After signing in, you’ll continue to <strong>{pendingService}</strong>.</span></div>}
           <form className="auth-form" onSubmit={handleSubmit} key={mode}>
             {mode === 'register' && <>
-              <label>Full name<input name="fullName" type="text" autoComplete="name" placeholder="Enter your full name" required minLength="2"/></label>
-              <label>Mobile number<input name="mobile" type="tel" autoComplete="tel" inputMode="numeric" pattern="[0-9+() -]{10,}" placeholder="Enter mobile number" required/></label>
+              <label>Full name<input name="fullName" type="text" autoComplete="name" placeholder="Enter your full name" required minLength="2" maxLength="100"/></label>
+              <label>Mobile number<input name="mobile" type="tel" autoComplete="tel" inputMode="numeric" pattern="[0-9+() -]{10,15}" maxLength="15" placeholder="Enter mobile number" required/></label>
             </>}
             <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required/></label>
             <label>Password<span className="auth-password-wrap"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} placeholder="Enter your password" required minLength="6"/><button type="button" className="auth-password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>

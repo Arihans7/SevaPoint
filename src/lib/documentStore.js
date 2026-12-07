@@ -18,25 +18,6 @@ const openDocumentDatabase = () => new Promise((resolve, reject) => {
   request.onerror = () => reject(request.error || new Error('Could not open local document storage.'));
 });
 
-export const saveApplicationDocuments = async (applicationId, files) => {
-  if (!files.length) return [];
-  const database = await openDocumentDatabase();
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(DOCUMENT_STORE_NAME, 'readwrite');
-    const store = transaction.objectStore(DOCUMENT_STORE_NAME);
-    const batch = Date.now().toString(36);
-    const metadata = files.map((file, index) => {
-      // Unique per upload, so adding files to a draft later never overwrites earlier ones.
-      const id = `${applicationId}-DOC-${batch}-${index + 1}`;
-      store.put({ id, applicationId, fileName: file.name, fileType: file.type || 'application/octet-stream', fileSize: file.size, blob: file });
-      return { id, name: file.name, type: file.type || 'application/octet-stream', size: file.size };
-    });
-    transaction.oncomplete = () => { database.close(); resolve(metadata); };
-    transaction.onerror = () => { database.close(); reject(transaction.error || new Error('Could not save the selected documents.')); };
-    transaction.onabort = () => { database.close(); reject(transaction.error || new Error('Document storage was interrupted.')); };
-  });
-};
-
 export const getStoredApplicationDocument = async (documentId) => {
   const database = await openDocumentDatabase();
   return new Promise((resolve, reject) => {
@@ -44,5 +25,17 @@ export const getStoredApplicationDocument = async (documentId) => {
     const request = transaction.objectStore(DOCUMENT_STORE_NAME).get(documentId);
     request.onsuccess = () => { database.close(); resolve(request.result || null); };
     request.onerror = () => { database.close(); reject(request.error || new Error('Could not retrieve this document.')); };
+  });
+};
+
+/** Stores one file under a fixed id (saved profile documents: "USER-{uid}-{docId}"). */
+export const saveLocalDocument = async (id, file, ownerId) => {
+  const database = await openDocumentDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(DOCUMENT_STORE_NAME, 'readwrite');
+    transaction.objectStore(DOCUMENT_STORE_NAME).put({ id, ownerId, fileName: file.name, fileType: file.type, fileSize: file.size, blob: file });
+    transaction.oncomplete = () => { database.close(); resolve(id); };
+    transaction.onerror = () => { database.close(); reject(transaction.error || new Error('Could not save this document.')); };
+    transaction.onabort = () => { database.close(); reject(transaction.error || new Error('Document storage was interrupted.')); };
   });
 };
