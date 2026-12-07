@@ -1,7 +1,8 @@
 // Service catalogue: categories/{id} and services/{id} in Firestore.
 // Services are never deleted (PRD §6.5); "remove" sets isVisible: false.
-import { collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, increment, onSnapshot, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { readCatalogCache, writeCatalogCache } from '../lib/catalogCache';
 import { getRequiredDocuments, services as defaultCategories, slugify } from '../data/services';
 import { fromDoc } from './helpers';
 import { logAction } from './auditService';
@@ -54,10 +55,7 @@ export const defaultCatalog = () => defaultCategories.map((category, index) => (
  * Only visible categories and services are included; `items` is the list of service names.
  */
 export function watchCatalog(callback, onError) {
-  let categoryDocs = null;
-  let serviceDocs = null;
-  const emit = () => {
-    if (!categoryDocs || !serviceDocs) return;
+  const emit = ({ categories: categoryDocs, services: serviceDocs }) => {
     if (!categoryDocs.length) { callback({ categories: defaultCatalog(), seeded: false }); return; }
     const visibleServices = serviceDocs.filter(service => service.isVisible !== false).sort(byOrder);
     const categories = categoryDocs
@@ -69,10 +67,51 @@ export function watchCatalog(callback, onError) {
       });
     callback({ categories, seeded: true });
   };
-  const stopCategories = onSnapshot(collection(db, 'categories'), snapshot => { categoryDocs = snapshot.docs.map(fromDoc); emit(); }, onError);
-  const stopServices = onSnapshot(collection(db, 'services'), snapshot => { serviceDocs = snapshot.docs.map(fromDoc); emit(); }, onError);
-  return () => { stopCategories(); stopServices(); };
+  return watchCatalogDocs(emit, onError);
 }
+
+/**
+ * Raw category and service docs (hidden ones included), kept up to date.
+ * Quota: only settings/catalog is watched (1 read). The full lists are read again only when an admin
+ * change bumps its version, or the browser copy is older than CATALOG_MAX_AGE_MS.
+ */
+function watchCatalogDocs(onData, onError) {
+  let stopped = false;
+  let shownVersion;
+  const stop = onSnapshot(doc(db, 'settings', 'catalog'), snapshot => {
+    const version = snapshot.exists() ? Number(snapshot.data().version) || 0 : 0;
+    if (version === shownVersion) return;
+    shownVersion = version;
+    loadCatalog(version)
+      .then(data => { if (!stopped && shownVersion === version) onData(data); })
+      .catch(error => { if (!stopped) onError?.(error); });
+  }, onError);
+  return () => { stopped = true; stop(); };
+}
+
+const browserStorage = () => (typeof localStorage === 'undefined' ? undefined : localStorage);
+// One fetch per version even if several listeners ask at once (React StrictMode mounts twice in development).
+const catalogFetches = new Map();
+function loadCatalog(version) {
+  const cached = readCatalogCache(browserStorage(), version);
+  if (cached) return Promise.resolve(cached);
+  if (!catalogFetches.has(version)) {
+    const fetching = Promise.all([getDocs(collection(db, 'categories')), getDocs(collection(db, 'services'))])
+      .then(([categories, services]) => {
+        const data = { categories: categories.docs.map(fromDoc), services: services.docs.map(fromDoc) };
+        writeCatalogCache(browserStorage(), version, data);
+        return data;
+      })
+      .finally(() => catalogFetches.delete(version));
+    catalogFetches.set(version, fetching);
+  }
+  return catalogFetches.get(version);
+}
+
+/** Tells every open browser that the catalogue changed (they re-read it once). Add to each admin catalogue write. */
+const bumpCatalogVersion = (batch) => batch.set(doc(db, 'settings', 'catalog'), { version: increment(1), updatedAt: serverTimestamp() }, { merge: true });
+/** One catalogue write plus the version bump, saved together. */
+const commitWithBump = (write) => { const batch = writeBatch(db); write(batch); bumpCatalogVersion(batch); return batch.commit(); };
 
 /** Admin: copies the built-in catalogue (src/data/services.js) into Firestore. Safe to run once. */
 export async function importDefaultCatalog() {
@@ -100,6 +139,7 @@ export async function importDefaultCatalog() {
   // Start the application reference counter if it does not exist yet.
   const counterRef = doc(db, 'counters', 'applications');
   if (!(await getDoc(counterRef)).exists()) batch.set(counterRef, { lastNumber: 0 });
+  bumpCatalogVersion(batch);
   await batch.commit();
   return usedServiceIds.size;
 }
@@ -111,10 +151,10 @@ export async function addService(category, name) {
   const existing = await getDoc(ref);
   if (existing.exists() && existing.data().isVisible !== false) throw new Error('This service already exists.');
   if (existing.exists()) {
-    await updateDoc(ref, { isVisible: true, categoryId: category.id, categoryTitle: category.title, updatedAt: serverTimestamp() });
+    await commitWithBump(batch => batch.update(ref, { isVisible: true, categoryId: category.id, categoryTitle: category.title, updatedAt: serverTimestamp() }));
     return id;
   }
-  await setDoc(ref, newServiceRecord({ name, category, order: (category.services?.length || 0) + 1 }));
+  await commitWithBump(batch => batch.set(ref, newServiceRecord({ name, category, order: (category.services?.length || 0) + 1 })));
   return id;
 }
 
@@ -123,21 +163,22 @@ export async function addCategory({ title, description, tag, firstService }, exi
   const category = { id: slugify(title), title };
   const ref = doc(db, 'categories', category.id);
   if ((await getDoc(ref)).exists()) throw new Error('A category with this name already exists.');
-  await setDoc(ref, {
+  await commitWithBump(batch => batch.set(ref, {
     slug: category.id, title, description, tag: tag || 'Custom', iconName: 'FileText',
     order: existingCount + 1, isVisible: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-  });
+  }));
   await addService({ ...category, services: [] }, firstService);
 }
 
 /** Admin: hides a service from the public site (it is kept for existing applications). */
-export const hideService = (serviceId) => updateDoc(doc(db, 'services', serviceId), { isVisible: false, updatedAt: serverTimestamp() });
+export const hideService = (serviceId) => commitWithBump(batch => batch.update(doc(db, 'services', serviceId), { isVisible: false, updatedAt: serverTimestamp() }));
 
 /** Admin: hides a category and its services from the public site. */
 export async function hideCategory(category) {
   const batch = writeBatch(db);
   batch.update(doc(db, 'categories', category.id), { isVisible: false, updatedAt: serverTimestamp() });
   category.services.forEach(service => batch.update(doc(db, 'services', service.id), { isVisible: false, updatedAt: serverTimestamp() }));
+  bumpCatalogVersion(batch);
   await batch.commit();
 }
 
@@ -145,12 +186,8 @@ export async function hideCategory(category) {
 
 /** Admin: every service and category, hidden ones included. Calls callback({ services, categories }). */
 export function watchCatalogForAdmin(callback, onError) {
-  let services = null;
-  let categories = null;
-  const emit = () => { if (services && categories) callback({ services: [...services].sort(byOrder), categories: [...categories].sort(byOrder) }); };
-  const stopServices = onSnapshot(collection(db, 'services'), snapshot => { services = snapshot.docs.map(fromDoc); emit(); }, onError);
-  const stopCategories = onSnapshot(collection(db, 'categories'), snapshot => { categories = snapshot.docs.map(fromDoc); emit(); }, onError);
-  return () => { stopServices(); stopCategories(); };
+  // Same versioned copy as the public site: every admin save bumps the version, so this refreshes after it.
+  return watchCatalogDocs(({ services, categories }) => callback({ services: [...services].sort(byOrder), categories: [...categories].sort(byOrder) }), onError);
 }
 
 /** Admin: one service, hidden or not. */
@@ -183,6 +220,7 @@ export async function updateService(service, values, actor) {
       changedAt: serverTimestamp(),
     });
   }
+  bumpCatalogVersion(batch);
   await batch.commit();
   logAction(actor, priceChanged ? 'service.price_changed' : 'service.updated', { type: 'service', id: service.id },
     priceChanged ? { serviceCharge: [service.serviceCharge ?? null, changes.serviceCharge ?? null], governmentFee: [service.governmentFee ?? null, changes.governmentFee ?? null] } : {});
@@ -204,9 +242,10 @@ export async function updateCategory(category, values, services, actor) {
     services.filter(service => service.categoryId === category.id)
       .forEach(service => batch.update(doc(db, 'services', service.id), { categoryTitle: values.title, updatedAt: serverTimestamp() }));
   }
+  bumpCatalogVersion(batch);
   await batch.commit();
   logAction(actor, 'category.updated', { type: 'category', id: category.id });
 }
 
 /** Admin: shows a hidden service on the website again. */
-export const showService = (serviceId) => updateDoc(doc(db, 'services', serviceId), { isVisible: true, updatedAt: serverTimestamp() });
+export const showService = (serviceId) => commitWithBump(batch => batch.update(doc(db, 'services', serviceId), { isVisible: true, updatedAt: serverTimestamp() }));

@@ -19,7 +19,8 @@ export const formatDateTime = (date) => (date instanceof Date ? date.toLocaleStr
 
 /** Maps Firebase error codes to messages a customer can act on. */
 export const friendlyError = (error) => {
-  const code = error?.code || '';
+  // Firestore codes sometimes arrive as "firestore/<code>"
+  const code = String(error?.code || '').replace(/^firestore\//, '');
   const messages = {
     'auth/email-already-in-use': 'An account with this email already exists. Please log in.',
     'auth/invalid-credential': 'Email or password is incorrect. If you are new, create an account first.',
@@ -35,6 +36,8 @@ export const friendlyError = (error) => {
     'permission-denied': 'You do not have permission to do this.',
     'app/account-suspended': 'This account has been suspended. Please contact the SevaPoint centre.',
     unavailable: 'The service is temporarily unavailable. Please check your connection and try again.',
+    // Daily database limit reached (Firebase free plan). Nothing the customer did wrong.
+    'resource-exhausted': 'SevaPoint is very busy right now and could not save this. Please try again in a few hours, or visit the centre.',
   };
   return messages[code] || error?.message || 'Something went wrong. Please try again.';
 };

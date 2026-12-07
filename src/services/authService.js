@@ -8,7 +8,7 @@ import { auth, db, getAccountCreatorAuth } from '../firebase/config';
 import { fromDoc } from './helpers';
 
 // Profile fields a customer may edit themselves. role, status and email are managed elsewhere.
-export const PROFILE_FIELDS = ['fullName', 'mobile', 'fatherName', 'dateOfBirth', 'gender', 'address', 'city', 'district', 'state', 'pincode', 'education', 'occupation'];
+export const PROFILE_FIELDS = ['fullName', 'mobile', 'alternateMobile', 'fatherName', 'motherName', 'dateOfBirth', 'gender', 'maritalStatus', 'socialCategory', 'address', 'city', 'taluka', 'district', 'state', 'pincode', 'education', 'occupation'];
 
 const userRef = (uid) => doc(db, 'users', uid);
 
