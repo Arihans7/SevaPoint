@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowRight, Bell, CheckCheck, CheckCircle2, FileCheck2, FilePen, FileText, Paperclip, Search, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { changePassword, saveProfile as saveProfileToServer } from '../services/authService';
@@ -8,19 +8,12 @@ import { listDocuments } from '../services/documentService';
 import { markAllNotificationsRead, markNotificationRead } from '../services/notificationService';
 import { formatDateTime, friendlyError } from '../services/helpers';
 import { formatRupees } from '../lib/format';
+import { progressNote, SHORT, STEPS, stepIndex } from '../lib/progress';
 import StatusTimeline from '../components/StatusTimeline';
 import InstallAppCard from '../components/InstallAppCard';
 
 // ---------- shared ----------
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
-const STEPS = ['Submitted', 'Under review', 'Accepted for processing', 'In progress', 'Completed'];
-const SHORT = { 'Accepted for processing': 'Accepted' };
-const stepIndex = (status) => {
-  if (['Cancelled', 'Rejected', 'Draft'].includes(status)) return -1;
-  if (status === 'Action required') return STEPS.indexOf('Under review');
-  if (status === 'Closed') return STEPS.length - 1;
-  return Math.max(0, STEPS.indexOf(status));
-};
 const firstName = (name) => (name || '').split(' ')[0] || 'there';
 const fee = (value) => (value === null || value === undefined ? 'Confirmed at the centre' : value === 0 ? 'No charge' : formatRupees(value));
 
@@ -29,6 +22,7 @@ function Progress({ status, compact = false }) {
   const index = stepIndex(status);
   if (index < 0) return null;
   return (
+    <>
     <ol className={`cust-progress${compact ? ' is-compact' : ''}`} aria-label={`Progress: ${status}`}>
       {STEPS.map((step, i) => (
         <li key={step} className={i < index ? 'is-done' : i === index ? (status === 'Action required' ? 'is-waiting' : 'is-current') : ''}>
@@ -36,6 +30,8 @@ function Progress({ status, compact = false }) {
         </li>
       ))}
     </ol>
+    {compact && <small className={`cust-progress-note${status === 'Action required' ? ' is-waiting' : ''}`}>{progressNote(status)}</small>}
+    </>
   );
 }
 
@@ -158,7 +154,6 @@ export function CustomerApplications() {
   return (
     <div className="cust-stack">
       {dataError && <div className="application-error" role="alert">{dataError}</div>}
-      <InstallAppCard />
       <section className="cust-card">
         <div className="cust-toolbar">
           <div className="cust-tabs" role="group" aria-label="Show">
@@ -352,10 +347,42 @@ export function CustomerNotifications() {
 }
 
 // ---------- /customer/profile ----------
+const OPTIONS = {
+  gender: ['Female', 'Male', 'Other', 'Prefer not to say'],
+  maritalStatus: ['Unmarried', 'Married', 'Widowed', 'Divorced'],
+  socialCategory: ['General', 'OBC', 'SC', 'ST', 'VJ / NT', 'SBC', 'EWS', 'Other'],
+  education: ['Below 10th', '10th pass', '12th pass', 'Diploma / ITI', 'Graduate', 'Post-graduate', 'Other'],
+  occupation: ['Student', 'Farmer', 'Salaried job', 'Self-employed / business', 'Daily wage worker', 'Homemaker', 'Looking for work', 'Retired', 'Other'],
+};
+const MOBILE = { type: 'tel', inputMode: 'numeric', pattern: '[6-9][0-9]{9}', maxLength: 10, title: '10-digit mobile number' };
+/** My profile form: [section, help line, fields]. A field: [name, label, type, hint, extra input props]. */
 const profileGroups = [
-  ['Contact', [['fullName', 'Full name', 'text'], ['mobile', 'Mobile number', 'tel'], ['email', 'Email address', 'email']]],
-  ['Personal', [['fatherName', 'Father’s / guardian’s name', 'text'], ['dateOfBirth', 'Date of birth', 'date'], ['gender', 'Gender', 'select'], ['education', 'Education', 'text'], ['occupation', 'Occupation', 'text']]],
-  ['Address', [['address', 'House no., street, area', 'textarea'], ['city', 'City / town', 'text'], ['district', 'District', 'text'], ['state', 'State', 'text'], ['pincode', 'PIN code', 'text']]],
+  ['Contact details', 'How SevaPoint reaches you about your requests.', [
+    ['fullName', 'Full name', 'text', 'As written on your Aadhaar card.', { required: true, autoComplete: 'name' }],
+    ['mobile', 'Mobile number', 'tel', '10 digits, without +91.', { ...MOBILE, required: true, autoComplete: 'tel-national' }],
+    ['alternateMobile', 'Another mobile number', 'tel', 'Optional. A family member we can call.', MOBILE],
+    ['email', 'Email address', 'email', 'Used to log in. Ask the centre to change it.', { readOnly: true }],
+  ]],
+  ['Personal details', 'Filled into your application forms, so you do not type them every time.', [
+    ['dateOfBirth', 'Date of birth', 'date', '', { max: new Date().toISOString().slice(0, 10) }],
+    ['gender', 'Gender', 'select'],
+    ['maritalStatus', 'Marital status', 'select'],
+    ['socialCategory', 'Category', 'select', 'Needed for caste certificate, scholarship and job forms.'],
+    ['education', 'Highest education', 'select'],
+    ['occupation', 'Occupation', 'select'],
+  ]],
+  ['Family / guardian details', 'Most government forms ask for these names. Write them as on your documents.', [
+    ['fatherName', 'Father’s / husband’s name', 'text', '', {}],
+    ['motherName', 'Mother’s name', 'text', '', {}],
+  ]],
+  ['Address', 'Your current home address, as on your documents.', [
+    ['address', 'House no., street, area / village', 'textarea', '', { autoComplete: 'street-address' }],
+    ['city', 'City / town / village', 'text', '', {}],
+    ['taluka', 'Taluka', 'text', '', {}],
+    ['district', 'District', 'text', '', {}],
+    ['state', 'State', 'text', '', { placeholder: 'Maharashtra' }],
+    ['pincode', 'PIN code', 'text', '6 digits.', { inputMode: 'numeric', pattern: '[0-9]{6}', maxLength: 6, title: '6-digit PIN code', autoComplete: 'postal-code' }],
+  ]],
 ];
 
 export function CustomerProfile() {
@@ -386,30 +413,38 @@ export function CustomerProfile() {
         <div><h2>{currentUser.fullName || 'Your profile'}</h2><p>{completion.done} of {completion.total} details added. These are filled into your application forms, and only you and SevaPoint staff can see them.</p><div className="cust-mini-bar"><b style={{ width: `${completion.percent}%` }}/></div></div>
       </section>
       <form className="cust-card cust-profile-form" onSubmit={save}>
-        {profileGroups.map(([group, fields]) => (
+        <p className="cust-form-note">Fields marked <b aria-hidden="true">*</b><span className="sr-only">with a star</span> are required. Everything else is optional but saves time when you apply.</p>
+        {profileGroups.map(([group, help, fields], index) => (
           <fieldset key={group}>
-            <legend>{group}</legend>
-            {fields.map(([name, label, type]) => (
-              <label key={name} className={type === 'textarea' ? 'is-wide' : ''}>{label}
-                {type === 'select'
-                  ? <select name={name} defaultValue={profile[name] || ''}><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select>
-                  : type === 'textarea'
-                    ? <textarea name={name} rows="2" defaultValue={profile[name] || ''}/>
-                    : <input name={name} type={type} defaultValue={profile[name] || ''} required={['fullName', 'mobile'].includes(name)} readOnly={name === 'email'} aria-readonly={name === 'email'}/>}
-                {name === 'email' && <small>Email cannot be changed here. Contact the centre if it is wrong.</small>}
-              </label>
-            ))}
+            <legend><span className="cust-step">{index + 1}</span>{group}</legend>
+            <p className="cust-fieldset-help">{help}</p>
+            <div className="cust-fields">
+              {fields.map(([name, label, type, hint, extra = {}]) => (
+                <label key={name} className={type === 'textarea' ? 'is-wide' : ''}>
+                  <span>{label}{extra.required && <b className="cust-req" aria-hidden="true"> *</b>}</span>
+                  {type === 'select'
+                    ? <select name={name} defaultValue={profile[name] || ''}><option value="">Select</option>{OPTIONS[name].map(option => <option key={option}>{option}</option>)}{profile[name] && !OPTIONS[name].includes(profile[name]) && <option>{profile[name]}</option>}</select>
+                    : type === 'textarea'
+                      ? <textarea name={name} rows="2" defaultValue={profile[name] || ''} {...extra}/>
+                      : <input name={name} type={type} defaultValue={profile[name] || ''} aria-readonly={extra.readOnly || undefined} {...extra}/>}
+                  {hint && <small>{hint}</small>}
+                </label>
+              ))}
+            </div>
           </fieldset>
         ))}
         {message && <div className={message.type === 'error' ? 'application-error' : 'application-success'} role={message.type === 'error' ? 'alert' : 'status'}>{message.type === 'success' && <CheckCircle2 size={16}/>}{message.text}</div>}
         <div className="cust-form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></div>
       </form>
+      <ChangePassword />
     </div>
   );
 }
 
-// ---------- /customer/security ----------
-export function CustomerSecurity() {
+// ---------- Change password (bottom of My profile; /customer/security redirects here) ----------
+function ChangePassword() {
+  const { hash } = useLocation();
+  useEffect(() => { if (hash === '#password') document.getElementById('password')?.scrollIntoView({ block: 'start' }); }, [hash]);
   const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
   const submit = async (event) => {
@@ -433,7 +468,7 @@ export function CustomerSecurity() {
     }
   };
   return (
-    <form className="cust-card cust-password" onSubmit={submit}>
+    <form id="password" className="cust-card cust-password" onSubmit={submit}>
       <h3>Change password</h3>
       <p className="cust-empty-line">Use at least 6 characters. You stay logged in on this device.</p>
       <label>Current password<input type="password" name="currentPassword" autoComplete="current-password" required/></label>

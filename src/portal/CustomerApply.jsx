@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { applyCatalog } from '../lib/applyCatalog';
-import { formatRupees } from '../lib/format';
+import ServiceCard from '../components/ServiceCard';
 
 /**
  * "Apply for a service" inside the customer app: open services by category with a search box,
@@ -12,7 +11,10 @@ import { formatRupees } from '../lib/format';
 export default function CustomerApply() {
   const { serviceCatalog } = useApp();
   const [query, setQuery] = useState('');
-  const groups = applyCatalog(serviceCatalog, query);
+  const [categoryId, setCategoryId] = useState('');
+  const allGroups = applyCatalog(serviceCatalog, query);
+  const groups = categoryId ? allGroups.filter(group => group.id === categoryId) : allGroups;
+  const openGroups = applyCatalog(serviceCatalog);
   const count = groups.reduce((sum, group) => sum + group.services.length, 0);
 
   return (
@@ -26,34 +28,36 @@ export default function CustomerApply() {
         </label>
       </div>
 
+      <div className="cust-tabs cust-apply-cats" role="group" aria-label="Filter by category">
+        <button type="button" className={!categoryId ? 'active' : ''} aria-pressed={!categoryId} onClick={() => setCategoryId('')}>All</button>
+        {openGroups.map(group => (
+          <button type="button" key={group.id} className={categoryId === group.id ? 'active' : ''} aria-pressed={categoryId === group.id} onClick={event => { setCategoryId(categoryId === group.id ? '' : group.id); event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }}>{group.title} <span>{group.services.length}</span></button>
+        ))}
+      </div>
+
       {groups.length === 0 ? (
         <div className="cust-card cust-empty">
           <Search size={24} />
-          <strong>No services match “{query.trim()}”</strong>
+          <strong>{query.trim() ? `No services match “${query.trim()}”` : 'No services here right now'}</strong>
           <p>Try another word, or ask the centre — we may still be able to help.</p>
-          <button type="button" className="button button-outline" onClick={() => setQuery('')}>Show all services</button>
+          <button type="button" className="button button-outline" onClick={() => { setQuery(''); setCategoryId(''); }}>Show all services</button>
         </div>
       ) : (
         <>
           <p className="cust-apply-count" aria-live="polite">{count} service{count === 1 ? '' : 's'} open for applications</p>
-          {groups.map(group => (
-            <section className="cust-card" key={group.id} aria-labelledby={`apply-${group.id}`}>
-              <h3 id={`apply-${group.id}`}>{group.title}</h3>
-              <ul className="cust-apply-services">
-                {group.services.map(service => {
-                  const charge = formatRupees(service.serviceCharge);
-                  return (
-                    <li key={service.id}>
-                      <Link to={`/customer/applications/new?service=${encodeURIComponent(service.name)}`}>
-                        <span><strong>{service.name}</strong><small>{charge ? `Service charge ${charge}` : 'Charge confirmed at the counter'}{service.processingDays ? ` · about ${service.processingDays} working day(s)` : ''}</small></span>
-                        <ArrowRight size={17} aria-hidden="true" />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+          <div className="browse-groups">
+            {groups.map(group => (
+              <section className="browse-group" key={group.id} aria-labelledby={`apply-${group.id}`}>
+                <div className="browse-group-head">
+                  <h2 id={`apply-${group.id}`}>{group.title} <span>{group.services.length}</span></h2>
+                  {group.text && <p>{group.text}</p>}
+                </div>
+                <div className="browse-grid">
+                  {group.services.map(service => <ServiceCard key={service.id} service={service} showCategory={false} to={`/customer/applications/new?service=${encodeURIComponent(service.name)}`} />)}
+                </div>
+              </section>
+            ))}
+          </div>
         </>
       )}
     </div>
