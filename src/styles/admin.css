@@ -226,3 +226,21 @@
 
 .admin-icon-button.is-danger { color: var(--danger); }
 .admin-icon-button.is-danger:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); }
+
+/* Messages as a toast in the corner, not a banner that pushes the page down (Dec 2026) */
+.admin-feedback { position: fixed; right: 20px; bottom: 20px; z-index: 80; max-width: min(420px, calc(100vw - 40px)); margin: 0; padding: 12px 14px; border-color: var(--line); background: var(--white); box-shadow: var(--shadow-lg); animation: admin-toast-in .25s var(--ease, ease-out); }
+.admin-feedback > svg { flex: none; color: var(--ok); }
+.admin-feedback.is-error { border-color: var(--danger); background: var(--danger-soft); }
+.admin-feedback.is-error > svg { color: var(--danger); }
+@keyframes admin-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .admin-feedback { animation: none; } }
+@media (max-width: 760px) { .admin-feedback { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; } }
+
+/* Applications list (Dec 2026): all filters on one row on wide screens; reference and date never break */
+@media (min-width: 1101px) {
+  .admin-app-filters { display: grid; grid-template-columns: minmax(200px, 1.6fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr) auto; }
+  .admin-app-filters :is(select, input[type=date]) { width: 100%; min-width: 0; }
+}
+@media (min-width: 701px) {
+  .admin-table.is-apps td:first-child, .admin-table.is-apps td:nth-child(4) { white-space: nowrap; }
+}

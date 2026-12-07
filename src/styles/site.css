@@ -374,3 +374,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .sp-notice-aside { display: flex; flex-direction: column; min-height: 400px; }
   .sp-notice-aside > :last-child { margin-top: auto; align-self: flex-start; }
 }
+
+/* Phone: round "Need help?" button and back-to-top stacked above it, and room under the footer so nothing hides content (Dec 2026) */
+@media (max-width: 600px) {
+  .sp-site .floating-contact { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .sp-site .floating-contact-button { width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
+  .sp-site .floating-contact-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sp-site .back-to-top { right: 18px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 44px; height: 44px; }
+  .sp-site .sp-footer { padding-bottom: 88px; }
+}
+
+/* Phone: shorter hero art so the search and services come sooner (Dec 2026) */
+@media (max-width: 600px) { .sp-hero-art { min-height: 210px; } }

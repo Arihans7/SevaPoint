@@ -14,8 +14,8 @@ const toPlain = (value) => {
 /** Firestore document snapshot → plain object with `id`. */
 export const fromDoc = (snapshot) => (snapshot.exists() ? { id: snapshot.id, ...toPlain(snapshot.data()) } : null);
 
-/** Readable Indian date-time for display, e.g. "5/12/2026, 4:12:09 pm". */
-export const formatDateTime = (date) => (date instanceof Date ? date.toLocaleString('en-IN') : '—');
+/** Readable date-time, e.g. 'Today, 10:15 am' (src/lib/dates.js). */
+export { formatDateTime } from '../lib/dates.js';
 
 /** Maps Firebase error codes to messages a customer can act on. */
 export const friendlyError = (error) => {
