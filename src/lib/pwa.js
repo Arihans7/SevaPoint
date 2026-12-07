@@ -68,7 +68,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); deferredPrompt = event; notifyInstall(); });
   window.addEventListener('appinstalled', () => { deferredPrompt = null; notifyInstall(); });
 }
-const isStandalone = () => typeof window !== 'undefined'
+export const isStandalone = () => typeof window !== 'undefined'
   && (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true);
 
 /** { canInstall, isIos, installed, promptInstall } for the "Install the SevaPoint app" card. */
