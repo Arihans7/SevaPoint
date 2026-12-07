@@ -1,5 +1,5 @@
 // User accounts for the admin console.
-import { addDoc, collection, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, doc, getCountFromServer, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { fromDoc } from './helpers';
 import { logAction } from './auditService';
@@ -9,6 +9,12 @@ export const ROLES = { customer: 'Customer', admin: 'Admin' };
 const byName = (a, b) => String(a.fullName || a.email).localeCompare(String(b.fullName || b.email));
 
 /** Admin: all customer accounts (users with role "customer"). */
+/** Admin: number of customer accounts. A count query costs 1 read per 1,000 accounts, not 1 per account. */
+export async function countCustomers() {
+  const snapshot = await getCountFromServer(query(collection(db, 'users'), where('role', '==', 'customer')));
+  return snapshot.data().count;
+}
+
 export async function listCustomers() {
   const snapshot = await getDocs(query(collection(db, 'users'), where('role', '==', 'customer')));
   return snapshot.docs.map(fromDoc).sort(byName);

@@ -1,20 +1,20 @@
-/* SevaPoint design tokens: palette B "Indigo + saffron" (owner, 6 Dec 2026). doc/redesign-pwa-design.md §6.
+/* SevaPoint design tokens: "Ocean blue" palette, white background (owner chose V3, 6 Dec 2026). doc/redesign-pwa-design.md §6.
    Every colour in the app comes from here. Change a value here and the website, customer app and admin all follow.
    Contrast for each text pair is checked by tests/contrast.test.mjs. Fonts load from index.html. */
 :root {
-  --paper: #f9f9f6;
+  --paper: #ffffff;
   --white: #ffffff;
-  --ink: #131628;
-  --muted: #545870;
-  --line: #e1e3ea;
-  --line-strong: #c9cde0;
-  --brand: #2b3a9b;
-  --brand-dark: #1d276b;
-  --brand-soft: #eaedfb;
-  --brand-soft-2: #dde2f8;
-  --marker: #ffc240;
-  --marker-soft: #fff3d6;
-  --neutral-soft: #eef0f4;
+  --ink: #233044;
+  --muted: #64748b;
+  --line: #dce3ec;
+  --line-strong: #c3cdda;
+  --brand: #1f658d;
+  --brand-dark: #174e6d;
+  --brand-soft: #e8f0fe;
+  --brand-soft-2: #d6e4f5;
+  --marker: #e8f0fe;
+  --marker-soft: #e8f0fe;
+  --neutral-soft: #f8fafc;
   --ok: #17663f;
   --ok-soft: #e1f2e8;
   --warn: #7a4a00;
@@ -23,12 +23,12 @@
   --danger-soft: #fbe8e5;
   --info: #1c5d8f;
   --info-soft: #e3eff8;
-  --on-dark: #dcdde6;
-  --on-dark-muted: #a6a8bb;
-  --line-dark: #2e3150;
-  --shadow-sm: 0 1px 2px rgba(19, 22, 40, .06);
-  --shadow-md: 0 12px 32px rgba(19, 22, 40, .08);
-  --shadow-lg: 0 24px 64px rgba(19, 22, 40, .18);
+  --on-dark: #e8f0fe;
+  --on-dark-muted: #b4c0d0;
+  --line-dark: #3a4a62;
+  --shadow-sm: 0 1px 2px rgba(35, 48, 68, .06);
+  --shadow-md: 0 12px 32px rgba(35, 48, 68, .08);
+  --shadow-lg: 0 24px 64px rgba(35, 48, 68, .18);
   --radius: 14px;
   --radius-sm: 10px;
   --ease: cubic-bezier(.2, 0, 0, 1);

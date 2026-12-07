@@ -1,6 +1,6 @@
 // Notices / jobs & forms updates: notices/{id} in Firestore (PRD R1-09).
 // Dates are stored as 'YYYY-MM-DD' strings, so they never shift with time zones.
-import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { fromDoc } from './helpers';
 import { logAction } from './auditService';
@@ -52,8 +52,14 @@ export async function saveNotice(id, values, actor) {
   return ref.id;
 }
 
-/** Admin: show or hide a notice (notices are never deleted). */
+/** Admin: show or hide a notice. */
 export async function setNoticeVisible(id, isVisible, actor) {
   await updateDoc(doc(db, 'notices', id), { isVisible, updatedAt: serverTimestamp() });
   logAction(actor, isVisible ? 'notice.shown' : 'notice.hidden', { type: 'notice', id });
+}
+
+/** Admin: delete a notice for good (Hide keeps it for later). */
+export async function deleteNotice(id, actor) {
+  await deleteDoc(doc(db, 'notices', id));
+  logAction(actor, 'notice.deleted', { type: 'notice', id });
 }

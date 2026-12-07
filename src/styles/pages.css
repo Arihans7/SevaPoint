@@ -56,20 +56,20 @@
 .sp-site .browse-sort select { min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--white); color: var(--ink); font: 400 16px var(--text); }
 .sp-site .browse-categories { margin-bottom: 18px; }
 .sp-site .browse-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; font-size: 15px; color: var(--muted); }
-.sp-site .browse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 16px; }
-.sp-site .browse-card { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 20px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; box-shadow: none; transition: border-color .2s var(--ease), box-shadow .2s var(--ease); }
-.sp-site .browse-card:hover { border-color: var(--brand); box-shadow: var(--shadow-md); transform: none; }
-.sp-site .browse-card.is-closed { background: var(--paper); }
-.sp-site .browse-card-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 0; }
-.sp-site .browse-card .service-tag { display: inline-flex; font: 500 13px var(--text); letter-spacing: 0; text-transform: none; color: var(--brand-dark); background: var(--brand-soft); padding: 2px 10px; border-radius: 99px; margin: 0; }
-.sp-site .browse-popular { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--warn); background: var(--warn-soft); padding: 2px 10px; border-radius: 99px; }
-.sp-site .browse-card h3 { font: 700 18px/1.25 var(--display); letter-spacing: -0.01em; margin: 4px 0 0; color: var(--ink); padding-right: 28px; }
-.sp-site .browse-card p { font-size: 15px; line-height: 1.5; color: var(--muted); margin: 0; }
-.sp-site .browse-card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--line-strong); font-size: 14px; color: var(--muted); }
-.sp-site .browse-price strong { color: var(--ink); font-variant-numeric: tabular-nums; }
-.sp-site .browse-status { font-size: 13px; font-weight: 600; color: var(--ok); background: var(--ok-soft); padding: 2px 10px; border-radius: 99px; }
-.sp-site .browse-status.closed { color: var(--danger); background: var(--danger-soft); }
-.sp-site .browse-arrow { position: absolute; top: 18px; right: 18px; color: var(--brand); }
+:is(.sp-site, .cust-shell) .browse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 16px; }
+:is(.sp-site, .cust-shell) .browse-card { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 20px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; box-shadow: none; transition: border-color .2s var(--ease), box-shadow .2s var(--ease); }
+:is(.sp-site, .cust-shell) .browse-card:hover { border-color: var(--brand); box-shadow: var(--shadow-md); transform: none; }
+:is(.sp-site, .cust-shell) .browse-card.is-closed { background: var(--paper); }
+:is(.sp-site, .cust-shell) .browse-card-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 0; }
+:is(.sp-site, .cust-shell) .browse-card .service-tag { display: inline-flex; font: 500 13px var(--text); letter-spacing: 0; text-transform: none; color: var(--brand-dark); background: var(--brand-soft); padding: 2px 10px; border-radius: 99px; margin: 0; }
+:is(.sp-site, .cust-shell) .browse-popular { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--warn); background: var(--warn-soft); padding: 2px 10px; border-radius: 99px; }
+:is(.sp-site, .cust-shell) .browse-card h3 { font: 700 18px/1.25 var(--display); letter-spacing: -0.01em; margin: 4px 0 0; color: var(--ink); padding-right: 28px; }
+:is(.sp-site, .cust-shell) .browse-card p { font-size: 15px; line-height: 1.5; color: var(--muted); margin: 0; }
+:is(.sp-site, .cust-shell) .browse-card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--line-strong); font-size: 14px; color: var(--muted); }
+:is(.sp-site, .cust-shell) .browse-price strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+:is(.sp-site, .cust-shell) .browse-status { font-size: 13px; font-weight: 600; color: var(--ok); background: var(--ok-soft); padding: 2px 10px; border-radius: 99px; }
+:is(.sp-site, .cust-shell) .browse-status.closed { color: var(--danger); background: var(--danger-soft); }
+:is(.sp-site, .cust-shell) .browse-arrow { position: absolute; top: 18px; right: 18px; color: var(--brand); }
 .sp-site .browse-empty { margin-top: 12px; }
 .sp-site .category-hero { display: flex; gap: 18px; align-items: flex-start; }
 .sp-site .category-hero-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 14px; background: var(--brand-soft); color: var(--brand); }
@@ -241,12 +241,23 @@
 .sp-site .auth-card .pwa-banner { margin: 0 0 8px; font-size: 14.5px; }
 
 /* Phone polish: compact service cards (66 services must not be a 15,000px scroll) */
-.sp-site .browse-price { font-size: 13.5px; }
+:is(.sp-site, .cust-shell) .browse-price { font-size: 13.5px; }
 @media (max-width: 600px) {
-  .sp-site .browse-grid { gap: 10px; }
-  .sp-site .browse-card { gap: 4px; padding: 14px 16px; }
-  .sp-site .browse-card h3 { font-size: 17px; margin: 2px 0 0; }
-  .sp-site .browse-card p { font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-  .sp-site .browse-card-bottom { padding-top: 8px; margin-top: 6px; }
-  .sp-site .browse-card .service-tag, .sp-site .browse-popular { font-size: 12.5px; }
+  :is(.sp-site, .cust-shell) .browse-grid { gap: 10px; }
+  :is(.sp-site, .cust-shell) .browse-card { gap: 4px; padding: 14px 16px; }
+  :is(.sp-site, .cust-shell) .browse-card h3 { font-size: 17px; margin: 2px 0 0; }
+  :is(.sp-site, .cust-shell) .browse-card p { font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  :is(.sp-site, .cust-shell) .browse-card-bottom { padding-top: 8px; margin-top: 6px; }
+  :is(.sp-site, .cust-shell) .browse-card .service-tag, :is(.sp-site, .cust-shell) .browse-popular { font-size: 12.5px; }
 }
+
+
+
+/* Services page and customer "Apply": one block per category (Dec 2026) */
+:is(.sp-site, .cust-shell) .browse-groups { display: grid; gap: clamp(28px, 4vw, 44px); }
+:is(.sp-site, .cust-shell) .browse-group-head { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+:is(.sp-site, .cust-shell) .browse-group-head h2 { font-size: clamp(20px, 2.4vw, 24px); letter-spacing: -0.01em; }
+:is(.sp-site, .cust-shell) .browse-group-head h2 span { display: inline-block; margin-left: 8px; vertical-align: 3px; font-size: 14px; font-weight: 600; color: var(--brand); background: var(--brand-soft); border-radius: 999px; padding: 2px 10px; }
+:is(.sp-site, .cust-shell) .browse-group-head p { color: var(--muted); font-size: 15px; margin-top: 4px; }
+.cust-shell .browse-group-head h2 { margin: 0; }
+.cust-shell .browse-group-head p { margin: 4px 0 0; }

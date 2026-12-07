@@ -223,3 +223,6 @@
   /* Bell popover: full width under the header */
   .admin-bell-panel { position: fixed; top: 64px; left: 12px; right: 12px; bottom: auto; width: auto; }
 }
+
+.admin-icon-button.is-danger { color: var(--danger); }
+.admin-icon-button.is-danger:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); }
