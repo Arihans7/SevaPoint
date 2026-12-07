@@ -19,6 +19,7 @@ export default function useIdleLogout(minutes, onLogout) {
   logoutRef.current = onLogout;
 
   useEffect(() => {
+    if (!minutes) return undefined; // 0 = never (installed customer app)
     const limit = minutes * 60 * 1000;
     let lastWrite = 0;
     const onActivity = () => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, FileCheck2, Home, KeyRound, LogOut, Phone, Plus, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, CheckCheck, FileCheck2, Home, LogOut, Phone, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import Brand from '../components/Brand';
 import LogoutModal from '../components/LogoutModal';
 import { useApp } from '../context/AppContext';
@@ -8,6 +8,7 @@ import { markAllNotificationsRead, markNotificationRead, watchNotifications } fr
 import { formatDateTime, friendlyError } from '../services/helpers';
 import usePageTitle from '../lib/usePageTitle';
 import useIdleLogout from '../lib/useIdleLogout';
+import { isStandalone } from '../lib/pwa';
 import IdleWarning from '../components/IdleWarning';
 import AppUpdateBanner from '../components/AppUpdateBanner';
 import OfflineBanner from '../components/OfflineBanner';
@@ -17,7 +18,6 @@ const nav = [
   { to: '/customer/applications', label: 'My applications', title: 'My applications', icon: FileCheck2 },
   { to: '/customer/notifications', label: 'Notifications', title: 'Notifications', icon: Bell },
   { to: '/customer/profile', label: 'My profile', title: 'My profile', icon: UserRound },
-  { to: '/customer/security', label: 'Password', title: 'Password and security', icon: KeyRound },
 ];
 
 const titleFor = (pathname) => {
@@ -39,7 +39,8 @@ export default function CustomerLayout() {
   const [bellOpen, setBellOpen] = useState(false);
   const bellRef = useRef(null);
   const title = titleFor(pathname);
-  const idle = useIdleLogout(30, () => logout('/login?reason=idle'));
+  // 15 minutes on the website; the installed app (PWA) stays signed in like any phone app.
+  const idle = useIdleLogout(isStandalone() ? 0 : 15, () => logout('/login?reason=idle'));
   usePageTitle(`My Account · ${title}`);
 
   useEffect(() => watchNotifications(currentUser.uid, setNotifications, error => { setNotifications([]); setNotificationsError(friendlyError(error)); }), [currentUser.uid]);

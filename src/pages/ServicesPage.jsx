@@ -4,6 +4,7 @@ import { ArrowRight, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-re
 import { useApp } from '../context/AppContext';
 import usePageTitle from '../lib/usePageTitle';
 import ServiceCard from '../components/ServiceCard';
+import { groupServices } from '../lib/groupServices';
 
 const SORTS = {
   default: 'Recommended',
@@ -53,6 +54,8 @@ export default function ServicesPage() {
   const activeCategory = serviceCatalog.find(group => (group.slug || group.id) === category);
   const hasFilters = query || category || openOnly || sort !== 'default';
 
+  const groups = groupServices(results, serviceCatalog);
+
   return (
     <section className="section services-browse">
       <div className="container">
@@ -87,15 +90,25 @@ export default function ServicesPage() {
           {hasFilters && <button type="button" className="admin-text-button" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
         </div>
 
-        {results.length > 0 ? (
-          <div className="browse-grid">
-            {results.map(service => <ServiceCard key={service.id} service={service} />)}
+        {groups.length > 0 ? (
+          <div className="browse-groups">
+            {groups.map(({ category: group, services }) => (
+              <section key={group.id} className="browse-group" aria-labelledby={`group-${group.id}`}>
+                <div className="browse-group-head">
+                  <h2 id={`group-${group.id}`}>{group.title} <span>{services.length}</span></h2>
+                  {group.text && <p>{group.text}</p>}
+                </div>
+                <div className="browse-grid">
+                  {services.map(service => <ServiceCard key={service.id} service={service} showCategory={false} />)}
+                </div>
+              </section>
+            ))}
           </div>
         ) : (
           <div className="empty-state browse-empty">
             <strong>No services match these filters.</strong>
             <span>Try another word, clear the filters, or ask us — we may still be able to help.</span>
-            <div className="hero-actions"><button type="button" className="button button-outline" onClick={() => setParams({}, { replace: true })}>Clear filters</button><Link className="button button-primary" to="/contact#enquiry">Ask about a service <ArrowRight size={15} /></Link></div>
+            <div className="hero-actions"><button type="button" className="button button-outline" onClick={() => setParams({}, { replace: true })}>Clear filters</button><Link className="button button-primary" to="/contact#enquiry">Ask about a service <ArrowRight size={16} /></Link></div>
           </div>
         )}
 

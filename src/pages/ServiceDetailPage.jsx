@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowRight, ArrowUpRight, CalendarClock, CheckCircle2, ChevronRight, FileText, Info, Landmark, ListChecks, MessageCircle, Store, UserCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import usePageTitle from '../lib/usePageTitle';
-import { categoryPath, formatRupees, servicePath } from '../lib/format';
+import { formatRupees, servicePath } from '../lib/format';
 import NotFoundPage from './NotFoundPage';
 
 /** Turns the instructions field (array or text with one step per line) into a list. */
@@ -34,13 +34,12 @@ export default function ServiceDetailPage() {
         <nav className="breadcrumb" aria-label="Breadcrumb">
           <Link to="/">Home</Link><ChevronRight size={13} />
           <Link to="/services">Services</Link><ChevronRight size={13} />
-          <Link to={categoryPath(category)}>{category.title}</Link><ChevronRight size={13} />
           <span aria-current="page">{service.name}</span>
         </nav>
 
         <div className="service-detail-layout">
           <div className="service-detail-main">
-            <div className="eyebrow">{category.tag || 'Service'}</div>
+            <div className="eyebrow">{category.title || 'Service'}</div>
             <h1 className="info-title">{service.name}</h1>
             <p className="info-lead">{service.shortDescription || category.text || 'Application assistance at the SevaPoint centre.'}</p>
             {service.code && <p className="service-code">Service code: <strong>{service.code}</strong></p>}
