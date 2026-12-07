@@ -4,6 +4,7 @@ import { ArrowUp, ArrowUpRight, MapPin, Menu, MessageCircle, X } from 'lucide-re
 import Brand from './Brand';
 import { isPlaceholder, whatsappLink } from '../lib/business';
 import { useApp } from '../context/AppContext';
+import { safeExternalUrl } from '../lib/safeUrl';
 
 const navItems = [
   { to: '/services', label: 'Services' },
@@ -78,7 +79,7 @@ export default function Layout() {
             <p>Your local starting point for online applications, document services and everyday digital work.</p>
           </div>
           <div><h4>Explore</h4><ul><li><Link to="/services">Services</Link></li><li><Link to="/notices">Jobs &amp; Forms</Link></li><li><Link to="/#tools">Digital tools</Link></li><li><Link to="/about">About us</Link></li><li><Link to="/faq">FAQ</Link></li></ul></div>
-          <div><h4>Get in touch</h4><ul><li><Link to="/contact">Contact the centre</Link></li><li><Link to="/contact#enquiry">Send an enquiry</Link></li>{site.mapUrl && <li><a href={site.mapUrl} target="_blank" rel="noopener noreferrer">Get directions</a></li>}{wa && <li><a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>}</ul></div>
+          <div><h4>Get in touch</h4><ul><li><Link to="/contact">Contact the centre</Link></li><li><Link to="/contact#enquiry">Send an enquiry</Link></li>{site.mapUrl && <li><a href={safeExternalUrl(site.mapUrl) || undefined} target="_blank" rel="noopener noreferrer">Get directions</a></li>}{wa && <li><a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>}</ul></div>
           <div><h4>Opening hours</h4><ul><li>{site.hoursShort || site.hours}</li>{site.sundayNote && <li>{site.sundayNote}</li>}{site.shortAddress && !isPlaceholder(site.shortAddress) && <li>{site.shortAddress}</li>}</ul></div>
         </div>
         <div className="sp-wrap sp-footer-bottom">
@@ -104,7 +105,7 @@ export default function Layout() {
                 <span><strong>WhatsApp us</strong><small>Quick questions, quick replies</small></span><ArrowUpRight size={16} />
               </a>
             )}
-            <a href={site.mapUrl} target="_blank" rel="noopener noreferrer" className="quick-contact-option">
+            <a href={safeExternalUrl(site.mapUrl) || undefined} target="_blank" rel="noopener noreferrer" className="quick-contact-option">
               <span className="quick-contact-icon"><MapPin size={18} /></span>
               <span><strong>Get directions</strong><small>Find our centre in {site.city}</small></span><ArrowUpRight size={16} />
             </a>

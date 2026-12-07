@@ -178,6 +178,8 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 ---
 
 ### [x] T-04 · Category Page `/categories/:slug` 🟠 P2 · S
+
+> **Update 06 Dec 2026:** owner ke kehne par alag category page hata diya. `/categories/:slug` ab `/services?category=…` par redirect hota hai; /services page khud category-wise blocks mein hai. Service page ka rasta: Home › Services › service.
 > ✅ **Ho gaya (05 Dec 2026):** `pages/CategoryPage.jsx`
 **PRD:** R1-04
 
@@ -189,6 +191,8 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 ---
 
 ### [x] T-05 · Home Page: Search Chalana, Popular Services 🟠 P2 · M
+
+> **Update 06 Dec 2026:** Popular services section hataya; uski jagah service names ki chalti patti (ServicesMarquee). `popular` flag ab bhi Services page ke badge aur sort mein kaam aata hai.
 > ✅ **Ho gaya (05 Dec 2026):** `components/ServiceSearch.jsx`, `sections/PopularServices.jsx`, `sections/WhyChooseSection.jsx`
 **PRD:** R1-01 · **Abhi:** hero ka search box (`.desk-search` in `HeroSection.jsx`) sirf dikhta hai.
 

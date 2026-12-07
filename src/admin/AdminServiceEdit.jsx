@@ -6,6 +6,7 @@ import { listPriceHistory, updateCategory, updateService, watchCatalogForAdmin }
 import { friendlyError, formatDateTime } from '../services/helpers';
 import { formatRupees, servicePath } from '../lib/format';
 import { slugify } from '../data/services';
+import Skeleton from '../components/Skeleton';
 
 /** Live list of every service and category (hidden included) for admin pages. */
 export function useAdminCatalog() {
@@ -41,7 +42,7 @@ export function AdminServiceEdit() {
     return () => { active = false; };
   }, [service?.id, service?.serviceCharge, service?.governmentFee]);
 
-  if (loading) return <p className="admin-no-documents">Loading service…</p>;
+  if (loading) return <Skeleton label="Loading service…" />;
   if (error) return <div className="application-error" role="alert">{error}</div>;
   if (!service) return <section className="admin-panel"><h2>Service not found</h2><Link className="admin-text-button" to="/admin/services"><ArrowLeft size={15}/> Back to services</Link></section>;
 
@@ -161,7 +162,7 @@ export function AdminServiceEdit() {
 
       <section className="admin-price-history">
         <h3><History size={16}/> Price history</h3>
-        {history === null && <p className="admin-no-documents">Loading…</p>}
+        {history === null && <Skeleton label="Loading…" />}
         {history?.length === 0 && <p className="admin-no-documents">No price changes yet.</p>}
         {history?.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Changed on</th><th>Service charge</th><th>Government fee</th></tr></thead><tbody>{history.map(entry => (
           <tr key={entry.id}><td>{formatDateTime(entry.changedAt)}</td><td>{formatRupees(entry.oldServiceCharge) || '—'} → <strong>{formatRupees(entry.newServiceCharge) || '—'}</strong></td><td>{formatRupees(entry.oldGovernmentFee) || '—'} → <strong>{formatRupees(entry.newGovernmentFee) || '—'}</strong></td></tr>
@@ -182,7 +183,7 @@ export function AdminCategoryEdit() {
   const [formError, setFormError] = useState('');
   const category = categories.find(item => item.id === id);
 
-  if (loading) return <p className="admin-no-documents">Loading category…</p>;
+  if (loading) return <Skeleton label="Loading category…" />;
   if (error) return <div className="application-error" role="alert">{error}</div>;
   if (!category) return <section className="admin-panel"><h2>Category not found</h2><Link className="admin-text-button" to="/admin/services"><ArrowLeft size={15}/> Back to services</Link></section>;
 

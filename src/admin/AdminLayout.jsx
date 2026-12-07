@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowUpRight, BriefcaseBusiness, CheckCircle2, FileCheck2, Inbox, KeyRound, Landmark, LogOut, Megaphone, Menu, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, BriefcaseBusiness, CheckCircle2, FileCheck2, Inbox, KeyRound, Landmark, LogOut, Megaphone, Menu, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
 import { watchEnquiries } from '../services/enquiryService';
 import { friendlyError } from '../services/helpers';
 import Brand from '../components/Brand';
@@ -28,6 +28,12 @@ export default function AdminLayout() {
   const { applications, currentUser, logout } = useApp();
   const { pathname } = useLocation();
   const [adminMessage, setAdminMessage] = useState('');
+  // Messages show as a toast that clears itself after 6 seconds (× closes it sooner).
+  useEffect(() => {
+    if (!adminMessage) return undefined;
+    const timer = setTimeout(() => setAdminMessage(''), 6000);
+    return () => clearTimeout(timer);
+  }, [adminMessage]);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   // Enquiries are watched here so the sidebar can show the number of new ones.
   const [enquiries, setEnquiries] = useState(null);
@@ -73,7 +79,8 @@ export default function AdminLayout() {
       {menuOpen && <button type="button" className="admin-menu-backdrop" aria-label="Close menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />}
       <main className="admin-main">
         <header className="admin-topbar"><div><span className="eyebrow">SevaPoint management</span><h1>{current.title}</h1></div><div className="admin-topbar-right"><span className="admin-live"><i/> Development workspace</span><span className="admin-top-avatar">SP</span></div></header>
-        {adminMessage && <div className="admin-feedback" role="status"><CheckCircle2 size={16}/>{adminMessage}<button type="button" onClick={() => setAdminMessage('')} aria-label="Dismiss message">×</button></div>}
+        {/* A string is a confirmation; { type: 'error', text } is shown as an error. */}
+        {adminMessage && <div className={`admin-feedback${adminMessage.type === 'error' ? ' is-error' : ''}`} role={adminMessage.type === 'error' ? 'alert' : 'status'}>{adminMessage.type === 'error' ? <AlertCircle size={16}/> : <CheckCircle2 size={16}/>}{adminMessage.text ?? adminMessage}<button type="button" onClick={() => setAdminMessage('')} aria-label="Dismiss message">×</button></div>}
         <Outlet context={{ setAdminMessage, enquiries, enquiriesError }} />
         <div className="admin-demo-warning"><ShieldCheck size={17}/><p><strong>Development workspace:</strong> Data is saved in the sevapoint-dev Firebase project.{DOCUMENT_STORAGE === 'local' ? ' Uploaded files are still kept in the browser they were uploaded from, so they can only be downloaded on that browser until Cloud Storage is enabled.' : ''} Do not use real customer data until the system is approved for live use.</p></div>
       </main>

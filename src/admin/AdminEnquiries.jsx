@@ -4,6 +4,7 @@ import { Inbox, MessageCircle, Phone, Save } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ENQUIRY_STATUSES, updateEnquiry } from '../services/enquiryService';
 import { formatDateTime, friendlyError } from '../services/helpers';
+import Skeleton from '../components/Skeleton';
 
 const statusClass = { New: 'admin-popular-tag', Replied: 'admin-open-tag', Closed: 'admin-hidden-tag' };
 
@@ -52,7 +53,7 @@ export default function AdminEnquiries() {
         ))}
       </div>
       {enquiriesError && <div className="application-error" role="alert">{enquiriesError}</div>}
-      {enquiries === null && <p className="admin-no-documents">Loading enquiries…</p>}
+      {enquiries === null && <Skeleton label="Loading enquiries…" />}
       {enquiries && !visible.length && <div className="admin-empty"><Inbox size={24}/><strong>No enquiries here</strong><p>New messages from the contact form will appear here.</p></div>}
       <div className="admin-application-list">
         {visible.map(item => (

@@ -8,6 +8,7 @@ import usePolicySettings from '../lib/usePolicySettings';
 import { normalisePhone } from '../services/enquiryService';
 import { formatDateTime, friendlyError } from '../services/helpers';
 import { parseHolidays } from '../lib/workingDays';
+import Skeleton from '../components/Skeleton';
 
 const lines = (value) => String(value || '').split('\n').map(item => item.trim()).filter(Boolean);
 
@@ -141,7 +142,7 @@ function PolicySettings() {
     }
   };
 
-  if (settings.loading) return <section className="admin-panel"><p className="admin-no-documents">Loading policy details…</p></section>;
+  if (settings.loading) return <section className="admin-panel"><Skeleton label="Loading policy details…" /></section>;
   const resolved = resolvePolicyValues(settings.values, business);
   const missingCount = Object.keys(POLICY_FIELDS).filter(key => !resolved[key]).length;
 

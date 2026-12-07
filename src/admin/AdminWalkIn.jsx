@@ -7,6 +7,7 @@ import { createWalkInApplication } from '../services/applicationService';
 import { MAX_FILE_SIZE_TEXT, MAX_FILES, MAX_TOTAL_SIZE_TEXT, prepareFiles, validateFiles } from '../services/documentService';
 import { listCustomers } from '../services/userService';
 import { friendlyError } from '../services/helpers';
+import Skeleton from '../components/Skeleton';
 
 const digitsOf = (value) => String(value || '').replace(/\D/g, '');
 
@@ -122,7 +123,7 @@ export default function AdminWalkIn() {
             <legend>1. Customer</legend>
             {!customer && <>
               <label className="search-box walkin-lookup"><Search size={15}/><span className="sr-only">Find customer</span><input type="search" value={lookup} onChange={event => setLookup(event.target.value)} placeholder="Mobile number, name or email" autoFocus/></label>
-              {customers === null && <p className="status-timeline-empty">Loading customers…</p>}
+              {customers === null && <Skeleton label="Loading customers…" />}
               {matches.length > 0 && <ul className="walkin-matches">{matches.map(item => (
                 <li key={item.id}><button type="button" onClick={() => chooseCustomer(item)}><UserRound size={15}/><span><strong>{item.fullName || 'Unnamed customer'}</strong><small>{item.mobile || 'No mobile'} · {item.email}</small></span><ArrowRight size={14}/></button></li>
               ))}</ul>}

@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowRight, Database, Download, Eye, EyeOff, FileCheck2, FileText, Pencil, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Database, Eye, EyeOff, FileCheck2, FileText, Pencil, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CLOSED_STATUSES } from '../services/applicationService';
 import useOverdue from './useOverdue';
 import { addCategory, addService, hideCategory, hideService, importDefaultCatalog, showService } from '../services/catalogService';
 import { useAdminCatalog } from './AdminServiceEdit';
 import { formatRupees } from '../lib/format';
-import { listDocuments, openDocument } from '../services/documentService';
+import { listDocuments } from '../services/documentService';
+import DocumentButtons from '../components/DocumentButtons';
 import { logAction } from '../services/auditService';
 import { countCustomers } from '../services/userService';
 import { friendlyError } from '../services/helpers';
+import Skeleton from '../components/Skeleton';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 
@@ -59,7 +61,6 @@ export function ApplicationDocuments({ application }) {
   const { currentUser } = useApp();
   const { setAdminMessage } = useOutletContext();
   const [documents, setDocuments] = useState(null);
-  const [opening, setOpening] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -69,25 +70,14 @@ export function ApplicationDocuments({ application }) {
     return () => { active = false; };
   }, [application.id, application.documentCount, setAdminMessage]);
 
-  const open = async (file) => {
-    setOpening(file.id);
-    setAdminMessage('');
-    try {
-      await openDocument(file);
-      logAction(currentUser, 'document.downloaded', { type: 'application', id: application.id }, { documentId: file.id });
-      setAdminMessage(`${file.name} opened.`);
-    } catch (error) {
-      setAdminMessage(friendlyError(error));
-    } finally {
-      setOpening('');
-    }
-  };
+  // Every staff view or download is recorded (who opened which customer's file), so a leak can be traced.
+  const logOpened = (file) => (download) => logAction(currentUser, download ? 'document.downloaded' : 'document.viewed', { type: 'application', id: application.id }, { documentId: file.id });
 
   return (
     <section className="admin-document-panel">
       <div className="admin-document-heading"><div><strong>Customer documents</strong><small>Open the files attached to this application.</small></div><span>{documents ? documents.length : application.documentCount || 0} file(s)</span></div>
-      {documents === null && <p className="admin-no-documents">Loading documents…</p>}
-      {documents?.length > 0 && <div className="admin-document-list">{documents.map(file => <div className="admin-document-row" key={file.id}><span className="admin-document-icon"><FileText size={16}/></span><div className="admin-document-info"><strong>{file.name}</strong><small>{file.type || 'File'} · {file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Size unavailable'} · {file.status}</small></div><button type="button" className="admin-download-button" onClick={() => open(file)} disabled={opening === file.id}><Download size={15}/>{opening === file.id ? 'Opening…' : 'Download'}</button></div>)}</div>}
+      {documents === null && <Skeleton label="Loading documents…" />}
+      {documents?.length > 0 && <div className="admin-document-list">{documents.map(file => <div className="admin-document-row" key={file.id}><span className="admin-document-icon"><FileText size={16}/></span><div className="admin-document-info"><strong>{file.name}</strong><small>{file.type || 'File'} · {file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Size unavailable'} · {file.status}{file.savedDocId ? ' · from the customer’s My documents' : ''}</small></div><DocumentButtons file={file} onError={text => setAdminMessage(text ? { type: 'error', text } : '')} onOpened={logOpened(file)}/></div>)}</div>}
       {documents?.length === 0 && <p className="admin-no-documents">No documents were attached to this application.</p>}
     </section>
   );

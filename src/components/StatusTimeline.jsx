@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { listStatusHistory } from '../services/applicationService';
 import { formatDateTime, friendlyError } from '../services/helpers';
+import Skeleton from './Skeleton';
 
 /**
  * Status history of one application, oldest first.
@@ -20,7 +21,7 @@ export default function StatusTimeline({ applicationId, viewer = 'customer', ref
     return () => { active = false; };
   }, [applicationId, refreshKey]);
 
-  if (entries === null) return <p className="status-timeline-empty" role="status">Loading history…</p>;
+  if (entries === null) return <Skeleton label="Loading history…" />;
   if (error) return <p className="status-timeline-empty">{error}</p>;
   if (!entries.length) return <p className="status-timeline-empty">No status changes yet.</p>;
 

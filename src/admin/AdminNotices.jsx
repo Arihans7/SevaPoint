@@ -5,6 +5,8 @@ import { useApp } from '../context/AppContext';
 import { deleteNotice, NOTICE_CATEGORIES, noticeState, saveNotice, setNoticeVisible, todayISO, watchAllNotices } from '../services/noticeService';
 import { friendlyError } from '../services/helpers';
 import { formatDay } from '../lib/useNotices';
+import Skeleton from '../components/Skeleton';
+import { safeExternalUrl } from '../lib/safeUrl';
 
 const EMPTY = { title: '', category: NOTICE_CATEGORIES[0], summary: '', link: '', lastDate: '', startDate: '', endDate: '', isVisible: true, order: 0 };
 const stateClass = { Live: 'admin-open-tag', Scheduled: 'admin-popular-tag', Expired: 'admin-closed-tag', Hidden: 'admin-hidden-tag' };
@@ -38,6 +40,7 @@ export default function AdminNotices() {
     if (!values.title) { setFormError('Title is required.'); return; }
     if (values.link && !/^https?:\/\/\S+$/i.test(values.link)) { setFormError('The official link must start with http:// or https://'); return; }
     if (values.startDate && values.endDate && values.endDate < values.startDate) { setFormError('"Hide after" date cannot be before the "Show from" date.'); return; }
+    if (values.link && !safeExternalUrl(values.link)) { setFormError('The official link must be a full web address starting with https:// (or http://).'); return; }
     setFormError('');
     setBusy(true);
     try {
@@ -117,7 +120,7 @@ export default function AdminNotices() {
 
       <section className="admin-panel">
         {loadError && <div className="application-error" role="alert">{loadError}</div>}
-        {notices === null && <p className="admin-no-documents">Loading notices…</p>}
+        {notices === null && <Skeleton label="Loading notices…" />}
         {notices?.length === 0 && !loadError && <div className="admin-empty"><Megaphone size={24}/><strong>No notices yet</strong><p>Add a recruitment, exam or scholarship notice to show it on the website.</p></div>}
         {notices?.length > 0 && (
           <div className="admin-table-wrap"><table className="admin-table admin-notice-table is-stack is-notices"><thead><tr><th>Notice</th><th>Last date</th><th>Shown</th><th>Status</th><th></th></tr></thead><tbody>
