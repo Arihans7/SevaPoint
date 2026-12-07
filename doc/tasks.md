@@ -660,7 +660,8 @@ Client ke budget aur maintenance ke hisaab se decide karna.
 ### [ ] T-46 · Alag Environments 🟠 P2 · S
 `sevapoint-dev` aur `sevapoint-prod` alag projects, `.env.development` / `.env.production`, aur `.firebaserc` mein dono aliases. **Asli customer ka data kabhi dev mein nahi.**
 
-### [ ] T-47 · Vercel Deploy + Env Variables 🔴 P1 · S
+### [x] T-47 · Vercel Deploy + Env Variables 🔴 P1 · S ✅ (07 Dec 2026)
+Live: https://seva-point.vercel.app (Arihans ka Vercel account, `main` par push = apne aap deploy). Env variables aur security headers live par check kiye.
 1. Vercel → Project → Settings → Environment Variables mein saare `VITE_FIREBASE_*` aur `VITE_DOCUMENT_STORAGE` daalo, warna live site khulte hi error degi.
 2. Firebase Console → Authentication → Settings → **Authorized domains** mein Vercel ka domain aur asli domain jodo.
 3. `vercel.json` (SPA rewrite) already hai. Deploy ke baad `/services/...` jaisi URL refresh karke check karna.

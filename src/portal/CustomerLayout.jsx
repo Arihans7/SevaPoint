@@ -14,10 +14,10 @@ import AppUpdateBanner from '../components/AppUpdateBanner';
 import OfflineBanner from '../components/OfflineBanner';
 
 const nav = [
-  { to: '/customer/dashboard', label: 'Overview', title: 'Overview', icon: Home },
-  { to: '/customer/applications', label: 'My applications', title: 'My applications', icon: FileCheck2 },
-  { to: '/customer/notifications', label: 'Notifications', title: 'Notifications', icon: Bell },
-  { to: '/customer/profile', label: 'My profile', title: 'My profile', icon: UserRound },
+  { to: '/customer/dashboard', label: 'Overview', short: 'Home', title: 'Overview', icon: Home },
+  { to: '/customer/applications', label: 'My applications', short: 'Requests', title: 'My applications', icon: FileCheck2 },
+  { to: '/customer/notifications', label: 'Notifications', short: 'Alerts', title: 'Notifications', icon: Bell },
+  { to: '/customer/profile', label: 'My profile', short: 'Profile', title: 'My profile', icon: UserRound },
 ];
 
 const titleFor = (pathname) => {
@@ -70,9 +70,9 @@ export default function CustomerLayout() {
       <aside className="cust-sidebar">
         <Brand className="cust-brand" to="/" subtitle="My account" />
         <nav className="cust-nav" aria-label="My account">
-          {nav.map(({ to, label, icon: Icon }) => (
+          {nav.map(({ to, label, short, icon: Icon }) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'active' : '')}>
-              <Icon size={17} aria-hidden="true"/> <span className="cust-nav-label">{label}</span>
+              <Icon size={17} aria-hidden="true"/> <span className="cust-nav-label">{label}</span><span className="cust-nav-short" aria-hidden="true">{short}</span>
               {to === '/customer/applications' && actionCount > 0 && <span className="cust-nav-count is-alert" title="Need your reply">{actionCount}</span>}
               {to === '/customer/notifications' && unread > 0 && <span className="cust-nav-count">{unread}</span>}
             </NavLink>
