@@ -5,6 +5,7 @@ import Brand from './Brand';
 import { isPlaceholder, whatsappLink } from '../lib/business';
 import { useApp } from '../context/AppContext';
 import { safeExternalUrl } from '../lib/safeUrl';
+import { isStaffRole } from '../lib/roles';
 
 const navItems = [
   { to: '/services', label: 'Services' },
@@ -37,7 +38,7 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
-  const accountPath = currentUser ? (currentUser.role === 'admin' ? '/admin/dashboard' : '/customer/dashboard') : '/login';
+  const accountPath = currentUser ? (isStaffRole(currentUser.role) ? '/admin/dashboard' : '/customer/dashboard') : '/login';
   const closeMenu = () => setMenuOpen(false);
   const wa = whatsappLink(site.whatsapp, 'Hello SevaPoint, I need help with a service.');
 

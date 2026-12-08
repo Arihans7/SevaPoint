@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { AlertCircle, ArrowUpRight, BriefcaseBusiness, CheckCircle2, FileCheck2, Inbox, KeyRound, Landmark, LogOut, Megaphone, Menu, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, BriefcaseBusiness, CheckCircle2, FileCheck2, History, Inbox, KeyRound, Landmark, LogOut, Megaphone, Menu, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
 import { watchEnquiries } from '../services/enquiryService';
 import { OPEN_STATUSES } from '../services/applicationService';
 import { friendlyError } from '../services/helpers';
@@ -13,6 +13,7 @@ import IdleWarning from '../components/IdleWarning';
 import EnquiryBell from './EnquiryBell';
 import Skeleton from '../components/Skeleton';
 import { DOCUMENT_STORAGE } from '../services/documentService';
+import { isSuperadminRole, roleLabel } from '../lib/roles';
 
 const ENQUIRY_PAGE = 100;
 
@@ -20,11 +21,13 @@ const adminNav = [
   { to: '/admin/dashboard', label: 'Overview', title: 'Overview', icon: Landmark },
   { to: '/admin/applications', label: 'Applications', title: 'Application requests', icon: FileCheck2 },
   { to: '/admin/customers', label: 'Customers', title: 'Customer directory', icon: UserRound },
-  { to: '/admin/services', label: 'Services', title: 'Service catalogue', icon: BriefcaseBusiness },
   { to: '/admin/enquiries', label: 'Enquiries', title: 'Website enquiries', icon: Inbox },
   { to: '/admin/notices', label: 'Notices', title: 'Jobs & forms notices', icon: Megaphone },
-  { to: '/admin/accounts', label: 'Accounts', title: 'Logins and roles', icon: KeyRound },
-  { to: '/admin/settings', label: 'Settings', title: 'Business details', icon: Settings },
+  // Superadmin only (T-30); the routes are guarded too, and firestore.rules refuse staff writes.
+  { to: '/admin/services', label: 'Services', title: 'Service catalogue', icon: BriefcaseBusiness, superadmin: true },
+  { to: '/admin/accounts', label: 'Staff & accounts', title: 'Staff, logins and roles', icon: KeyRound, superadmin: true },
+  { to: '/admin/audit-log', label: 'Audit log', title: 'Audit log', icon: History, superadmin: true },
+  { to: '/admin/settings', label: 'Settings', title: 'Business details', icon: Settings, superadmin: true },
 ];
 
 /** Admin console shell. Child pages get { setAdminMessage } through the outlet context. */
@@ -49,6 +52,7 @@ export default function AdminLayout() {
   const loadOlderEnquiries = () => setEnquiryPage(size => size + ENQUIRY_PAGE);
   const newEnquiries = (enquiries || []).filter(item => item.status === 'New').length;
   const section = pathname.replace('/admin/categories', '/admin/services');
+  const nav = adminNav.filter(item => !item.superadmin || isSuperadminRole(currentUser?.role));
   const current = adminNav.find(item => section.startsWith(item.to)) || adminNav[0];
   usePageTitle(`Admin · ${current.label}`);
   // Staff screens hold customer data, so they sign out sooner than customers (PRD C-05).
@@ -74,7 +78,7 @@ export default function AdminLayout() {
         </button>
         <div className="admin-sidebar-label">Workspace</div>
         <nav className="admin-nav" id="admin-menu" aria-label="Admin navigation">
-          {adminNav.map(({ to, label, icon: Icon }) => (
+          {nav.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive || section.startsWith(to) ? 'active' : '')} onClick={() => setAdminMessage('')}>
               <Icon size={17}/> {label}
               {to === '/admin/applications' && <span title="Open applications">{applications.filter(item => OPEN_STATUSES.includes(item.status)).length}</span>}
@@ -82,7 +86,7 @@ export default function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="admin-sidebar-bottom"><div className="admin-user-chip"><span className="admin-avatar">SP</span><span><strong>Administrator</strong><small>{currentUser?.email}</small></span></div><div className="admin-account-actions"><button type="button" className="admin-logout" onClick={() => setShowLogoutConfirm(true)} aria-label="Log out"><span>Log out</span> <ArrowUpRight size={15} className="admin-logout-arrow"/><LogOut size={18} className="admin-logout-icon"/></button><EnquiryBell enquiries={enquiries} error={enquiriesError} /></div></div>
+        <div className="admin-sidebar-bottom"><div className="admin-user-chip"><span className="admin-avatar">SP</span><span><strong>{currentUser?.fullName || roleLabel(currentUser?.role)}</strong><small>{roleLabel(currentUser?.role)} · {currentUser?.email}</small></span></div><div className="admin-account-actions"><button type="button" className="admin-logout" onClick={() => setShowLogoutConfirm(true)} aria-label="Log out"><span>Log out</span> <ArrowUpRight size={15} className="admin-logout-arrow"/><LogOut size={18} className="admin-logout-icon"/></button><EnquiryBell enquiries={enquiries} error={enquiriesError} /></div></div>
       </aside>
       {menuOpen && <button type="button" className="admin-menu-backdrop" aria-label="Close menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />}
       <main className="admin-main">

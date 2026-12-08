@@ -7,7 +7,10 @@ service cloud.firestore {
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     // A suspended account (Admin → Customers / Accounts) may still read its data but cannot change anything.
     function active() { return signedIn() && me().get('status', 'active') != 'suspended'; }
-    function isAdmin() { return active() && me().get('role', '') == 'admin'; }
+    // Roles (T-30, src/lib/roles.js): isAdmin = anyone working in the console (staff or superadmin);
+    // isSuper = superadmin only. "admin" is the role of accounts made before 8 Dec 2026 and counts as superadmin.
+    function isAdmin() { return active() && me().get('role', '') in ['staff', 'superadmin', 'admin']; }
+    function isSuper() { return active() && me().get('role', '') in ['superadmin', 'admin']; }
     function app(appId) { return get(/databases/$(database)/documents/applications/$(appId)).data; }
     function ownsApp(appId) { return signedIn() && app(appId).customerId == request.auth.uid; }
     function ownsAppActive(appId) { return active() && app(appId).customerId == request.auth.uid; }
@@ -108,11 +111,13 @@ service cloud.firestore {
                         && request.resource.data.email is string && request.auth.token.email is string
                         && request.resource.data.email.lower() == request.auth.token.email.lower()
                         && profileFieldsOk(request.resource.data))
-                    || (isAdmin() && request.resource.data.role in ['customer', 'admin']
+                    || (isSuper() && request.resource.data.role in ['customer', 'staff', 'superadmin']
                         && request.resource.data.status == 'active');
       // Customers can change only their profile details (never role, status, email or anything else).
       // Keep this list the same as PROFILE_FIELDS in src/services/authService.js.
-      allow update: if isAdmin()
+      // Roles and suspensions: superadmin only, and never on their own account (so one cannot lock themself out).
+      allow update: if (isSuper() && request.resource.data.get('role', 'customer') in ['customer', 'staff', 'superadmin', 'admin']
+                        && !(request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status'])))
                     || (active() && request.auth.uid == uid
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'mobile', 'alternateMobile', 'fatherName',
                              'motherName', 'dateOfBirth', 'gender', 'maritalStatus', 'socialCategory', 'address', 'city', 'taluka', 'district',
@@ -149,14 +154,16 @@ service cloud.firestore {
       }
     }
 
-    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
-    match /services/{id}   { allow read: if true; allow write: if isAdmin(); }
-    // Price changes are kept forever (PRD §6.5): admins can add and read, nobody can edit or delete.
+    // Services, fees and business settings: superadmin only (T-30).
+    match /categories/{id} { allow read: if true; allow write: if isSuper(); }
+    match /services/{id}   { allow read: if true; allow write: if isSuper(); }
+    // Price changes are kept forever (PRD §6.5): superadmin adds, staff can read, nobody can edit or delete.
     match /services/{id}/priceHistory/{entry} {
-      allow read, create: if isAdmin();
+      allow read: if isAdmin();
+      allow create: if isSuper();
       allow update, delete: if false;
     }
-    match /settings/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id}   { allow read: if true; allow write: if isSuper(); }
 
     match /notices/{id} {
       allow read: if resource.data.isVisible == true || isAdmin();
@@ -280,13 +287,13 @@ service cloud.firestore {
     }
 
     match /auditLogs/{id} {
-      // Only admins may write entries marked as an admin action.
+      // Only staff may write entries marked as a staff action. Only the superadmin reads the log (T-32).
       allow create: if signedIn() && request.resource.data.actorId == request.auth.uid
                     && (isAdmin() || request.resource.data.get('actorRole', 'customer') == 'customer')
                     && request.resource.data.keys().hasOnly(['action', 'actorId', 'actorRole', 'targetType', 'targetId', 'details', 'at'])
                     && request.resource.data.action is string && request.resource.data.action.size() <= 60
                     && request.resource.data.at == request.time;
-      allow read: if isAdmin();
+      allow read: if isSuper();
       allow update, delete: if false;
     }
   }

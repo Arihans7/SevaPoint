@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, ArrowRight, FileCheck2, Lock, Plus, Search, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, FileCheck2, Lock, Plus, Search, UserCheck, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { addInternalNote, nextStatusesForAdmin, watchApplication, STATUSES, STATUSES_NEEDING_MESSAGE, updateApplicationByAdmin, watchInternalNotes } from '../services/applicationService';
+import { addInternalNote, assignApplication, nextStatusesForAdmin, watchApplication, STATUSES, STATUSES_NEEDING_MESSAGE, updateApplicationByAdmin, watchInternalNotes } from '../services/applicationService';
 import { formatDateTime } from '../services/helpers';
 import { friendlyError } from '../services/helpers';
 import StatusTimeline from '../components/StatusTimeline';
@@ -10,6 +10,7 @@ import { ApplicationDocuments } from './AdminPages';
 import { formatRupees } from '../lib/format';
 import useOverdue from './useOverdue';
 import Skeleton from '../components/Skeleton';
+import useStaff from './useStaff';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 const PAGE_SIZE = 25;
@@ -41,7 +42,8 @@ const submittedDate = (item) => item.submittedAt || item.createdAt || null;
 
 /** /admin/applications — table with search, quick views and filters kept in the URL. */
 export function AdminApplicationList() {
-  const { applications, dataError, hasOlderApplications, loadOlderApplications } = useApp();
+  const { applications, currentUser, dataError, hasOlderApplications, loadOlderApplications } = useApp();
+  const { staff, nameOf } = useStaff();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -55,6 +57,9 @@ export function AdminApplicationList() {
   const status = params.get('status') || '';
   const from = params.get('from') || '';
   const to = params.get('to') || '';
+  // Handled by: '' anyone, 'me', 'none' (unassigned) or a staff id.
+  const handler = params.get('handler') || '';
+  const handlerId = handler === 'me' ? currentUser?.uid : handler;
 
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
@@ -77,6 +82,8 @@ export function AdminApplicationList() {
       if (!(view === 'all' && status === 'Draft') && !inView(view, item)) return false;
       if (status && item.status !== status) return false;
       if (service && item.service !== service) return false;
+      if (handler === 'none' && item.assignedTo) return false;
+      if (handler && handler !== 'none' && item.assignedTo !== handlerId) return false;
       const date = submittedDate(item);
       if (fromDate && (!date || date < fromDate)) return false;
       if (toDate && (!date || date >= toDate)) return false;
@@ -85,9 +92,9 @@ export function AdminApplicationList() {
       const phone = String(item.mobile || '').replace(/\D/g, '');
       return text.includes(needle) || (digits.length >= 3 && phone.includes(digits));
     });
-  }, [applications, q, view, status, service, from, to, overdueIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [applications, q, view, status, service, from, to, handler, handlerId, overdueIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const anyFilter = q || view !== 'all' || service || status || from || to;
+  const anyFilter = q || view !== 'all' || service || status || from || to || handler;
 
   return (
     <section className="admin-panel">
@@ -104,6 +111,7 @@ export function AdminApplicationList() {
         <label className="search-box admin-service-search"><Search size={15}/><span className="sr-only">Search applications</span><input type="search" value={q} onChange={event => setParam('q', event.target.value)} placeholder="Reference, name or mobile"/></label>
         <label>Service<select value={service} onChange={event => setParam('service', event.target.value)}><option value="">All services</option>{services.map(name => <option key={name}>{name}</option>)}</select></label>
         <label>Status<select value={status} onChange={event => setParam('status', event.target.value)}><option value="">Any status</option>{STATUSES.map(name => <option key={name}>{name}</option>)}</select></label>
+        <label>Handled by<select value={handler} onChange={event => setParam('handler', event.target.value)}><option value="">Anyone</option><option value="me">Me</option><option value="none">Not assigned</option>{staff.filter(user => user.id !== currentUser?.uid).map(user => <option key={user.id} value={user.id}>{user.fullName || user.email}</option>)}</select></label>
         <label>From<input type="date" value={from} max={to || undefined} onChange={event => setParam('from', event.target.value)}/></label>
         <label>To<input type="date" value={to} min={from || undefined} onChange={event => setParam('to', event.target.value)}/></label>
         {anyFilter && <button type="button" className="admin-icon-button" onClick={clearAll}><X size={14}/> Clear filters</button>}
@@ -115,7 +123,7 @@ export function AdminApplicationList() {
           ? <div className="admin-empty"><Search size={24}/><strong>No applications match these filters</strong><button type="button" className="admin-text-button" onClick={clearAll}>Clear filters</button></div>
           : <>
             <p className="admin-result-count">Showing {Math.min(shown, filtered.length)} of {filtered.length}</p>
-            <div className="admin-table-wrap"><table className="admin-table admin-app-table is-stack is-apps"><thead><tr><th>Reference</th><th>Customer</th><th>Service</th><th>Submitted</th><th>Status</th><th><span className="sr-only">Open</span></th></tr></thead><tbody>
+            <div className="admin-table-wrap"><table className="admin-table admin-app-table is-stack is-apps"><thead><tr><th>Reference</th><th>Customer</th><th>Service</th><th>Submitted</th><th>Status</th><th>Handled by</th><th><span className="sr-only">Open</span></th></tr></thead><tbody>
               {filtered.slice(0, shown).map(item => (
                 <tr key={item.id} className="admin-app-row" onClick={() => navigate(`/admin/applications/${item.id}`)}>
                   <td><Link to={`/admin/applications/${item.id}`} onClick={event => event.stopPropagation()}><strong>{item.reference}</strong></Link></td>
@@ -123,6 +131,7 @@ export function AdminApplicationList() {
                   <td>{item.service}</td>
                   <td>{item.submittedAtText}</td>
                   <td><span className={statusClass(item.status)}>{item.status}</span>{overdueIds.has(item.id) && <span className="overdue-badge"><AlertTriangle size={11}/> Overdue</span>}{item.source === 'walk-in' && <small>Walk-in</small>}</td>
+                  <td>{item.assignedTo ? (item.assignedTo === currentUser?.uid ? 'You' : nameOf(item.assignedTo)) : <span className="admin-missing">Not assigned</span>}</td>
                   <td><ArrowRight size={15} aria-hidden="true"/></td>
                 </tr>
               ))}
@@ -149,6 +158,8 @@ export function AdminApplicationDetail() {
   useEffect(() => (isListed ? undefined : watchApplication(id, setSingle, () => setSingle(null))), [id, isListed]);
   const item = listed || single;
   const clock = useOverdue();
+  const { staff, nameOf } = useStaff();
+  const [assigning, setAssigning] = useState(false);
 
   if (!item && single === undefined) return <Skeleton label="Loading application…" />;
   if (!item) {
@@ -178,6 +189,19 @@ export function AdminApplicationDetail() {
     }
   };
 
+  const assign = async (staffId) => {
+    if ((staffId || null) === (item.assignedTo || null)) return;
+    setAssigning(true);
+    try {
+      await assignApplication(item, staffId, currentUser);
+      setAdminMessage(staffId ? `${item.reference} is now handled by ${staffId === currentUser.uid ? 'you' : nameOf(staffId)}.` : `${item.reference} is no longer assigned.`);
+    } catch (error) {
+      setAdminMessage({ type: 'error', text: friendlyError(error) });
+    } finally {
+      setAssigning(false);
+    }
+  };
+
   const fee = (value) => (value === null || value === undefined ? 'Not set' : formatRupees(value));
 
   return (
@@ -194,6 +218,17 @@ export function AdminApplicationDetail() {
           <span><small>Government fee (at applying)</small><strong>{fee(item.governmentFee)}</strong></span>
           <span><small>Due by</small><strong>{dueText(item, clock)}</strong></span>
           {!item.customerId && <span><small>Customer account</small><strong>None (walk-in only)</strong></span>}
+          {item.lastStaffId && <span><small>Last updated by</small><strong>{item.lastStaffId === currentUser.uid ? 'You' : nameOf(item.lastStaffId)}</strong></span>}
+        </div>
+        <div className="admin-assign-row">
+          <label><UserCheck size={15} aria-hidden="true"/> Handled by
+            <select value={item.assignedTo || ''} disabled={assigning} onChange={event => assign(event.target.value || null)}>
+              <option value="">Not assigned</option>
+              {item.assignedTo && !staff.some(user => user.id === item.assignedTo) && <option value={item.assignedTo}>{nameOf(item.assignedTo)}</option>}
+              {staff.map(user => <option key={user.id} value={user.id}>{user.id === currentUser.uid ? `Me (${user.fullName || user.email})` : user.fullName || user.email}</option>)}
+            </select>
+          </label>
+          {item.assignedTo !== currentUser.uid && <button type="button" className="admin-icon-button" disabled={assigning} onClick={() => assign(currentUser.uid)}>Assign to me</button>}
         </div>
         {item.notes && <div className="admin-existing-remark"><strong>Customer’s notes:</strong> {item.notes}</div>}
         {item.formData?.bringToCentre?.length > 0 && <div className="admin-existing-remark"><strong>Customer will bring:</strong> {item.formData.bringToCentre.join('; ')}</div>}

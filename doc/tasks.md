@@ -756,7 +756,14 @@ Sab pass hone ke baad hi asli customers.
 4. Blaze plan milte hi **T-21** Storage → **T-22/T-23** Document review → **T-24** Final documents
 5. Uske baad **T-34** Payments → **T-35** Receipt → **T-38** Notifications
 
-### [ ] T-51 Signup par email OTP (baad mein, Blaze ke baad)
+### [ ] T-51 Email + Mobile OTP verification (Blaze ke baad)
+> **08 Dec 2026 ko user ne tay kiya:** Blaze ke baad sirf do cheezein: (1) **signup par email OTP**, (2) **My profile mein mobile OTP**. Dono mein same popup (6 box, resend timer, galat OTP par shake, "VERIFIED" stamp). OTP se login (T-41 ka step 2) abhi nahi.
+>
+> **Mobile verify (My profile):** mobile number ke paas **"Verify"** button (verify hone par "Verified ✓" badge). Click → Firebase Phone Auth se SMS (`linkWithPhoneNumber` + invisible reCAPTCHA, number `+91` ke saath) → wahi OTP popup → `confirmationResult.confirm(code)`. Phone number Auth account se jud jaata hai (ek number = ek account, Auth khud rokta hai). Profile mein `mobileVerified` rules se tabhi likh sakein jab `request.auth.token.phone_number == '+91' + mobile`. Number badla to `mobileVerified` false aur phir se verify (purana phone `unlink`). Test ke liye Console → Authentication → test phone numbers (bina SMS). Har SMS ka paisa Blaze par.
+>
+> **Email verify (signup):** neeche wala plan (Cloud Functions + Gmail).
+
+#### Email OTP ka plan (07 Dec 2026)
 > Plan 07 Dec 2026 ko tay hua. Firebase email OTP nahi deta, aur OTP browser mein banana asurakshit hai, isliye server chahiye.
 - **Server (Firebase Cloud Functions, Blaze plan; budget alert ₹100):**
   - `sendSignupOtp`: server par random 6 ankon ka OTP; Firestore mein sirf HMAC hash (browser se padhna rules se band); email bhejna.
@@ -775,6 +782,6 @@ Sab pass hone ke baad hi asli customers.
 2. [ ] **`firebase.json` hosting setting:** headers, rewrites, cache (Vercel se Firebase Hosting par jaane ke liye).
 3. [ ] **`doc/handover.md` checklist:** accounts, Blaze, region asia-south1, domain, pehla admin, deploy steps, kharcha, client ko kya dena.
 4. [ ] **DPDP:** consent checkbox + 18+ pushti, consent waapas / account delete request, cookies section, data leak plan.
-5. [ ] **Storage (asia-south1) on**, documents cloud mein (final documents T-24 bhi isi se chalu: `VITE_DOCUMENT_STORAGE=firebase`); **email OTP + stamp animation (T-51)**; Firestore ka automatic backup; documents purane hone par hatane ka niyam.
+5. [ ] **Storage (asia-south1) on**, documents cloud mein (final documents T-24 bhi isi se chalu: `VITE_DOCUMENT_STORAGE=firebase`); **signup par email OTP + My profile mein mobile OTP, same popup + stamp animation (T-51)**; Firestore ka automatic backup; documents purane hone par hatane ka niyam.
 6. [ ] **Status update email/WhatsApp par:** status badalne ya final document aane par customer ko email (OTP wale Gmail setup se, Cloud Function). WhatsApp ke liye Business API (paid) — tab decide karna.
 7. [ ] **SEO/GEO/AEO (T-11)** + **reCAPTCHA / App Check:** permanent domain ke baad.

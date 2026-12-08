@@ -8,6 +8,7 @@ import { logAction } from '../services/auditService';
 import { watchBusinessSettings } from '../services/settingsService';
 import { site } from '../data/site';
 import { friendlyError } from '../services/helpers';
+import { isStaffRole } from '../lib/roles';
 
 const AppContext = createContext(null);
 
@@ -52,7 +53,7 @@ export function AppProvider({ children }) {
     if (!currentUser) return undefined;
     const onError = (error) => { setDataError(friendlyError(error)); setApplicationsLoaded(true); };
     const receive = (list, hasOlder = false) => { setApplications(list); setHasOlderApplications(hasOlder); setApplicationsLoaded(true); };
-    return currentUser.role === 'admin'
+    return isStaffRole(currentUser.role)
       ? watchAllApplications(receive, onError, applicationsPage)
       : watchCustomerApplications(currentUser.uid, receive, onError);
   }, [currentUser?.uid, currentUser?.role, applicationsPage]);
@@ -70,7 +71,7 @@ export function AppProvider({ children }) {
     try {
       const user = await authService.login(email, password);
       setCurrentUser(user);
-      logAction(user, user.role === 'admin' ? 'auth.admin_login' : 'auth.login');
+      logAction(user, isStaffRole(user.role) ? 'auth.admin_login' : 'auth.login');
       return { user };
     } catch (error) { return { error: friendlyError(error) }; }
   }, []);

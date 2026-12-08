@@ -6,6 +6,7 @@ import { CLOSED_STATUSES, watchCustomerApplications } from '../services/applicat
 import { addCustomerNote, listCustomers, setUserStatus, watchCustomerNotes, watchUser } from '../services/userService';
 import { formatDateTime, friendlyError } from '../services/helpers';
 import Skeleton from '../components/Skeleton';
+import { isStaffRole, isSuperadminRole, roleLabel } from '../lib/roles';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 const digitsOf = (value) => String(value || '').replace(/\D/g, '');
@@ -124,7 +125,7 @@ export function AdminCustomerProfile() {
       <Link className="admin-text-button admin-back-link" to="/admin/customers"><ArrowLeft size={15}/> All customers</Link>
       <section className="admin-panel">
         <div className="admin-application-head">
-          <div><span className="admin-reference">{customer.role === 'admin' ? 'STAFF ACCOUNT' : 'CUSTOMER'}</span><h2>{customer.fullName || 'Unnamed customer'}</h2><p>{customer.email}{customer.createdAt ? ` · Joined ${formatDateTime(customer.createdAt)}` : ''}</p></div>
+          <div><span className="admin-reference">{isStaffRole(customer.role) ? `${roleLabel(customer.role).toUpperCase()} ACCOUNT` : 'CUSTOMER'}</span><h2>{customer.fullName || 'Unnamed customer'}</h2><p>{customer.email}{customer.createdAt ? ` · Joined ${formatDateTime(customer.createdAt)}` : ''}</p></div>
           <div className="admin-detail-status">{suspended ? <span className="admin-hidden-tag">Suspended</span> : <span className="admin-open-tag">Active</span>}</div>
         </div>
         <div className="admin-application-meta">
@@ -139,7 +140,8 @@ export function AdminCustomerProfile() {
         </div>
         <div className="admin-customer-actions">
           <Link className="button button-primary" to={`/admin/applications/new?customer=${id}`}><Plus size={15}/> New walk-in for this customer</Link>
-          {!isSelf && customer.role !== 'admin' && <button type="button" className={suspended ? 'button button-outline' : 'button admin-danger-button'} onClick={toggleStatus} disabled={busy}>{busy ? 'Saving…' : suspended ? 'Activate account' : 'Suspend account'}</button>}
+          {/* Suspending is for the superadmin only (T-30); staff accounts are managed on Staff & accounts. */}
+          {!isSelf && !isStaffRole(customer.role) && isSuperadminRole(currentUser.role) && <button type="button" className={suspended ? 'button button-outline' : 'button admin-danger-button'} onClick={toggleStatus} disabled={busy}>{busy ? 'Saving…' : suspended ? 'Activate account' : 'Suspend account'}</button>}
         </div>
         {suspended && <p className="admin-existing-remark">This customer cannot log in or change anything. Their requests stay as they are.</p>}
       </section>

@@ -261,7 +261,9 @@ export async function updateApplicationByAdmin(application, { status, customerRe
   const changing = status !== from;
   if (changing && !nextStatusesForAdmin(from).includes(status)) throw new Error(`An application cannot move from “${from}” to “${status}”.`);
   if (changing && STATUSES_NEEDING_MESSAGE.includes(status) && !message) throw new Error(`Please write a message for the customer explaining “${status}”.`);
-  const update = { status, customerRemark: message, ...(changing ? pauseFields(application, status) : {}), updatedAt: serverTimestamp() };
+  // Who handled it (T-31): the last staff member to update it, and the first one becomes the handler if nobody is assigned.
+  const update = { status, customerRemark: message, ...(changing ? pauseFields(application, status) : {}), lastStaffId: user.uid, updatedAt: serverTimestamp() };
+  if (!application.assignedTo) update.assignedTo = user.uid;
   if (changing && END.includes(status)) update.statusReason = message;
   if (changing) await commitStatusChange(application.id, update, { from, to: status, user, reason: message });
   else await updateDoc(doc(db, 'applications', application.id), update);
@@ -271,6 +273,15 @@ export async function updateApplicationByAdmin(application, { status, customerRe
   if (changing || (message && message !== (application.customerRemark || ''))) {
     await notifyApplicationUpdate(application, { status, message, statusChanged: changing });
   }
+}
+
+/**
+ * Staff: who is handling this application (T-31). `staffId` null = unassigned. Only the id is stored:
+ * the customer can read the application, and staff names are looked up on the admin side.
+ */
+export async function assignApplication(application, staffId, user) {
+  await updateDoc(doc(db, 'applications', application.id), { assignedTo: staffId || null, updatedAt: serverTimestamp() });
+  await logAction(user, 'application.assigned', { type: 'application', id: application.id }, { from: application.assignedTo || null, to: staffId || null });
 }
 
 /** Staff added a final file: count it on the application (so open screens reload) and tell the customer. */
@@ -286,7 +297,7 @@ export async function announceResultDocument(application, label, user) {
   });
 }
 
-/** Status history of one application, oldest first. Staff names are never included. */
+/** Status history of one application, oldest first. Staff names are never stored here (customers can read it). */
 export async function listStatusHistory(applicationId) {
   const snapshot = await getDocs(query(collection(db, 'applications', applicationId, 'statusHistory'), orderBy('at', 'asc')));
   return snapshot.docs.map(fromDoc).map(entry => ({ ...entry, from: normaliseStatus(entry.from), to: normaliseStatus(entry.to) }));

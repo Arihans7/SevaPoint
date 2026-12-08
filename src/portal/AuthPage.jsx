@@ -8,6 +8,7 @@ import { friendlyError } from '../services/helpers';
 import { safeNextPath } from '../lib/storage';
 import OfflineBanner from '../components/OfflineBanner';
 import usePageTitle from '../lib/usePageTitle';
+import { isStaffRole } from '../lib/roles';
 import { MIN_PASSWORD, passwordProblem } from '../lib/password';
 
 /** Login and registration. One login for everyone: admins go to the admin console, customers to their account. `mode` is 'login' | 'register'. */
@@ -70,7 +71,7 @@ export default function AuthPage({ mode }) {
     setBusy(false);
     if (error) { setAuthMessage(error); return; }
     // Admins only follow an /admin link; customers never get sent into /admin.
-    const isAdmin = user.role === 'admin';
+    const isAdmin = isStaffRole(user.role);
     const allowedNext = nextPath && (isAdmin ? nextPath.startsWith('/admin') : !nextPath.startsWith('/admin'));
     navigate(allowedNext ? nextPath : (isAdmin ? '/admin/dashboard' : '/customer/dashboard'), { replace: true });
   };

@@ -47,6 +47,7 @@ const AdminNotices = page(() => import('./admin/AdminNotices'));
 const AdminEnquiries = page(() => import('./admin/AdminEnquiries'));
 const AdminSettings = page(() => import('./admin/AdminSettings'));
 const AdminAccounts = page(() => import('./admin/AdminAccounts'));
+const AdminAuditLog = page(() => import('./admin/AdminAuditLog'));
 
 export default function App() {
   return (
@@ -99,13 +100,15 @@ export default function App() {
           <Route path="applications/:id" element={<AdminApplicationDetail />} />
           <Route path="customers" element={<AdminCustomerList />} />
           <Route path="customers/:id" element={<AdminCustomerProfile />} />
-          <Route path="services" element={<AdminServices />} />
-          <Route path="services/:id/edit" element={<AdminServiceEdit />} />
-          <Route path="categories/:id/edit" element={<AdminCategoryEdit />} />
           <Route path="notices" element={<AdminNotices />} />
           <Route path="enquiries" element={<AdminEnquiries />} />
-          <Route path="settings" element={<AdminSettings />} />
-          <Route path="accounts" element={<AdminAccounts />} />
+          {/* Superadmin only (T-30): staff are sent back to the overview. */}
+          <Route path="services" element={<RequireAuth role="superadmin"><AdminServices /></RequireAuth>} />
+          <Route path="services/:id/edit" element={<RequireAuth role="superadmin"><AdminServiceEdit /></RequireAuth>} />
+          <Route path="categories/:id/edit" element={<RequireAuth role="superadmin"><AdminCategoryEdit /></RequireAuth>} />
+          <Route path="settings" element={<RequireAuth role="superadmin"><AdminSettings /></RequireAuth>} />
+          <Route path="accounts" element={<RequireAuth role="superadmin"><AdminAccounts /></RequireAuth>} />
+          <Route path="audit-log" element={<RequireAuth role="superadmin"><AdminAuditLog /></RequireAuth>} />
         </Route>
       </Routes>
       </Suspense>

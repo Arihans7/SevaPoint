@@ -4,11 +4,12 @@ import { db } from '../firebase/config';
 import { fromDoc } from './helpers';
 import { logAction } from './auditService';
 
-export const ROLES = { customer: 'Customer', admin: 'Admin' };
+import { ROLES } from '../lib/roles.js';
+
+export { ROLES };
 
 const byName = (a, b) => String(a.fullName || a.email).localeCompare(String(b.fullName || b.email));
 
-/** Admin: all customer accounts (users with role "customer"). */
 /** Admin: number of customer accounts. A count query costs 1 read per 1,000 accounts, not 1 per account. */
 export async function countCustomers() {
   const snapshot = await getCountFromServer(query(collection(db, 'users'), where('role', '==', 'customer')));
@@ -20,7 +21,7 @@ export async function listCustomers() {
   return snapshot.docs.map(fromDoc).sort(byName);
 }
 
-/** Admin: every account (customers and admins), live. */
+/** Superadmin: every account (customers and staff), live. */
 export function watchAllUsers(callback, onError) {
   return onSnapshot(collection(db, 'users'), snapshot => callback(snapshot.docs.map(fromDoc).sort(byName)), onError);
 }
@@ -34,6 +35,20 @@ export async function getUser(id) {
   return snapshot.exists() ? fromDoc(snapshot) : null;
 }
 
+const STAFF_ROLES = ['staff', 'superadmin', 'admin'];
+let staffRequest = null;
+/** Staff: everyone who works in the console (for "Handled by" and staff names). One read per staff member, shared by all screens. */
+export function listStaff({ fresh = false } = {}) {
+  if (fresh || !staffRequest) {
+    staffRequest = getDocs(query(collection(db, 'users'), where('role', 'in', STAFF_ROLES))).then(snapshot => snapshot.docs.map(fromDoc).sort(byName));
+    staffRequest.catch(() => { staffRequest = null; });
+  }
+  return staffRequest;
+}
+
+/** After creating a staff account, so the next listStaff() sees it. */
+export const forgetStaffList = () => { staffRequest = null; };
+
 /** Staff-only notes about a customer. */
 export function watchCustomerNotes(id, callback, onError) {
   return onSnapshot(query(collection(db, 'users', id, 'adminNotes'), orderBy('at', 'asc')), snapshot => callback(snapshot.docs.map(fromDoc)), onError);
@@ -44,10 +59,11 @@ export async function addCustomerNote(id, text, actor) {
   await addDoc(collection(db, 'users', id, 'adminNotes'), { text: note.slice(0, 2000), authorId: actor.uid, authorName: actor.fullName || actor.email || 'Staff', at: serverTimestamp() });
 }
 
-/** Admin: changes someone's role. */
+/** Superadmin: changes someone's role (customer, staff or superadmin). */
 export async function setUserRole(user, role, actor) {
   if (!ROLES[role]) throw new Error('Unknown role.');
   await updateDoc(doc(db, 'users', user.id), { role, updatedAt: serverTimestamp() });
+  staffRequest = null;
   logAction(actor, 'user.role_changed', { type: 'user', id: user.id }, { from: user.role, to: role });
 }
 

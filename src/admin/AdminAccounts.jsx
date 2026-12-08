@@ -3,7 +3,9 @@ import { useOutletContext } from 'react-router-dom';
 import { Ban, CheckCircle2, KeyRound, RefreshCw, Search, ShieldCheck, UserPlus, UserRound, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { createAccountByAdmin, sendPasswordReset } from '../services/authService';
-import { ROLES, setUserRole, setUserStatus, watchAllUsers } from '../services/userService';
+import { forgetStaffList, ROLES, setUserRole, setUserStatus, watchAllUsers } from '../services/userService';
+import { OPEN_STATUSES } from '../services/applicationService';
+import { isStaffRole, lastSuperadminProblem, roleKey, roleLabel } from '../lib/roles';
 import { normalisePhone } from '../services/enquiryService';
 import { formatDateTime, friendlyError } from '../services/helpers';
 import Skeleton from '../components/Skeleton';
@@ -16,9 +18,15 @@ const makePassword = () => {
   return Array.from(bytes, b => chars[b % chars.length]).join('');
 };
 
-/** /admin/accounts — create logins (customer or admin), change roles, suspend or re-activate accounts. */
+const ROLE_HELP = {
+  customer: 'Customer: their own requests only.',
+  staff: 'Staff: applications, customers, walk-ins, enquiries and notices. No services, settings, accounts or audit log.',
+  superadmin: 'Superadmin: full access, including fees, settings, accounts and the audit log.',
+};
+
+/** /admin/accounts (superadmin) — staff and customer logins: create, change role, suspend, and who is handling how much. */
 export default function AdminAccounts() {
-  const { currentUser } = useApp();
+  const { currentUser, applications } = useApp();
   const { setAdminMessage } = useOutletContext();
   const [users, setUsers] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -57,6 +65,7 @@ export default function AdminAccounts() {
       if (sendReset) {
         try { await sendPasswordReset(email); resetNote = ' A password-setup email has also been sent.'; } catch { resetNote = ' The password-setup email could not be sent.'; }
       }
+      if (isStaffRole(role)) forgetStaffList();
       setCreated({ fullName, email, password, role });
       setAdminMessage(`${ROLES[role]} account created for ${fullName}.${resetNote}`);
       form.reset();
@@ -74,13 +83,16 @@ export default function AdminAccounts() {
   };
 
   const changeRole = (user, role) => {
-    if (!window.confirm(role === 'admin'
-      ? `Give ${user.fullName || user.email} full admin access? They will be able to see all applications and customer data.`
-      : `Remove admin access from ${user.fullName || user.email}? They will become a customer account.`)) return;
-    run(user.id, () => setUserRole(user, role, currentUser), `${user.fullName || user.email} is now ${role === 'admin' ? 'an admin' : 'a customer'}.`);
+    if (role === roleKey(user.role)) return;
+    const problem = lastSuperadminProblem(users || [], user, { role });
+    if (problem) { setAdminMessage({ type: 'error', text: problem }); return; }
+    if (!window.confirm(`Make ${user.fullName || user.email} ${ROLES[role]}?\n\n${ROLE_HELP[role]}`)) return;
+    run(user.id, () => setUserRole(user, role, currentUser), `${user.fullName || user.email} is now ${ROLES[role]}.`);
   };
 
   const changeStatus = (user, status) => {
+    const problem = lastSuperadminProblem(users || [], user, { status });
+    if (problem) { setAdminMessage({ type: 'error', text: problem }); return; }
     if (status === 'suspended' && !window.confirm(`Suspend ${user.fullName || user.email}? They will not be able to log in until re-activated.`)) return;
     run(user.id, () => setUserStatus(user, status, currentUser), `${user.fullName || user.email} has been ${status === 'suspended' ? 'suspended' : 're-activated'}.`);
   };
@@ -88,15 +100,18 @@ export default function AdminAccounts() {
   const resetPassword = (user) => run(user.id, () => sendPasswordReset(user.email), `A password reset email has been sent to ${user.email}.`);
 
   const needle = search.trim().toLowerCase();
-  const visible = (users || []).filter(user => (roleFilter === 'all' || user.role === roleFilter)
+  const isGroup = (user, filter) => filter === 'all' || (filter === 'staff' ? isStaffRole(user.role) : !isStaffRole(user.role));
+  const visible = (users || []).filter(user => isGroup(user, roleFilter)
     && (!needle || `${user.fullName || ''} ${user.email || ''} ${user.mobile || ''}`.toLowerCase().includes(needle)));
-  const count = (role) => (users || []).filter(user => user.role === role).length;
+  const count = (filter) => (users || []).filter(user => isGroup(user, filter)).length;
+  // Workload: open applications each staff member is handling (from the loaded list).
+  const handling = (id) => applications.filter(item => item.assignedTo === id && OPEN_STATUSES.includes(item.status)).length;
 
   return (
     <>
       <section className="admin-panel">
         <div className="admin-panel-heading">
-          <div><span className="eyebrow">Logins</span><h2>Accounts</h2><p>Everyone signs in on the same login page. Admins are taken to this console, customers to their account. Create logins for staff (admin) or for walk-in customers here.</p></div>
+          <div><span className="eyebrow">Logins</span><h2>Accounts</h2><p>Everyone signs in on the same login page. Staff and superadmins are taken to this console, customers to their account. {ROLE_HELP.staff} {ROLE_HELP.superadmin}</p></div>
           {!creating && <button type="button" className="button button-primary" onClick={() => { setCreating(true); setCreated(null); setFormError(''); }}><UserPlus size={15}/> Create account</button>}
         </div>
 
@@ -118,7 +133,7 @@ export default function AdminAccounts() {
               <legend>New account</legend>
               <div className="admin-edit-grid">
                 <label>Full name<input name="fullName" required maxLength="80" autoComplete="off"/></label>
-                <label>Role<select name="role" defaultValue="customer"><option value="customer">Customer</option><option value="admin">Admin (staff with full access)</option></select></label>
+                <label>Role<select name="role" defaultValue="customer"><option value="customer">Customer</option><option value="staff">Staff</option><option value="superadmin">Superadmin (full access)</option></select></label>
                 <label>Email (used to log in)<input name="email" type="email" required maxLength="120" autoComplete="off"/></label>
                 <label>Mobile<input name="mobile" inputMode="numeric" maxLength="16" placeholder="10-digit mobile (optional)" autoComplete="off"/></label>
                 <label>Temporary password
@@ -140,7 +155,7 @@ export default function AdminAccounts() {
       <section className="admin-panel">
         <div className="admin-account-toolbar">
           <div className="filter-row admin-filter-row" role="group" aria-label="Filter by role">
-            {[['all', `All (${(users || []).length})`], ['admin', `Admins (${count('admin')})`], ['customer', `Customers (${count('customer')})`]].map(([value, label]) => (
+            {[['all', `All (${count('all')})`], ['staff', `Staff (${count('staff')})`], ['customer', `Customers (${count('customer')})`]].map(([value, label]) => (
               <button type="button" key={value} className={roleFilter === value ? 'filter-chip active' : 'filter-chip'} onClick={() => setRoleFilter(value)}>{label}</button>
             ))}
           </div>
@@ -150,20 +165,20 @@ export default function AdminAccounts() {
         {users === null && <Skeleton label="Loading accounts…" />}
         {users && !visible.length && <div className="admin-empty"><UserRound size={24}/><strong>No accounts found</strong></div>}
         {visible.length > 0 && (
-          <div className="admin-table-wrap"><table className="admin-table admin-account-table is-stack is-accounts"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>
+          <div className="admin-table-wrap"><table className="admin-table admin-account-table is-stack is-accounts"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Handling</th><th>Created</th><th></th></tr></thead><tbody>
             {visible.map(user => {
               const isMe = user.id === currentUser?.uid;
               const suspended = user.status === 'suspended';
               return (
                 <tr key={user.id} className={suspended ? 'is-hidden' : ''}>
                   <td><strong>{user.fullName || '—'}{isMe && <em className="admin-you-tag">You</em>}</strong><small>{user.email}{user.mobile ? ` · ${user.mobile}` : ''}</small></td>
-                  <td>{user.role === 'admin' ? <span className="admin-popular-tag"><ShieldCheck size={11}/> Admin</span> : <span className="admin-hidden-tag">Customer</span>}</td>
+                  <td>{isMe
+                    ? <span className={isStaffRole(user.role) ? 'admin-popular-tag' : 'admin-hidden-tag'}>{isStaffRole(user.role) && <ShieldCheck size={11}/>} {roleLabel(user.role)}</span>
+                    : <label className="admin-role-select"><span className="sr-only">Role of {user.fullName || user.email}</span><select value={roleKey(user.role)} disabled={!!busy} onChange={event => changeRole(user, event.target.value)}>{Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}</td>
                   <td>{suspended ? <span className="admin-closed-tag">Suspended</span> : <span className="admin-open-tag">Active</span>}</td>
+                  <td>{isStaffRole(user.role) ? <small>{handling(user.id)} open</small> : <small>—</small>}</td>
                   <td><small>{user.createdAt ? formatDateTime(user.createdAt) : '—'}</small></td>
                   <td className="admin-row-actions">
-                    {!isMe && (user.role === 'admin'
-                      ? <button type="button" className="admin-icon-button" disabled={!!busy} onClick={() => changeRole(user, 'customer')}>Remove admin</button>
-                      : <button type="button" className="admin-icon-button" disabled={!!busy} onClick={() => changeRole(user, 'admin')}><ShieldCheck size={14}/> Make admin</button>)}
                     {!isMe && (suspended
                       ? <button type="button" className="admin-icon-button" disabled={!!busy} onClick={() => changeStatus(user, 'active')}><CheckCircle2 size={14}/> Activate</button>
                       : <button type="button" className="admin-icon-button" disabled={!!busy} onClick={() => changeStatus(user, 'suspended')}><Ban size={14}/> Suspend</button>)}
@@ -174,7 +189,7 @@ export default function AdminAccounts() {
             })}
           </tbody></table></div>
         )}
-        <p className="admin-edit-hint">You cannot remove your own admin access or suspend yourself, so the console is never left without an admin.</p>
+        <p className="admin-edit-hint">You cannot change your own role or suspend yourself, and the last active superadmin cannot be removed, so the console is never left without one. Suspending signs the person out of the website; fully disabling their login needs the Blaze plan (Cloud Functions).</p>
       </section>
     </>
   );
