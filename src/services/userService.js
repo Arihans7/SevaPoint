@@ -16,6 +16,12 @@ export async function countCustomers() {
   return snapshot.data().count;
 }
 
+/** Admin: customer accounts created since `date` (count query). */
+export async function countCustomersSince(date) {
+  const snapshot = await getCountFromServer(query(collection(db, 'users'), where('role', '==', 'customer'), where('createdAt', '>=', date)));
+  return snapshot.data().count;
+}
+
 export async function listCustomers() {
   const snapshot = await getDocs(query(collection(db, 'users'), where('role', '==', 'customer')));
   return snapshot.docs.map(fromDoc).sort(byName);

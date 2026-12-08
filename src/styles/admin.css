@@ -289,3 +289,16 @@
   .admin-document-row.is-review .doc-buttons, .admin-review-actions { margin-left: 42px; }
   .admin-review-actions .doc-button, .admin-document-row.is-review .doc-button { min-height: 40px; }
 }
+
+/* Overview: top services (T-33) */
+.admin-top-services { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.admin-top-services li { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: 14px; }
+.admin-top-services a { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-top-services a:hover { color: var(--brand); }
+.admin-top-bar { display: block; height: 10px; border-radius: 99px; background: var(--neutral-soft); position: relative; overflow: hidden; }
+.admin-top-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--share); border-radius: inherit; background: var(--brand); }
+.admin-top-services strong { font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+@media (max-width: 700px) {
+  .admin-top-services li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .admin-top-bar { grid-column: 1 / -1; grid-row: 2; }
+}

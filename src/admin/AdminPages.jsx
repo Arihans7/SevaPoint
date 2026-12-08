@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { ArrowRight, Check, Database, Eye, EyeOff, FileCheck2, FileText, Pencil, ShieldCheck, Upload, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { announceResultDocument, CLOSED_STATUSES, countSubmittedApplications, reviewDocument } from '../services/applicationService';
+import { announceResultDocument, CLOSED_STATUSES, countSubmittedApplications, countSubmittedSince, OPEN_STATUSES, reviewDocument } from '../services/applicationService';
+import { startOfToday, startOfWeek, topServices } from '../lib/overviewStats';
 import { currentDocuments, REJECT_REASONS } from '../lib/documentReview';
 import useOverdue from './useOverdue';
 import { addCategory, addService, hideCategory, hideService, importDefaultCatalog, showService } from '../services/catalogService';
@@ -12,13 +13,12 @@ import { DOCUMENT_STORAGE, listDocuments, MAX_FILE_SIZE_TEXT, uploadResultDocume
 import { canAddResult, RESULT_LABELS, splitDocuments } from '../lib/resultDocuments';
 import DocumentButtons from '../components/DocumentButtons';
 import { logAction } from '../services/auditService';
-import { countCustomers } from '../services/userService';
+import { countCustomers, countCustomersSince } from '../services/userService';
 import { friendlyError } from '../services/helpers';
 import Skeleton from '../components/Skeleton';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 
-/** Number of customer accounts (a count query, not the whole list); returns { count, loading, error }. */
 /** Total submitted applications, counted on the server (the loaded list holds open ones plus the newest page). */
 function useSubmittedCount() {
   const [count, setCount] = useState(null);
@@ -30,6 +30,18 @@ function useSubmittedCount() {
   return count;
 }
 
+/** A number from a count query (1 read); null while loading or if it fails. */
+function useCount(load) {
+  const [count, setCount] = useState(null);
+  useEffect(() => {
+    let active = true;
+    load().then(value => active && setCount(value)).catch(() => active && setCount(null));
+    return () => { active = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return count;
+}
+
+/** Number of customer accounts (a count query, not the whole list); returns { count, loading, error }. */
 function useCustomerCount() {
   const [state, setState] = useState({ count: 0, loading: true, error: '' });
   useEffect(() => {
@@ -43,7 +55,7 @@ function useCustomerCount() {
 }
 
 export function AdminOverview() {
-  const { applications, dataError } = useApp();
+  const { applications, currentUser, dataError } = useApp();
   const { count: customerCount, loading } = useCustomerCount();
   const submitted = applications.filter(item => item.status !== 'Draft');
   const submittedCount = useSubmittedCount();
@@ -51,6 +63,13 @@ export function AdminOverview() {
   const clock = useOverdue();
   const overdueCount = applications.filter(item => clock.overdue(item)).length;
   const waitingCount = applications.filter(item => item.status === 'Action required').length;
+  const todayCount = useCount(() => countSubmittedSince(startOfToday()));
+  const newCustomers = useCount(() => countCustomersSince(startOfWeek()));
+  const open = applications.filter(item => OPEN_STATUSES.includes(item.status));
+  const mine = open.filter(item => item.assignedTo === currentUser?.uid).length;
+  const unassigned = open.filter(item => !item.assignedTo).length;
+  const monthAgo = new Date(Date.now() - 30 * 86400000);
+  const top = topServices(applications, monthAgo);
   return (
     <>
       <section className="admin-welcome-panel"><div><span className="admin-welcome-kicker">Good to see you</span><h2>Welcome to your workspace.</h2><p>Manage customer service requests and keep the SevaPoint service catalogue up to date.</p></div><div className="admin-welcome-art"><ShieldCheck size={42}/></div></section>
@@ -61,6 +80,17 @@ export function AdminOverview() {
         <article><span>Registered customers</span><strong>{loading ? '…' : customerCount}</strong><small>Customer accounts</small></article>
         <Link className={`admin-stat-link${overdueCount ? ' is-alert' : ''}`} to="/admin/applications?view=overdue"><span>Overdue</span><strong>{overdueCount}</strong><small>{waitingCount ? `${waitingCount} waiting for the customer` : 'Past the processing time'}</small></Link>
       </div>
+      <div className="admin-stat-grid">
+        <Link className="admin-stat-link" to={`/admin/applications?from=${startOfToday().toLocaleDateString('en-CA')}`}><span>Received today</span><strong>{todayCount ?? '…'}</strong><small>Submitted online or at the counter</small></Link>
+        <Link className="admin-stat-link" to="/admin/applications?handler=me"><span>Handled by you</span><strong>{mine}</strong><small>Open requests assigned to you</small></Link>
+        <Link className={`admin-stat-link${unassigned ? ' is-alert' : ''}`} to="/admin/applications?handler=none"><span>Not assigned</span><strong>{unassigned}</strong><small>Open requests nobody has taken</small></Link>
+        <article><span>New customers</span><strong>{newCustomers ?? '…'}</strong><small>Registered this week (from Monday)</small></article>
+      </div>
+      <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">Last 30 days</span><h2>Top services</h2><p>Most requested services among the applications loaded here (every open one and the newest 100).</p></div></div>
+        {top.length
+          ? <ol className="admin-top-services">{top.map(row => <li key={row.name}><Link to={`/admin/applications?service=${encodeURIComponent(row.name)}`}>{row.name}</Link><span className="admin-top-bar" style={{ '--share': `${Math.round((row.count / top[0].count) * 100)}%` }} aria-hidden="true"/><strong>{row.count}</strong></li>)}</ol>
+          : <p className="admin-no-documents">No requests in the last 30 days yet.</p>}
+      </section>
       <section className="admin-panel"><div className="admin-panel-heading"><div><span className="eyebrow">Latest activity</span><h2>Recent applications</h2></div><Link className="admin-text-button" to="/admin/applications">View all <ArrowRight size={15}/></Link></div>
         {submitted.length
           ? <div className="admin-table-wrap"><table className="admin-table is-stack is-apps"><thead><tr><th>Reference</th><th>Customer</th><th>Service</th><th>Submitted</th><th>Status</th></tr></thead><tbody>{submitted.slice(0, 5).map(item => <tr key={item.id}><td><Link to={`/admin/applications/${item.id}`}><strong>{item.reference}</strong></Link></td><td>{item.applicantName || item.customerEmail}<small>{item.customerEmail}</small></td><td>{item.service}</td><td>{item.submittedAtText}</td><td><span className={statusClass(item.status)}>{item.status}</span></td></tr>)}</tbody></table></div>

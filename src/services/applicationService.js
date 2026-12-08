@@ -238,6 +238,12 @@ export async function countSubmittedApplications() {
   return snapshot.data().count;
 }
 
+/** Admin: applications submitted since `date` (count query; drafts have no submittedAt). */
+export async function countSubmittedSince(date) {
+  const snapshot = await getCountFromServer(query(applicationsRef, where('submittedAt', '>=', date)));
+  return snapshot.data().count;
+}
+
 export async function cancelApplication(application, user, reason = 'Cancelled by customer') {
   if (!CUSTOMER_CANCELLABLE.includes(application.status)) throw new Error('This request can no longer be cancelled from your account. Please contact the centre.');
   await commitStatusChange(application.id,
