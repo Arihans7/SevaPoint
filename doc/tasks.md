@@ -56,8 +56,8 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 | T-19 | ✅ Cancel ka reason poochhna | 🟢 P3 | S | — |
 | T-20 | ✅ Duplicate application warning | 🟢 P3 | S | — |
 | T-21 | Cloud Storage chalu karna (files server par) | 🔴 P1 | M | ⛔ Blaze plan |
-| T-22 | Admin: document review (Accept/Reject) | 🔴 P1 | M | T-21 🔥 |
-| T-23 | Customer: rejected document replace | 🔴 P1 | M | T-22 |
+| T-22 | ✅ Admin: document review (Accept/Reject) | 🔴 P1 | M | T-21 🔥 |
+| T-23 | ✅ Customer: rejected document replace | 🔴 P1 | M | T-22 |
 | T-24 | Final documents (admin upload → customer download) | 🔴 P1 | M | T-21 |
 | **Phase 3: Admin ke core features** |||||
 | T-25 | 🟡 Application detail page + filters/search | 🔴 P1 | M | — |
@@ -65,10 +65,10 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 | T-27 | ✅ Walk-in application (counter par) | 🔴 P1 | L | 🔥 |
 | T-28 | ✅ Overdue applications | 🟠 P2 | S | T-02 |
 | T-29 | ✅ Customer profile, suspend, notes | 🟠 P2 | M | 🔥 |
-| T-30 | Roles: Owner, Admin, Staff, Accountant | 🔴 P1 | L | 🔥 |
-| T-31 | Staff management + assignment | 🟠 P2 | M | T-30 |
-| T-32 | Audit log ka admin page | 🟠 P2 | S | — |
-| T-33 | Admin overview mein aur counts | 🟠 P2 | S | — |
+| T-30 | ✅ Roles: Superadmin + Staff | 🔴 P1 | L | 🔥 |
+| T-31 | ✅ Staff management + assignment | 🟠 P2 | M | T-30 |
+| T-32 | ✅ Audit log ka admin page | 🟠 P2 | S | — |
+| T-33 | ✅ Admin overview mein aur counts | 🟠 P2 | S | — |
 | **Phase 4: Payments aur notifications** |||||
 | T-34 | Payment entry (Cash/UPI), charge aur fee alag | 🔴 P1 | L | 🔥 ⛔ |
 | T-35 | Receipt PDF | 🔴 P1 | M | T-34 |
@@ -76,7 +76,7 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 | T-37 | Customer: payments page | 🔴 P1 | S | T-34 |
 | T-38 | ✅ In-app notifications | 🔴 P1 | M | 🔥 |
 | T-39 | Reports aur Excel/CSV export | 🟠 P2 | M | T-34 |
-| T-40 | Service form builder | 🟠 P2 | L | T-02 |
+| T-40 | ✅ Service form builder | 🟠 P2 | L | T-02 |
 | **Phase 5: Login aur security** |||||
 | T-41 | Mobile OTP login/verify | 🔴 P1 | M | ⛔ |
 | T-42 | ✅ Inactivity logout | 🟠 P2 | S | — |
@@ -414,8 +414,10 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-22 · Admin: Document Review 🔴 P1 · M · 🔥
+### [x] T-22 · Admin: Document Review 🔴 P1 · M · 🔥 ✅ (08 Dec 2026)
 **PRD:** A-17
+
+**Ho gaya (08 Dec):** application detail par har file ke saath status (Uploaded / Accepted / Rejected), **Accept** aur **Reject** (reason zaroori: list ya apna). Reject par customer ko naya copy maanga jaata hai: application Submitted / Under review ho to apne aap `Action required` (Submitted se pehle Under review), baad ke status mein sirf message/notification. Har decision audit log mein. Rules: staff sirf review fields badal sakta hai. **Baki:** preview abhi naye tab mein (View); cloud wali files Blaze ke baad.
 
 **Steps:**
 1. Application detail (T-25) mein har document ka preview (image/PDF), aur buttons: **Accept**, **Reject** (reason zaroori), **Replacement maango**.
@@ -426,8 +428,10 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-23 · Customer: Rejected Document Replace 🔴 P1 · M
+### [x] T-23 · Customer: Rejected Document Replace 🔴 P1 · M ✅ (08 Dec 2026)
 **PRD:** C-16
+
+**Ho gaya (08 Dec):** customer ko har file ka status aur reason dikhta hai; "Replace" se nayi file, purani record `Replaced` (+ `replacedBy`, nayi par `replaces`), delete kuch nahi. Phir customer apna reply bhejta hai → `Under review`. Staff ko purani copies "earlier copies" mein dikhti hain.
 
 **Steps:** Customer ko har document ka status aur reject reason dikhe. "Replace" se nayi file upload ho, aur purani `replacedBy` ke saath history mein rahe (delete nahi). Sab theek hone par customer "Resubmit" kare → `Under review`.
 
@@ -498,7 +502,8 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-30 · Roles: Superadmin + Staff (limited access) 🔴 P1 · L · 🔥 · ⏳ Baad mein
+### [x] T-30 · Roles: Superadmin + Staff (limited access) 🔴 P1 · L · 🔥 ✅ (08 Dec 2026)
+**Ho gaya (08 Dec, user ka faisla):** roles `superadmin` aur `staff` (accountant nahi). Purane `admin` accounts superadmin gine jaate hain (`src/lib/roles.js`, rules mein `isSuper()`). Staff: applications (saari), customers (dekhna, notes), walk-in, enquiries, notices. Sirf superadmin: services/fees, settings, Staff & accounts, audit log, customer suspend. Sidebar, routes aur `firestore.rules` teeno mein. Apna role/status khud nahi badal sakte; aakhri active superadmin hataya nahi ja sakta (UI). **Baki:** custom claims (Blaze, Cloud Function).
 **PRD:** A-03, B-04 · **Maang (06 Dec 2026):** ek hi **Superadmin** (poora access); baaki staff ko poora access nahi.
 **Abhi kya hai:** roles sirf `customer` aur `admin`. Admin → **Accounts** (`/admin/accounts`) se account banana, role badalna, suspend karna ho jaata hai, lekin har admin ke paas poora access hai.
 
@@ -523,21 +528,24 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-31 · Staff Management + Assignment 🟠 P2 · M
+### [x] T-31 · Staff Management + Assignment 🟠 P2 · M ✅ (08 Dec 2026)
+**Ho gaya (08 Dec):** "Staff & accounts" page par role dropdown aur har staff ka open kaam (Handling). Application par "Handled by" (assign / Assign to me), list mein column aur filter (Me / Not assigned / naam), "Last updated by". Pehla status update karne wala apne aap handler ban jaata hai. User ke kehne par staff ko **saari** applications dikhti hain. Application mein sirf staff ki id jaati hai (customer naam nahi dekh sakta). **Baki:** Firebase Auth user disable (Blaze, Admin SDK); tab tak Suspend.
 **PRD:** A-12, A-20
 
 **Steps:** `/admin/staff`: owner staff ko invite kare (ya staff register kare aur owner role de), role badle, aur account band kare. Application par "Assign to" dropdown → `assignedTo`. Staff ko sirf apni assigned applications dikhein (T-30 Rules). Account band karne par Firebase Auth user disable ho, jo Admin SDK/Cloud Function se hi hoga.
 
 ---
 
-### [ ] T-32 · Audit Log ka Admin Page 🟠 P2 · S
+### [x] T-32 · Audit Log ka Admin Page 🟠 P2 · S ✅ (08 Dec 2026)
+**Ho gaya (08 Dec):** `/admin/audit-log` (sirf superadmin): kab, kaun, kya, kis par, details; filters action / staff / date (URL mein); ek baar mein 50, "Load older". Nayi indexes `firestore.indexes.json` mein.
 **PRD:** A-22 · **Abhi:** `auditLogs` mein likha jaata hai (login, status change, download), bas dikhta nahi.
 
 **Steps:** `/admin/audit-logs`: kaun, kya, kab, kis cheez par. Filters: action, user, date. Sirf owner/admin. Price change (T-02), payment correction (T-36) aur export (T-39) ke logs bhi jodna.
 
 ---
 
-### [ ] T-33 · Admin Overview mein aur Counts 🟠 P2 · S
+### [x] T-33 · Admin Overview mein aur Counts 🟠 P2 · S ✅ (08 Dec 2026)
+**Ho gaya (08 Dec):** aaj aayi applications, is hafte naye customers (count queries), aapke paas khuli, kisi ko assign nahi, overdue, aur pichhle 30 din ki top 5 services. **Baki:** unpaid/partly paid (T-34 ke baad).
 **PRD:** A-04, A-05
 
 **Steps:** Aaj ki applications, overdue (T-28), unpaid/partly paid (T-34), naye customers (is hafte), aur service ke hisaab se top 5. Charts baad mein (P3). Saare numbers data se nikalne hain, haath se nahi.
@@ -604,7 +612,8 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-40 · Service Form Builder 🟠 P2 · L
+### [x] T-40 · Service Form Builder 🟠 P2 · L ✅ (08 Dec 2026)
+**Ho gaya (08 Dec):** service edit par "Application form questions": short/long text, number, date, email, mobile, dropdown, tick box; required, help text, up/down, remove (max 25). Save par sawal badle tabhi `formVersion + 1`. Customer form mein "About this request", review step aur dono detail pages par jawab. Jawab `formData.answers` mein sawal ke text ke saath, aur `formData.formVersion`. File wala sawal nahi banaya: files ke liye "Required documents" list hai. **Baki:** walk-in form mein ye sawal nahi; top 5 services ke sawal client se lekar bharne hain.
 **PRD:** A-19, C-09 · **Abhi:** saari services ka ek jaisa form (address, notes).
 
 **Steps:**

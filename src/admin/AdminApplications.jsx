@@ -11,6 +11,7 @@ import { formatRupees } from '../lib/format';
 import useOverdue from './useOverdue';
 import Skeleton from '../components/Skeleton';
 import useStaff from './useStaff';
+import { answerText } from '../lib/formFields';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 const PAGE_SIZE = 25;
@@ -230,6 +231,7 @@ export function AdminApplicationDetail() {
           </label>
           {item.assignedTo !== currentUser.uid && <button type="button" className="admin-icon-button" disabled={assigning} onClick={() => assign(currentUser.uid)}>Assign to me</button>}
         </div>
+        {item.formData?.answers?.length > 0 && <dl className="admin-answers" aria-label="Answers to the service's questions">{item.formData.answers.map(answer => <div key={answer.id}><dt>{answer.label}</dt><dd>{answerText(answer.value)}</dd></div>)}</dl>}
         {item.notes && <div className="admin-existing-remark"><strong>Customer’s notes:</strong> {item.notes}</div>}
         {item.formData?.bringToCentre?.length > 0 && <div className="admin-existing-remark"><strong>Customer will bring:</strong> {item.formData.bringToCentre.join('; ')}</div>}
         {item.formData?.documentsSeen?.length > 0 && <div className="admin-existing-remark"><strong>Seen at the counter:</strong> {item.formData.documentsSeen.join('; ')}</div>}

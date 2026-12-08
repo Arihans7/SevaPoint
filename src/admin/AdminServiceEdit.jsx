@@ -7,6 +7,8 @@ import { friendlyError, formatDateTime } from '../services/helpers';
 import { formatRupees, servicePath } from '../lib/format';
 import { slugify } from '../data/services';
 import Skeleton from '../components/Skeleton';
+import FormBuilder from './FormBuilder';
+import { cleanFields, sameFields } from '../lib/formFields';
 
 /** Live list of every service and category (hidden included) for admin pages. */
 export function useAdminCatalog() {
@@ -34,6 +36,9 @@ export function AdminServiceEdit() {
   const [formError, setFormError] = useState('');
   const [history, setHistory] = useState(null);
   const service = services.find(item => item.id === id);
+  // Extra application questions (T-40), edited here and saved with the service.
+  const [fields, setFields] = useState(null);
+  useEffect(() => { if (service && fields === null) setFields(service.formFields || []); }, [service, fields]);
 
   useEffect(() => {
     if (!service) return undefined;
@@ -64,6 +69,8 @@ export function AdminServiceEdit() {
     if (governmentFee !== null && !(governmentFee >= 0)) problems.push('Government fee must be a number, 0 or more.');
     if (processingDays !== null && !(Number.isInteger(processingDays) && processingDays >= 0)) problems.push('Processing days must be a whole number.');
     if (order !== null && !Number.isInteger(order)) problems.push('Display order must be a whole number.');
+    const form = cleanFields(fields || []);
+    if (form.error) problems.push(form.error);
     if (problems.length) { setFormError(problems.join(' ')); return; }
 
     setFormError('');
@@ -89,6 +96,9 @@ export function AdminServiceEdit() {
         isVisible: data.get('isVisible') === 'on',
         popular: data.get('popular') === 'on',
         order: order ?? service.order ?? 0,
+        formFields: form.fields,
+        // Goes up only when the questions really change; each application keeps the version it was filled in with.
+        formVersion: sameFields(form.fields, service.formFields || []) ? (service.formVersion || 0) : (service.formVersion || 0) + 1,
       }, currentUser);
       setAdminMessage(`${name} has been saved.`);
       navigate('/admin/services');
@@ -140,6 +150,12 @@ export function AdminServiceEdit() {
             <label>Processing time (text)<input name="processingTime" defaultValue={service.processingTime || ''} placeholder="e.g. 7–15 working days" maxLength="60"/></label>
             <label>Processing days (working days)<input name="processingDays" type="number" min="0" step="1" defaultValue={service.processingDays ?? ''} placeholder="Used for overdue alerts"/><small>Counted Monday–Saturday, without the holidays in Settings and without days waiting for the customer.</small></label>
           </div>
+        </fieldset>
+
+        <fieldset disabled={saving}>
+          <legend>Application form questions</legend>
+          <p className="admin-edit-hint">Extra questions customers answer when they apply for this service{service.formVersion ? ` (form version ${service.formVersion})` : ''}. Name, mobile, email, address and the documents above are always asked. Applications already sent keep their answers when you change the questions.</p>
+          {fields && <FormBuilder fields={fields} onChange={setFields} disabled={saving}/>}
         </fieldset>
 
         <fieldset disabled={saving}>

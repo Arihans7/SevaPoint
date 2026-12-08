@@ -11,6 +11,7 @@ import usePageTitle from '../lib/usePageTitle';
 import Skeleton from '../components/Skeleton';
 import DocumentButtons from '../components/DocumentButtons';
 import { documentKind } from '../lib/documentKinds';
+import { answerErrors, answersForSaving, answerText, initialAnswers } from '../lib/formFields';
 
 const FIELDS = ['applicantName', 'mobile', 'email', 'address', 'notes'];
 const ACCEPT = '.pdf,.jpg,.jpeg,.png';
@@ -52,6 +53,8 @@ export default function ApplicationPage() {
   const [busy, setBusy] = useState('');
   const [result, setResult] = useState(null);
   const [duplicateOk, setDuplicateOk] = useState(false);
+  const [answers, setAnswers] = useState({});       // the service's extra questions (T-40): only what the customer changed
+  const [answerProblems, setAnswerProblems] = useState({});
   usePageTitle(serviceName ? `Apply: ${serviceName}` : 'Apply');
 
   // Fill the form once: from the draft, or from the customer's profile.
@@ -98,6 +101,9 @@ export default function ApplicationPage() {
     return doc.optional ? 'optional' : 'missing';
   };
   const missing = documentList.filter(doc => statusOf(doc) === 'missing');
+  // Extra questions of this service (T-40); a draft's saved answers fill them in.
+  const questions = service.formFields || [];
+  const answerValues = { ...initialAnswers(questions, draft?.formData?.answers), ...answers };
   const requiredCount = documentList.filter(doc => !doc.optional).length;
   const readyCount = requiredCount - missing.length;
   // Another open request for the same service (PRD C-13). Drafts and finished requests do not count.
@@ -146,7 +152,9 @@ export default function ApplicationPage() {
   const formData = () => ({
     ...Object.fromEntries(FIELDS.map(name => [name, String(values[name] || '').trim()])),
     bringToCentre: bring.filter(name => documentList.some(doc => doc.name === name && statusOf(doc) === 'bring')),
+    ...(questions.length ? { answers: answersForSaving(questions, answerValues), formVersion: service.formVersion || 0 } : {}),
   });
+  const setAnswer = (id, value) => { setAnswers(current => ({ ...current, [id]: value })); setAnswerProblems(current => ({ ...current, [id]: undefined })); };
   const checkFiles = () => {
     const items = newFiles();
     if (existing.length + items.length > MAX_FILES) return `Please attach no more than ${MAX_FILES} files in total.`;
@@ -216,6 +224,13 @@ export default function ApplicationPage() {
       setMessage({ type: 'error', text: 'You already have an open request for this service. Tick the box above if this is a separate, new request.' });
       return;
     }
+    const problems = answerErrors(questions, answerValues);
+    setAnswerProblems(problems);
+    if (Object.keys(problems).length) {
+      setMessage({ type: 'error', text: `Please check: ${questions.filter(field => problems[field.id]).map(field => field.label).join('; ')}.` });
+      document.getElementById(`answer-${Object.keys(problems)[0]}`)?.focus();
+      return;
+    }
     if (missing.length) {
       setMessage({ type: 'error', text: `Please attach or mark “I will bring it” for: ${missing.map(doc => doc.name).join('; ')}.` });
       return;
@@ -277,6 +292,7 @@ export default function ApplicationPage() {
           <div><dt>Address</dt><dd>{values.address || '—'}</dd></div>
           {values.notes && <div><dt>Additional information</dt><dd>{values.notes}</dd></div>}
         </dl>
+        {questions.length > 0 && <><h2>About this request</h2><dl className="application-review-list">{questions.map(field => <div key={field.id}><dt>{field.label}</dt><dd>{answerText(field.type === 'checkbox' ? answerValues[field.id] === true : answerValues[field.id])}</dd></div>)}</dl></>}
         <h2>Documents</h2>
         <dl className="application-review-list">
           {documentList.map(doc => <div key={doc.name}><dt>{doc.name}</dt><dd>{describe(doc)}</dd></div>)}
@@ -326,6 +342,13 @@ export default function ApplicationPage() {
           <label className="portal-field">Mobile number<input name="mobile" type="tel" value={values.mobile} onChange={setValue('mobile')} required maxLength="15"/></label>
           <label className="portal-field">Email address<input name="email" type="email" value={values.email} onChange={setValue('email')}/></label>
           <label className="portal-field portal-field-wide">Current address<textarea name="address" rows="2" value={values.address} onChange={setValue('address')} placeholder="Enter your current address"/></label>
+
+          {questions.length > 0 && (
+            <fieldset className="portal-field-wide application-questions">
+              <legend>About this request</legend>
+              {questions.map(field => <Question key={field.id} field={field} value={answerValues[field.id]} problem={answerProblems[field.id]} onChange={value => setAnswer(field.id, value)}/>)}
+            </fieldset>
+          )}
 
           <fieldset className="portal-field-wide application-docs">
             <legend>Documents</legend>
@@ -384,4 +407,24 @@ export default function ApplicationPage() {
       </section>
     </div>
   </>);
+}
+
+const INPUT_TYPES = { text: 'text', number: 'text', date: 'date', email: 'email', mobile: 'tel' };
+
+/** One extra question of the service's form (T-40). */
+function Question({ field, value, problem, onChange }) {
+  const id = `answer-${field.id}`;
+  const describedBy = [field.help && `${id}-help`, problem && `${id}-error`].filter(Boolean).join(' ') || undefined;
+  const common = { id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy };
+  const help = field.help && <small id={`${id}-help`} className="application-field-hint">{field.help}</small>;
+  const error = problem && <small id={`${id}-error`} className="application-question-error">{problem}</small>;
+  if (field.type === 'checkbox') {
+    return <div className="portal-field portal-field-wide application-question"><label className="application-question-check"><input type="checkbox" {...common} checked={value === true} onChange={event => onChange(event.target.checked)}/> {field.label}{field.required && <span className="application-required"> (required)</span>}</label>{help}{error}</div>;
+  }
+  const wide = field.type === 'textarea' ? ' portal-field-wide' : '';
+  let input;
+  if (field.type === 'textarea') input = <textarea {...common} rows="3" maxLength="500" value={value} onChange={event => onChange(event.target.value)}/>;
+  else if (field.type === 'select') input = <select {...common} value={value} onChange={event => onChange(event.target.value)}><option value="">Choose…</option>{field.options.map(option => <option key={option}>{option}</option>)}</select>;
+  else input = <input {...common} type={INPUT_TYPES[field.type] || 'text'} inputMode={field.type === 'number' || field.type === 'mobile' ? 'numeric' : undefined} maxLength={field.type === 'mobile' ? 10 : 500} value={value} onChange={event => onChange(event.target.value)}/>;
+  return <div className={`portal-field application-question${wide}`}><label htmlFor={id}>{field.label}{!field.required && <small> (optional)</small>}</label>{input}{help}{error}</div>;
 }

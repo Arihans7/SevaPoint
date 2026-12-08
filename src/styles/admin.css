@@ -302,3 +302,20 @@
   .admin-top-services li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
   .admin-top-bar { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Service form builder (T-40) */
+.form-builder-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+.form-builder-item { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.form-builder-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.form-builder-tools { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.form-builder-required { align-self: end; }
+.form-builder-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.form-builder-add select { min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); font: inherit; font-size: 13.5px; }
+.admin-answers { margin: 12px 0 0; display: grid; gap: 6px; }
+.admin-answers div { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 10px; font-size: 14px; }
+.admin-answers dt { color: var(--muted); }
+.admin-answers dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .admin-answers div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .form-builder-tools .admin-icon-button { min-height: 40px; min-width: 40px; }
+}

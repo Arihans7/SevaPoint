@@ -6,6 +6,7 @@ import { changePassword, saveProfile as saveProfileToServer } from '../services/
 import { ACTIVE_STATUSES, cancelApplication, CUSTOMER_CANCELLABLE, replaceDocument, respondToActionRequired } from '../services/applicationService';
 import { listDocuments, MAX_FILE_SIZE_TEXT, prepareFiles } from '../services/documentService';
 import { CUSTOMER_DOC_STATUS, currentDocuments, rejectedDocuments } from '../lib/documentReview';
+import { answerText } from '../lib/formFields';
 import { splitDocuments } from '../lib/resultDocuments';
 import { markAllNotificationsRead, markNotificationRead } from '../services/notificationService';
 import { formatDateTime, friendlyError } from '../services/helpers';
@@ -268,6 +269,7 @@ export function CustomerApplicationDetail() {
               <div><dt>Mobile</dt><dd>{item.mobile || '—'}</dd></div>
               <div><dt>Email</dt><dd>{item.contactEmail || '—'}</dd></div>
               <div><dt>Address</dt><dd>{item.address || '—'}</dd></div>
+              {(item.formData?.answers || []).map(answer => <div key={answer.id}><dt>{answer.label}</dt><dd>{answerText(answer.value)}</dd></div>)}
               {item.notes && <div><dt>Your notes</dt><dd>{item.notes}</dd></div>}
               {item.customerReply && <div><dt>Your last reply</dt><dd>{item.customerReply}</dd></div>}
             </dl>

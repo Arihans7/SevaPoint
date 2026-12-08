@@ -195,7 +195,8 @@ export const getService = async (id) => fromDoc(await getDoc(doc(db, 'services',
 
 /** Editable service fields; anything else in `values` is ignored. */
 const SERVICE_FIELDS = ['code', 'name', 'slug', 'categoryId', 'categoryTitle', 'shortDescription', 'fullDescription', 'serviceCharge', 'governmentFee',
-  'documents', 'eligibility', 'instructions', 'processingTime', 'processingDays', 'dependsOnGovtOffice', 'isOpen', 'isVisible', 'popular', 'order'];
+  'documents', 'eligibility', 'instructions', 'processingTime', 'processingDays', 'dependsOnGovtOffice', 'isOpen', 'isVisible', 'popular', 'order',
+  'formFields', 'formVersion'];
 
 /**
  * Admin: saves a service. A changed charge or fee is written to services/{id}/priceHistory, and the change is audit-logged.
