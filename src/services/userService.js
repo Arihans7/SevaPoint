@@ -1,10 +1,11 @@
 // User accounts for the admin console.
-import { addDoc, collection, doc, getCountFromServer, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, doc, documentId, getCountFromServer, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, startAfter, updateDoc, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { fromDoc } from './helpers';
 import { logAction } from './auditService';
 
 import { ROLES } from '../lib/roles.js';
+import { matchesSearch, searchKeyFor } from '../lib/searchKeys.js';
 
 export { ROLES };
 
@@ -22,14 +23,53 @@ export async function countCustomersSince(date) {
   return snapshot.data().count;
 }
 
-export async function listCustomers() {
-  const snapshot = await getDocs(query(collection(db, 'users'), where('role', '==', 'customer')));
+export const CUSTOMER_PAGE_SIZE = 25;
+const SEARCH_LIMIT = 25;
+const usersRef = collection(db, 'users');
+
+/**
+ * Admin: newest customers, one page at a time. Pass the `cursor` from the last page to get the next.
+ * Reads only one page (never the whole users collection, which grows with every registration).
+ */
+export async function listCustomersPage(cursor = null, pageSize = CUSTOMER_PAGE_SIZE) {
+  const parts = [where('role', '==', 'customer'), orderBy('createdAt', 'desc')];
+  if (cursor) parts.push(startAfter(cursor));
+  parts.push(limit(pageSize));
+  const snapshot = await getDocs(query(usersRef, ...parts));
+  return { list: snapshot.docs.map(fromDoc), cursor: snapshot.docs.at(-1) || null, hasMore: snapshot.size === pageSize };
+}
+
+/**
+ * Admin: accounts matching what staff typed (name, email or mobile), via the searchKeys list
+ * (src/lib/searchKeys.js). One small query. `role` limits it to customers; leave it out for all accounts.
+ */
+export async function searchUsers(text, { role } = {}) {
+  const key = searchKeyFor(text);
+  if (!key) return [];
+  const parts = [where('searchKeys', 'array-contains', key)];
+  if (role) parts.push(where('role', '==', role));
+  const snapshot = await getDocs(query(usersRef, ...parts, limit(SEARCH_LIMIT)));
+  return snapshot.docs.map(fromDoc).filter(user => matchesSearch(user, text)).sort(byName);
+}
+
+/** Admin: suspended customers (few, so one query). */
+export async function listSuspendedCustomers() {
+  const snapshot = await getDocs(query(usersRef, where('role', '==', 'customer'), where('status', '==', 'suspended'), limit(100)));
   return snapshot.docs.map(fromDoc).sort(byName);
 }
 
-/** Superadmin: every account (customers and staff), live. */
-export function watchAllUsers(callback, onError) {
-  return onSnapshot(collection(db, 'users'), snapshot => callback(snapshot.docs.map(fromDoc).sort(byName)), onError);
+/** Admin: these accounts by id (up to 30 per query), e.g. customers with open requests. */
+export async function getUsersByIds(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const chunks = [];
+  for (let i = 0; i < unique.length; i += 30) chunks.push(unique.slice(i, i + 30));
+  const snapshots = await Promise.all(chunks.map(chunk => getDocs(query(usersRef, where(documentId(), 'in', chunk)))));
+  return snapshots.flatMap(snapshot => snapshot.docs.map(fromDoc)).sort(byName);
+}
+
+/** Superadmin: staff and superadmin accounts, live (a handful of documents, not every customer). */
+export function watchStaffAccounts(callback, onError) {
+  return onSnapshot(query(usersRef, where('role', 'in', STAFF_ROLES)), snapshot => callback(snapshot.docs.map(fromDoc).sort(byName)), onError);
 }
 
 /** Admin: one account, live (customer profile page). Calls back with null if it does not exist. */

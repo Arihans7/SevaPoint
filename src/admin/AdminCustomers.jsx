@@ -3,29 +3,54 @@ import { Link, useOutletContext, useParams, useSearchParams } from 'react-router
 import { ArrowLeft, ArrowRight, Lock, Plus, Search, UserRound, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CLOSED_STATUSES, watchCustomerApplications } from '../services/applicationService';
-import { addCustomerNote, listCustomers, setUserStatus, watchCustomerNotes, watchUser } from '../services/userService';
+import { addCustomerNote, countCustomers, getUsersByIds, listCustomersPage, listSuspendedCustomers, setUserStatus, watchCustomerNotes, watchUser } from '../services/userService';
+import useUserSearch from './useUserSearch';
 import { formatDateTime, friendlyError } from '../services/helpers';
 import Skeleton from '../components/Skeleton';
 import { isStaffRole, isSuperadminRole, roleLabel } from '../lib/roles';
 
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
-const digitsOf = (value) => String(value || '').replace(/\D/g, '');
 const place = (c) => [c.city || c.profile?.city, c.district || c.profile?.district, c.state || c.profile?.state].filter(Boolean).join(', ');
 
 /** /admin/customers — registered customers with search and filters (kept in the URL). */
 export function AdminCustomerList() {
   const { applications } = useApp();
-  const [customers, setCustomers] = useState(null);
-  const [error, setError] = useState('');
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
   const show = params.get('show') || 'all';
+  const [total, setTotal] = useState(null);
+  // Newest customers, a page at a time (when nothing is searched or filtered).
+  const [page, setPage] = useState({ list: null, cursor: null, hasMore: false, loading: false });
+  // "Suspended" / "With open requests": loaded only when that filter is picked.
+  const [filtered, setFiltered] = useState({ show: '', list: null });
+  const [error, setError] = useState('');
+  const search = useUserSearch(q, { role: 'customer' });
+  const typed = q.trim().length > 0;
 
+  useEffect(() => { countCustomers().then(setTotal).catch(() => setTotal(null)); }, []);
+
+  const loadPage = async (cursor = null) => {
+    setPage(current => ({ ...current, loading: true }));
+    try {
+      const next = await listCustomersPage(cursor);
+      setPage(current => ({ list: cursor ? [...(current.list || []), ...next.list] : next.list, cursor: next.cursor, hasMore: next.hasMore, loading: false }));
+    } catch (err) {
+      setPage(current => ({ ...current, list: current.list || [], loading: false }));
+      setError(friendlyError(err));
+    }
+  };
+  useEffect(() => { if (!typed && show === 'all' && page.list === null && !page.loading) loadPage(); }, [typed, show]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Customers with an open request: ids from the open applications the console already has loaded.
+  const openIds = useMemo(() => [...new Set(applications.filter(item => item.customerId && item.status !== 'Draft' && !CLOSED_STATUSES.includes(item.status)).map(item => item.customerId))].sort().join(','), [applications]);
   useEffect(() => {
-    let active = true;
-    listCustomers().then(list => active && setCustomers(list)).catch(err => { if (active) { setCustomers([]); setError(friendlyError(err)); } });
-    return () => { active = false; };
-  }, []);
+    if (typed || show === 'all') return undefined;
+    let live = true;
+    setFiltered({ show, list: null });
+    const request = show === 'suspended' ? listSuspendedCustomers() : getUsersByIds(openIds ? openIds.split(',') : []).then(list => list.filter(user => !isStaffRole(user.role)));
+    request.then(list => live && setFiltered({ show, list })).catch(err => { if (live) { setFiltered({ show, list: [] }); setError(friendlyError(err)); } });
+    return () => { live = false; };
+  }, [typed, show, openIds]);
 
   const setParam = (key, value) => { const next = new URLSearchParams(params); if (value && value !== 'all') next.set(key, value); else next.delete(key); setParams(next, { replace: true }); };
   const countsFor = useMemo(() => {
@@ -40,26 +65,34 @@ export function AdminCustomerList() {
     return map;
   }, [applications]);
 
-  const list = (customers || []).filter(customer => {
-    if (show === 'suspended' && customer.status !== 'suspended') return false;
-    if (show === 'open' && !countsFor.get(customer.id)?.open) return false;
-    const needle = q.trim().toLowerCase();
-    if (!needle) return true;
-    const digits = digitsOf(needle);
-    return `${customer.fullName || ''} ${customer.email || ''}`.toLowerCase().includes(needle) || (digits.length >= 3 && digitsOf(customer.mobile).includes(digits));
-  });
+  // What to show: search results (then the filter on top), a filter's own list, or the newest pages.
+  let customers;
+  if (typed) {
+    customers = search.active ? search.results && search.results.filter(customer => {
+      if (show === 'suspended') return customer.status === 'suspended';
+      if (show === 'open') return Boolean(countsFor.get(customer.id)?.open);
+      return true;
+    }) : [];
+  } else if (show !== 'all') {
+    customers = filtered.show === show ? filtered.list : null;
+  } else {
+    customers = page.list;
+  }
+  const list = customers || [];
+  const tooShort = typed && !search.active;
 
   return (
     <section className="admin-panel">
-      <div className="admin-panel-heading"><div><span className="eyebrow">Registered accounts</span><h2>Customers</h2><p>Open a customer to see their details, requests and staff notes, or to suspend the account.</p></div><span className="admin-count-pill">{customers ? customers.length : '…'} customers</span></div>
-      {error && <div className="application-error" role="alert">{error}</div>}
+      <div className="admin-panel-heading"><div><span className="eyebrow">Registered accounts</span><h2>Customers</h2><p>Open a customer to see their details, requests and staff notes, or to suspend the account. Search by name, email or mobile to find anyone quickly.</p></div><span className="admin-count-pill">{total ?? '…'} customers</span></div>
+      {(error || search.error) && <div className="application-error" role="alert">{error || search.error}</div>}
       <div className="admin-app-filters">
         <label className="search-box admin-service-search"><Search size={15}/><span className="sr-only">Search customers</span><input type="search" value={q} onChange={event => setParam('q', event.target.value)} placeholder="Name, email or mobile"/></label>
         <label>Show<select value={show} onChange={event => setParam('show', event.target.value)}><option value="all">All customers</option><option value="open">With open requests</option><option value="suspended">Suspended</option></select></label>
         {(q || show !== 'all') && <button type="button" className="admin-icon-button" onClick={() => setParams({}, { replace: true })}><X size={14}/> Clear</button>}
       </div>
-      {customers === null && <Skeleton label="Loading customers…" />}
-      {customers && (list.length
+      {tooShort && <p className="admin-no-documents">Type at least 2 letters of a name, 4 digits of a mobile number, or a full email.</p>}
+      {!tooShort && customers === null && <Skeleton label={typed ? 'Searching…' : 'Loading customers…'} />}
+      {!tooShort && customers && (list.length
         ? <div className="admin-table-wrap"><table className="admin-table admin-app-table is-stack is-customers"><thead><tr><th>Customer</th><th>Mobile</th><th>Location</th><th>Requests</th><th>Account</th><th><span className="sr-only">Open</span></th></tr></thead><tbody>
           {list.map(customer => {
             const counts = countsFor.get(customer.id) || { total: 0, open: 0 };
@@ -75,7 +108,8 @@ export function AdminCustomerList() {
             );
           })}
         </tbody></table></div>
-        : <div className="admin-empty"><UserRound size={24}/><strong>{customers.length ? 'No customers match' : 'No registered customers yet'}</strong><p>{customers.length ? 'Try another name or number.' : 'Customers who register on the website, or accounts made in Accounts, appear here.'}</p></div>)}
+        : <div className="admin-empty"><UserRound size={24}/><strong>{typed || show !== 'all' ? 'No customers match' : 'No registered customers yet'}</strong><p>{typed || show !== 'all' ? 'Try another name or number. Search looks for the start of a name word, the start of a mobile number, or the whole email.' : 'Customers who register on the website, or accounts made in Accounts, appear here.'}</p></div>)}
+      {!typed && show === 'all' && page.hasMore && <button type="button" className="button button-outline admin-show-more" disabled={page.loading} onClick={() => loadPage(page.cursor)}>{page.loading ? 'Loading…' : 'Load older customers'}</button>}
     </section>
   );
 }

@@ -5,7 +5,9 @@ import { useApp } from '../context/AppContext';
 import { getRequiredDocuments } from '../data/services';
 import { createWalkInApplication } from '../services/applicationService';
 import { MAX_FILE_SIZE_TEXT, MAX_FILES, MAX_TOTAL_SIZE_TEXT, prepareFiles, validateFiles } from '../services/documentService';
-import { listCustomers } from '../services/userService';
+import { getUser } from '../services/userService';
+import { mobileDigits } from '../lib/searchKeys';
+import useUserSearch from './useUserSearch';
 import { friendlyError } from '../services/helpers';
 import Skeleton from '../components/Skeleton';
 
@@ -19,7 +21,6 @@ export default function AdminWalkIn() {
   const [params] = useSearchParams();
   const preselect = params.get('customer');
 
-  const [customers, setCustomers] = useState(null);
   const [lookup, setLookup] = useState('');
   const [customer, setCustomer] = useState(null); // a registered customer, or { isNew: true }
   const [person, setPerson] = useState({ fullName: '', mobile: '', email: '' });
@@ -30,21 +31,17 @@ export default function AdminWalkIn() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // Opened from a customer's profile: start with that customer chosen (one read, that account only).
   useEffect(() => {
+    if (!preselect) return undefined;
     let active = true;
-    listCustomers().then(list => {
-      if (!active) return;
-      setCustomers(list);
-      // Opened from a customer's profile: start with that customer chosen.
-      const chosen = preselect && list.find(item => item.id === preselect);
-      if (chosen) {
-        setCustomer(chosen);
-        setPerson({ fullName: chosen.fullName || '', mobile: chosen.mobile || '', email: chosen.email || '' });
-        setForm(current => ({ ...current, address: current.address || chosen.profile?.address || chosen.address || '' }));
-      }
-    }).catch(err => { if (active) { setCustomers([]); setError(friendlyError(err)); } });
+    getUser(preselect).then(chosen => { if (active && chosen) chooseCustomer(chosen); }).catch(err => active && setError(friendlyError(err)));
     return () => { active = false; };
-  }, [preselect]);
+  }, [preselect]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Find a registered customer on Firestore as staff type (name, mobile or email).
+  const lookupSearch = useUserSearch(customer ? '' : lookup, { role: 'customer' });
+  const matches = (lookupSearch.results || []).slice(0, 8);
 
   const services = useMemo(() => serviceCatalog.flatMap(group => (group.services || [])
     .filter(service => service.id && service.isOpen !== false)
@@ -52,19 +49,11 @@ export default function AdminWalkIn() {
   const service = services.find(item => item.id === serviceId) || null;
   const checklist = service ? (service.documents?.length ? service.documents : getRequiredDocuments(service.name)) : [];
 
-  const matches = useMemo(() => {
-    const needle = lookup.trim().toLowerCase();
-    const digits = digitsOf(needle);
-    if (!customers || needle.length < 3) return [];
-    return customers.filter(item => (digits.length >= 3 && digitsOf(item.mobile).includes(digits))
-      || `${item.fullName || ''} ${item.email || ''}`.toLowerCase().includes(needle)).slice(0, 8);
-  }, [customers, lookup]);
-
-  const chooseCustomer = (item) => {
+  function chooseCustomer(item) {
     setCustomer(item);
     setPerson({ fullName: item.fullName || '', mobile: item.mobile || '', email: item.email || '' });
-    setForm(current => ({ ...current, address: current.address || item.profile?.address || '' }));
-  };
+    setForm(current => ({ ...current, address: current.address || item.address || item.profile?.address || '' }));
+  }
   const startNew = () => {
     setCustomer({ isNew: true });
     const digits = digitsOf(lookup);
@@ -73,9 +62,8 @@ export default function AdminWalkIn() {
   const reset = () => { setCustomer(null); setPerson({ fullName: '', mobile: '', email: '' }); };
 
   // A registered customer with the same mobile already exists: link to that account instead.
-  const sameMobile = customer?.isNew && digitsOf(person.mobile).length >= 10
-    ? (customers || []).find(item => digitsOf(item.mobile).endsWith(digitsOf(person.mobile).slice(-10)))
-    : null;
+  const newMobile = customer?.isNew && digitsOf(person.mobile).length >= 10 ? digitsOf(person.mobile).slice(-10) : '';
+  const sameMobile = useUserSearch(newMobile, { role: 'customer' }).results?.find(item => mobileDigits(item.mobile) === newMobile) || null;
 
   const submit = async (event) => {
     event.preventDefault();
@@ -123,11 +111,13 @@ export default function AdminWalkIn() {
             <legend>1. Customer</legend>
             {!customer && <>
               <label className="search-box walkin-lookup"><Search size={15}/><span className="sr-only">Find customer</span><input type="search" value={lookup} onChange={event => setLookup(event.target.value)} placeholder="Mobile number, name or email" autoFocus/></label>
-              {customers === null && <Skeleton label="Loading customers…" />}
+              {lookupSearch.searching && <Skeleton label="Searching…" />}
               {matches.length > 0 && <ul className="walkin-matches">{matches.map(item => (
                 <li key={item.id}><button type="button" onClick={() => chooseCustomer(item)}><UserRound size={15}/><span><strong>{item.fullName || 'Unnamed customer'}</strong><small>{item.mobile || 'No mobile'} · {item.email}</small></span><ArrowRight size={14}/></button></li>
               ))}</ul>}
-              {lookup.trim().length >= 3 && customers && !matches.length && <p className="status-timeline-empty">No registered customer found.</p>}
+              {lookupSearch.error && <div className="application-error" role="alert">{lookupSearch.error}</div>}
+              {lookupSearch.results && !matches.length && <p className="status-timeline-empty">No registered customer found.</p>}
+              {lookup.trim() && !lookupSearch.active && <p className="application-field-hint">Type 2 letters of a name, 4 digits of a mobile number, or a full email.</p>}
               <button type="button" className="button button-outline" onClick={startNew}>Customer without an account</button>
             </>}
             {customer && <>

@@ -91,7 +91,12 @@ service cloud.firestore {
           && shortText(d, 'gender', 30) && shortText(d, 'maritalStatus', 30) && shortText(d, 'socialCategory', 30)
           && shortText(d, 'address', 500) && shortText(d, 'city', 80) && shortText(d, 'taluka', 80)
           && shortText(d, 'district', 80) && shortText(d, 'state', 80) && shortText(d, 'pincode', 6)
-          && shortText(d, 'education', 80) && shortText(d, 'occupation', 80);
+          && shortText(d, 'education', 80) && shortText(d, 'occupation', 80)
+          && searchKeysOk(d);
+    }
+    // Search keys (src/lib/searchKeys.js): a short list so staff can find an account with one query.
+    function searchKeysOk(d) {
+      return !('searchKeys' in d) || (d.searchKeys is list && d.searchKeys.size() <= 80);
     }
     // Rejecting or cancelling needs a written reason for the customer.
     function hasReason(data) {
@@ -106,13 +111,13 @@ service cloud.firestore {
       allow create: if (signedIn() && request.auth.uid == uid
                         && request.resource.data.role == 'customer'
                         && request.resource.data.status == 'active'
-                        && request.resource.data.keys().hasOnly(['role', 'status', 'fullName', 'mobile', 'email', 'acceptedTermsAt', 'createdAt', 'updatedAt'])
+                        && request.resource.data.keys().hasOnly(['role', 'status', 'fullName', 'mobile', 'email', 'searchKeys', 'acceptedTermsAt', 'createdAt', 'updatedAt'])
                         // The email on the profile is the one they signed up with, never someone else's.
                         && request.resource.data.email is string && request.auth.token.email is string
                         && request.resource.data.email.lower() == request.auth.token.email.lower()
                         && profileFieldsOk(request.resource.data))
                     || (isSuper() && request.resource.data.role in ['customer', 'staff', 'superadmin']
-                        && request.resource.data.status == 'active');
+                        && request.resource.data.status == 'active' && searchKeysOk(request.resource.data));
       // Customers can change only their profile details (never role, status, email or anything else).
       // Keep this list the same as PROFILE_FIELDS in src/services/authService.js.
       // Roles and suspensions: superadmin only, and never on their own account (so one cannot lock themself out).
@@ -121,7 +126,7 @@ service cloud.firestore {
                     || (active() && request.auth.uid == uid
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'mobile', 'alternateMobile', 'fatherName',
                              'motherName', 'dateOfBirth', 'gender', 'maritalStatus', 'socialCategory', 'address', 'city', 'taluka', 'district',
-                             'state', 'pincode', 'education', 'occupation', 'updatedAt'])
+                             'state', 'pincode', 'education', 'occupation', 'searchKeys', 'updatedAt'])
                         && profileFieldsOk(request.resource.data));
       allow delete: if false;
 

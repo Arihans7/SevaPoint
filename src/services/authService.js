@@ -6,6 +6,7 @@ import {
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db, getAccountCreatorAuth } from '../firebase/config';
 import { fromDoc } from './helpers';
+import { buildSearchKeys, searchKeysStale } from '../lib/searchKeys.js';
 
 // Profile fields a customer may edit themselves. role, status and email are managed elsewhere.
 export const PROFILE_FIELDS = ['fullName', 'mobile', 'alternateMobile', 'fatherName', 'motherName', 'dateOfBirth', 'gender', 'maritalStatus', 'socialCategory', 'address', 'city', 'taluka', 'district', 'state', 'pincode', 'education', 'occupation'];
@@ -15,6 +16,10 @@ const userRef = (uid) => doc(db, 'users', uid);
 /** Loads users/{uid} and merges it with the auth account into one plain object. */
 export async function loadUser(firebaseUser) {
   const profile = fromDoc(await getDoc(userRef(firebaseUser.uid)));
+  // Accounts made before search keys existed get them on their next login: one small write, once.
+  if (profile && profile.status !== 'suspended' && searchKeysStale(profile)) {
+    updateDoc(userRef(firebaseUser.uid), { searchKeys: buildSearchKeys(profile) }).catch(() => {});
+  }
   return {
     uid: firebaseUser.uid,
     email: firebaseUser.email,
@@ -52,6 +57,7 @@ export async function register({ fullName, mobile, email, password }) {
     fullName,
     mobile,
     email,
+    searchKeys: buildSearchKeys({ fullName, email, mobile }),
     acceptedTermsAt: serverTimestamp(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -86,7 +92,9 @@ export async function changePassword(currentPassword, newPassword) {
 /** Saves the editable profile fields of the signed-in user. */
 export async function saveProfile(uid, values) {
   const update = Object.fromEntries(PROFILE_FIELDS.map(field => [field, String(values[field] ?? '').trim()]));
-  await updateDoc(userRef(uid), { ...update, updatedAt: serverTimestamp() });
+  // The email is not a profile field: take it from the login (customers can only use their own account).
+  const email = auth.currentUser?.uid === uid ? auth.currentUser.email : '';
+  await updateDoc(userRef(uid), { ...update, searchKeys: buildSearchKeys({ ...update, email }), updatedAt: serverTimestamp() });
   if (auth.currentUser && update.fullName) await updateProfile(auth.currentUser, { displayName: update.fullName });
   return update;
 }
@@ -109,6 +117,7 @@ export async function createAccountByAdmin({ fullName, mobile, email, password, 
     fullName,
     mobile,
     email,
+    searchKeys: buildSearchKeys({ fullName, email, mobile }),
     createdBy: actor?.uid || '',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),

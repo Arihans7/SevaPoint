@@ -3,7 +3,8 @@ import { useOutletContext } from 'react-router-dom';
 import { Ban, CheckCircle2, KeyRound, RefreshCw, Search, ShieldCheck, UserPlus, UserRound, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { createAccountByAdmin, sendPasswordReset } from '../services/authService';
-import { forgetStaffList, ROLES, setUserRole, setUserStatus, watchAllUsers } from '../services/userService';
+import { countCustomers, forgetStaffList, ROLES, setUserRole, setUserStatus, watchStaffAccounts } from '../services/userService';
+import useUserSearch from './useUserSearch';
 import { OPEN_STATUSES } from '../services/applicationService';
 import { isStaffRole, lastSuperadminProblem, roleKey, roleLabel } from '../lib/roles';
 import { normalisePhone } from '../services/enquiryService';
@@ -28,7 +29,10 @@ const ROLE_HELP = {
 export default function AdminAccounts() {
   const { currentUser, applications } = useApp();
   const { setAdminMessage } = useOutletContext();
-  const [users, setUsers] = useState(null);
+  const [staff, setStaff] = useState(null);
+  const [customerTotal, setCustomerTotal] = useState(null);
+  // Role/status changes made here, so search results (fetched once) show them straight away.
+  const [changed, setChanged] = useState({});
   const [loadError, setLoadError] = useState('');
   const [creating, setCreating] = useState(false);
   const [password, setPassword] = useState(makePassword);
@@ -38,7 +42,10 @@ export default function AdminAccounts() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [search, setSearch] = useState('');
 
-  useEffect(() => watchAllUsers(setUsers, error => { setUsers([]); setLoadError(friendlyError(error)); }), []);
+  // Live: only staff and superadmins (a handful). Customers are found by search, never all loaded.
+  useEffect(() => watchStaffAccounts(setStaff, error => { setStaff([]); setLoadError(friendlyError(error)); }), []);
+  useEffect(() => { countCustomers().then(setCustomerTotal).catch(() => setCustomerTotal(null)); }, []);
+  const found = useUserSearch(search);
 
   const create = async (event) => {
     event.preventDefault();
@@ -77,33 +84,37 @@ export default function AdminAccounts() {
     }
   };
 
-  const run = async (key, action, message) => {
+  const run = async (key, action, message, patch) => {
     setBusy(key);
-    try { await action(); setAdminMessage(message); } catch (error) { setAdminMessage(friendlyError(error)); } finally { setBusy(''); }
+    try { await action(); if (patch) setChanged(current => ({ ...current, [key]: { ...current[key], ...patch } })); setAdminMessage(message); } catch (error) { setAdminMessage(friendlyError(error)); } finally { setBusy(''); }
   };
 
   const changeRole = (user, role) => {
     if (role === roleKey(user.role)) return;
-    const problem = lastSuperadminProblem(users || [], user, { role });
+    const problem = lastSuperadminProblem(staff || [], user, { role });
     if (problem) { setAdminMessage({ type: 'error', text: problem }); return; }
     if (!window.confirm(`Make ${user.fullName || user.email} ${ROLES[role]}?\n\n${ROLE_HELP[role]}`)) return;
-    run(user.id, () => setUserRole(user, role, currentUser), `${user.fullName || user.email} is now ${ROLES[role]}.`);
+    run(user.id, () => setUserRole(user, role, currentUser), `${user.fullName || user.email} is now ${ROLES[role]}.`, { role });
   };
 
   const changeStatus = (user, status) => {
-    const problem = lastSuperadminProblem(users || [], user, { status });
+    const problem = lastSuperadminProblem(staff || [], user, { status });
     if (problem) { setAdminMessage({ type: 'error', text: problem }); return; }
     if (status === 'suspended' && !window.confirm(`Suspend ${user.fullName || user.email}? They will not be able to log in until re-activated.`)) return;
-    run(user.id, () => setUserStatus(user, status, currentUser), `${user.fullName || user.email} has been ${status === 'suspended' ? 'suspended' : 're-activated'}.`);
+    run(user.id, () => setUserStatus(user, status, currentUser), `${user.fullName || user.email} has been ${status === 'suspended' ? 'suspended' : 're-activated'}.`, { status });
   };
 
   const resetPassword = (user) => run(user.id, () => sendPasswordReset(user.email), `A password reset email has been sent to ${user.email}.`);
 
   const needle = search.trim().toLowerCase();
   const isGroup = (user, filter) => filter === 'all' || (filter === 'staff' ? isStaffRole(user.role) : !isStaffRole(user.role));
-  const visible = (users || []).filter(user => isGroup(user, roleFilter)
-    && (!needle || `${user.fullName || ''} ${user.email || ''} ${user.mobile || ''}`.toLowerCase().includes(needle)));
-  const count = (filter) => (users || []).filter(user => isGroup(user, filter)).length;
+  // Staff from the live list (filtered here); customers only from a search. Live staff data wins over a search copy.
+  const staffIds = new Set((staff || []).map(user => user.id));
+  const staffMatches = (staff || []).filter(user => !needle || `${user.fullName || ''} ${user.email || ''} ${user.mobile || ''}`.toLowerCase().includes(needle));
+  const searched = (found.results || []).filter(user => !staffIds.has(user.id));
+  const visible = [...staffMatches, ...searched].map(user => ({ ...user, ...changed[user.id] })).filter(user => isGroup(user, roleFilter));
+  const staffCount = staff ? staff.length : '…';
+  const customerHint = roleFilter !== 'staff' && !found.active;
   // Workload: open applications each staff member is handling (from the loaded list).
   const handling = (id) => applications.filter(item => item.assignedTo === id && OPEN_STATUSES.includes(item.status)).length;
 
@@ -155,15 +166,17 @@ export default function AdminAccounts() {
       <section className="admin-panel">
         <div className="admin-account-toolbar">
           <div className="filter-row admin-filter-row" role="group" aria-label="Filter by role">
-            {[['all', `All (${count('all')})`], ['staff', `Staff (${count('staff')})`], ['customer', `Customers (${count('customer')})`]].map(([value, label]) => (
+            {[['all', 'All'], ['staff', `Staff (${staffCount})`], ['customer', `Customers (${customerTotal ?? '…'})`]].map(([value, label]) => (
               <button type="button" key={value} className={roleFilter === value ? 'filter-chip active' : 'filter-chip'} onClick={() => setRoleFilter(value)}>{label}</button>
             ))}
           </div>
           <div className="search-box admin-service-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, email or mobile" aria-label="Search accounts"/></div>
         </div>
         {loadError && <div className="application-error" role="alert">{loadError}</div>}
-        {users === null && <Skeleton label="Loading accounts…" />}
-        {users && !visible.length && <div className="admin-empty"><UserRound size={24}/><strong>No accounts found</strong></div>}
+        {found.error && <div className="application-error" role="alert">{found.error}</div>}
+        {customerHint && <p className="admin-no-documents">To find a customer, search by name (2 letters or more), mobile (4 digits or more) or full email.</p>}
+        {(staff === null || found.searching) && <Skeleton label={found.searching ? 'Searching…' : 'Loading accounts…'} />}
+        {staff && !found.searching && !visible.length && !(customerHint && roleFilter === 'customer') && <div className="admin-empty"><UserRound size={24}/><strong>No accounts found</strong></div>}
         {visible.length > 0 && (
           <div className="admin-table-wrap"><table className="admin-table admin-account-table is-stack is-accounts"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Handling</th><th>Created</th><th></th></tr></thead><tbody>
             {visible.map(user => {
