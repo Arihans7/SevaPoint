@@ -212,6 +212,37 @@ export async function uploadDocuments(applicationId, items, uploadedBy) {
   return records;
 }
 
+/**
+ * Staff: a final file for the customer (certificate, receipt), kind "result". Cloud Storage keeps it under
+ * final/{appId}/ (storage.rules already let only staff write there and only staff or the owner read it).
+ * In "local" mode it stays in this browser, so the customer can open it only after the switch to Cloud Storage.
+ */
+export async function uploadResultDocument(applicationId, file, label, uploadedBy) {
+  const [verified] = await checkBeforeStoring([file]);
+  const ref = doc(collection(db, 'applications', applicationId, 'documents'));
+  let location;
+  if (DOCUMENT_STORAGE === 'firebase') {
+    const path = `final/${applicationId}/${ref.id}-${safeFileName(verified.name)}`;
+    await putInCloudStorage(path, verified);
+    location = { storage: 'firebase', storagePath: path };
+  } else {
+    location = { storage: 'local', localId: await saveLocalDocument(`${applicationId}-RES-${ref.id}`, verified, uploadedBy) };
+  }
+  const record = {
+    name: String(verified.name).slice(0, 200),
+    docType: String(label || '').trim().slice(0, 300) || 'Result document',
+    type: verified.type,
+    size: verified.size,
+    ...location,
+    status: 'Uploaded',
+    kind: 'result',
+    uploadedBy,
+    uploadedAt: serverTimestamp(),
+  };
+  await setDoc(ref, record);
+  return { id: ref.id, ...record };
+}
+
 export async function listDocuments(applicationId) {
   const snapshot = await getDocs(collection(db, 'applications', applicationId, 'documents'));
   return snapshot.docs.map(fromDoc);

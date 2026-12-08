@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Lock, Plus, Search, UserRound, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { CLOSED_STATUSES } from '../services/applicationService';
+import { CLOSED_STATUSES, watchCustomerApplications } from '../services/applicationService';
 import { addCustomerNote, listCustomers, setUserStatus, watchCustomerNotes, watchUser } from '../services/userService';
 import { formatDateTime, friendlyError } from '../services/helpers';
 import Skeleton from '../components/Skeleton';
@@ -82,9 +82,12 @@ export function AdminCustomerList() {
 /** /admin/customers/:id — one customer: details, requests, suspend / activate, staff notes. */
 export function AdminCustomerProfile() {
   const { id } = useParams();
-  const { applications, currentUser } = useApp();
+  const { currentUser } = useApp();
   const { setAdminMessage } = useOutletContext();
   const [customer, setCustomer] = useState(undefined);
+  // This customer's own requests (old ones too), not only what the admin list has loaded.
+  const [applications, setApplications] = useState([]);
+  useEffect(() => watchCustomerApplications(id, setApplications, () => setApplications([])), [id]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 

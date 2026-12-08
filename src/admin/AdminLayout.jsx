@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AlertCircle, ArrowUpRight, BriefcaseBusiness, CheckCircle2, FileCheck2, Inbox, KeyRound, Landmark, LogOut, Megaphone, Menu, Settings, ShieldCheck, UserRound, X } from 'lucide-react';
 import { watchEnquiries } from '../services/enquiryService';
+import { OPEN_STATUSES } from '../services/applicationService';
 import { friendlyError } from '../services/helpers';
 import Brand from '../components/Brand';
 import LogoutModal from '../components/LogoutModal';
@@ -10,7 +11,10 @@ import usePageTitle from '../lib/usePageTitle';
 import useIdleLogout from '../lib/useIdleLogout';
 import IdleWarning from '../components/IdleWarning';
 import EnquiryBell from './EnquiryBell';
+import Skeleton from '../components/Skeleton';
 import { DOCUMENT_STORAGE } from '../services/documentService';
+
+const ENQUIRY_PAGE = 100;
 
 const adminNav = [
   { to: '/admin/dashboard', label: 'Overview', title: 'Overview', icon: Landmark },
@@ -38,7 +42,11 @@ export default function AdminLayout() {
   // Enquiries are watched here so the sidebar can show the number of new ones.
   const [enquiries, setEnquiries] = useState(null);
   const [enquiriesError, setEnquiriesError] = useState('');
-  useEffect(() => watchEnquiries(setEnquiries, error => { setEnquiries([]); setEnquiriesError(friendlyError(error)); }), []);
+  // Every New or Replied enquiry, plus the newest page; "Load older" adds a page.
+  const [enquiryPage, setEnquiryPage] = useState(ENQUIRY_PAGE);
+  const [hasOlderEnquiries, setHasOlderEnquiries] = useState(false);
+  useEffect(() => watchEnquiries((list, hasOlder) => { setEnquiries(list); setHasOlderEnquiries(hasOlder); }, error => { setEnquiries([]); setEnquiriesError(friendlyError(error)); }, enquiryPage), [enquiryPage]);
+  const loadOlderEnquiries = () => setEnquiryPage(size => size + ENQUIRY_PAGE);
   const newEnquiries = (enquiries || []).filter(item => item.status === 'New').length;
   const section = pathname.replace('/admin/categories', '/admin/services');
   const current = adminNav.find(item => section.startsWith(item.to)) || adminNav[0];
@@ -69,7 +77,7 @@ export default function AdminLayout() {
           {adminNav.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive || section.startsWith(to) ? 'active' : '')} onClick={() => setAdminMessage('')}>
               <Icon size={17}/> {label}
-              {to === '/admin/applications' && <span>{applications.length}</span>}
+              {to === '/admin/applications' && <span title="Open applications">{applications.filter(item => OPEN_STATUSES.includes(item.status)).length}</span>}
               {to === '/admin/enquiries' && newEnquiries > 0 && <span className="admin-nav-new">{newEnquiries}</span>}
             </NavLink>
           ))}
@@ -81,7 +89,7 @@ export default function AdminLayout() {
         <header className="admin-topbar"><div><span className="eyebrow">SevaPoint management</span><h1>{current.title}</h1></div><div className="admin-topbar-right"><span className="admin-live"><i/> Development workspace</span><span className="admin-top-avatar">SP</span></div></header>
         {/* A string is a confirmation; { type: 'error', text } is shown as an error. */}
         {adminMessage && <div className={`admin-feedback${adminMessage.type === 'error' ? ' is-error' : ''}`} role={adminMessage.type === 'error' ? 'alert' : 'status'}>{adminMessage.type === 'error' ? <AlertCircle size={16}/> : <CheckCircle2 size={16}/>}{adminMessage.text ?? adminMessage}<button type="button" onClick={() => setAdminMessage('')} aria-label="Dismiss message">×</button></div>}
-        <Outlet context={{ setAdminMessage, enquiries, enquiriesError }} />
+        <Suspense fallback={<Skeleton label="Loading…" />}><Outlet context={{ setAdminMessage, enquiries, enquiriesError, hasOlderEnquiries, loadOlderEnquiries }} /></Suspense>
         <div className="admin-demo-warning"><ShieldCheck size={17}/><p><strong>Development workspace:</strong> Data is saved in the sevapoint-dev Firebase project.{DOCUMENT_STORAGE === 'local' ? ' Uploaded files are still kept in the browser they were uploaded from, so they can only be downloaded on that browser until Cloud Storage is enabled.' : ''} Do not use real customer data until the system is approved for live use.</p></div>
       </main>
       {idle.secondsLeft !== null && <IdleWarning secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => logout()} />}

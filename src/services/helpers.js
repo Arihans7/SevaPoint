@@ -1,6 +1,7 @@
 // Shared helpers for the services layer. Converts Firestore values to plain JavaScript
 // so pages never see Firebase-specific objects.
-import { Timestamp } from 'firebase/firestore';
+import { Timestamp, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { mergeNewestFirst } from '../lib/mergeLists.js';
 
 const toPlain = (value) => {
   if (value instanceof Timestamp) return value.toDate();
@@ -16,6 +17,19 @@ export const fromDoc = (snapshot) => (snapshot.exists() ? { id: snapshot.id, ...
 
 /** Readable date-time, e.g. 'Today, 10:15 am' (src/lib/dates.js). */
 export { formatDateTime } from '../lib/dates.js';
+
+/**
+ * Admin lists: every item whose status is in `openStatuses` (so counts stay right) plus the newest
+ * `pageSize` items. Calls back with (list, hasOlder). Reads only these, not the whole collection.
+ */
+export function watchOpenAndRecent(ref, openStatuses, pageSize, mapDoc, callback, onError) {
+  let open = null;
+  let recent = null;
+  const emit = () => { if (open && recent) callback(mergeNewestFirst(open, recent), recent.length >= pageSize); };
+  const stopOpen = onSnapshot(query(ref, where('status', 'in', openStatuses)), snapshot => { open = snapshot.docs.map(mapDoc); emit(); }, onError);
+  const stopRecent = onSnapshot(query(ref, orderBy('createdAt', 'desc'), limit(pageSize)), snapshot => { recent = snapshot.docs.map(mapDoc); emit(); }, onError);
+  return () => { stopOpen(); stopRecent(); };
+}
 
 /** Maps Firebase error codes to messages a customer can act on. */
 export const friendlyError = (error) => {

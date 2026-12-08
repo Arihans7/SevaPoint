@@ -1,12 +1,12 @@
 // Applications: applications/{id} with statusHistory and documents subcollections.
 import {
-  addDoc, collection, doc, getDocs, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
+  addDoc, collection, doc, getCountFromServer, getDocs, increment, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { logAction } from './auditService';
 import { uploadDocuments } from './documentService';
 import { notify, notifyApplicationUpdate } from './notificationService';
-import { formatDateTime, fromDoc } from './helpers';
+import { formatDateTime, fromDoc, watchOpenAndRecent } from './helpers';
 import { addWorkingDays, endOfDay, pausesOf, workingDaysBetween } from '../lib/workingDays';
 
 // Application workflow (PRD §7). The same rules are enforced in firestore.rules (adminCanMove / customerCanMove).
@@ -38,6 +38,9 @@ export const nextStatusesForAdmin = (status) => ADMIN_TRANSITIONS[normaliseStatu
 
 export const CUSTOMER_CANCELLABLE = ['Draft', 'Submitted', 'Action required'];
 export const CLOSED_STATUSES = ['Completed', 'Closed', 'Rejected', 'Cancelled'];
+/** Submitted and not finished: always loaded in full for the admin. */
+export const OPEN_STATUSES = STATUSES.filter(status => status !== 'Draft' && !CLOSED_STATUSES.includes(status));
+export const ADMIN_PAGE_SIZE = 100;
 /** Statuses where SevaPoint is working on the request (for counts). */
 export const ACTIVE_STATUSES = ['Submitted', 'Under review', 'Action required', 'Accepted for processing', 'In progress'];
 
@@ -218,10 +221,20 @@ export function watchCustomerApplications(uid, callback, onError) {
     snapshot => callback(snapshot.docs.map(toApplication).sort(newestFirst)), onError);
 }
 
-/** Live list of all applications (admin), newest first. */
-export function watchAllApplications(callback, onError) {
-  return onSnapshot(query(applicationsRef, orderBy('createdAt', 'desc')),
-    snapshot => callback(snapshot.docs.map(toApplication)), onError);
+/** Admin, live: every open application plus the newest `pageSize`, newest first. Calls back with (list, hasOlder). */
+export function watchAllApplications(callback, onError, pageSize = ADMIN_PAGE_SIZE) {
+  return watchOpenAndRecent(applicationsRef, OPEN_STATUSES, pageSize, toApplication, callback, onError);
+}
+
+/** Admin, live: one application by id (for an old one outside the loaded list). Calls back with null if it does not exist. */
+export function watchApplication(id, callback, onError) {
+  return onSnapshot(doc(db, 'applications', id), snapshot => callback(snapshot.exists() ? toApplication(snapshot) : null), onError);
+}
+
+/** Admin: how many applications were ever submitted (a count query: 1 read per 1,000). */
+export async function countSubmittedApplications() {
+  const snapshot = await getCountFromServer(query(applicationsRef, where('status', '!=', 'Draft')));
+  return snapshot.data().count;
 }
 
 export async function cancelApplication(application, user, reason = 'Cancelled by customer') {
@@ -258,6 +271,19 @@ export async function updateApplicationByAdmin(application, { status, customerRe
   if (changing || (message && message !== (application.customerRemark || ''))) {
     await notifyApplicationUpdate(application, { status, message, statusChanged: changing });
   }
+}
+
+/** Staff added a final file: count it on the application (so open screens reload) and tell the customer. */
+export async function announceResultDocument(application, label, user) {
+  // increment(): two files added quickly still count as two (no stale number from this screen).
+  await updateDoc(doc(db, 'applications', application.id), { resultCount: increment(1), updatedAt: serverTimestamp() });
+  await logAction(user, 'document.result_added', { type: 'application', id: application.id }, { label });
+  await notify(application.customerId, {
+    type: 'document',
+    title: `${application.reference}: ${label} ready`,
+    body: `Your ${label.toLowerCase()} for ${application.service} is ready. Open the request in My Account to view or download it.`,
+    applicationId: application.id,
+  });
 }
 
 /** Status history of one application, oldest first. Staff names are never included. */
