@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowRight, Database, Eye, EyeOff, FileCheck2, FileText, Pencil, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Database, Eye, EyeOff, FileCheck2, FileText, Pencil, ShieldCheck, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { CLOSED_STATUSES } from '../services/applicationService';
+import { announceResultDocument, CLOSED_STATUSES, countSubmittedApplications } from '../services/applicationService';
 import useOverdue from './useOverdue';
 import { addCategory, addService, hideCategory, hideService, importDefaultCatalog, showService } from '../services/catalogService';
 import { useAdminCatalog } from './AdminServiceEdit';
 import { formatRupees } from '../lib/format';
-import { listDocuments } from '../services/documentService';
+import { DOCUMENT_STORAGE, listDocuments, MAX_FILE_SIZE_TEXT, uploadResultDocument } from '../services/documentService';
+import { canAddResult, RESULT_LABELS, splitDocuments } from '../lib/resultDocuments';
 import DocumentButtons from '../components/DocumentButtons';
 import { logAction } from '../services/auditService';
 import { countCustomers } from '../services/userService';
@@ -17,6 +18,17 @@ import Skeleton from '../components/Skeleton';
 const statusClass = (status) => `application-status status-${String(status).toLowerCase().replaceAll(' ', '-')}`;
 
 /** Number of customer accounts (a count query, not the whole list); returns { count, loading, error }. */
+/** Total submitted applications, counted on the server (the loaded list holds open ones plus the newest page). */
+function useSubmittedCount() {
+  const [count, setCount] = useState(null);
+  useEffect(() => {
+    let active = true;
+    countSubmittedApplications().then(value => active && setCount(value)).catch(() => active && setCount(null));
+    return () => { active = false; };
+  }, []);
+  return count;
+}
+
 function useCustomerCount() {
   const [state, setState] = useState({ count: 0, loading: true, error: '' });
   useEffect(() => {
@@ -33,6 +45,7 @@ export function AdminOverview() {
   const { applications, dataError } = useApp();
   const { count: customerCount, loading } = useCustomerCount();
   const submitted = applications.filter(item => item.status !== 'Draft');
+  const submittedCount = useSubmittedCount();
   const pendingApplications = applications.filter(item => !CLOSED_STATUSES.includes(item.status) && item.status !== 'Draft');
   const clock = useOverdue();
   const overdueCount = applications.filter(item => clock.overdue(item)).length;
@@ -42,7 +55,7 @@ export function AdminOverview() {
       <section className="admin-welcome-panel"><div><span className="admin-welcome-kicker">Good to see you</span><h2>Welcome to your workspace.</h2><p>Manage customer service requests and keep the SevaPoint service catalogue up to date.</p></div><div className="admin-welcome-art"><ShieldCheck size={42}/></div></section>
       {dataError && <div className="application-error" role="alert">{dataError}</div>}
       <div className="admin-stat-grid">
-        <article><span>Total applications</span><strong>{submitted.length}</strong><small>All customer requests</small></article>
+        <article><span>Total applications</span><strong>{submittedCount ?? submitted.length}</strong><small>All customer requests</small></article>
         <article><span>Awaiting action</span><strong>{pendingApplications.length}</strong><small>Requests not yet completed</small></article>
         <article><span>Registered customers</span><strong>{loading ? '…' : customerCount}</strong><small>Customer accounts</small></article>
         <Link className={`admin-stat-link${overdueCount ? ' is-alert' : ''}`} to="/admin/applications?view=overdue"><span>Overdue</span><strong>{overdueCount}</strong><small>{waitingCount ? `${waitingCount} waiting for the customer` : 'Past the processing time'}</small></Link>
@@ -68,17 +81,77 @@ export function ApplicationDocuments({ application }) {
       .then(list => active && setDocuments(list))
       .catch(error => active && (setDocuments([]), setAdminMessage(friendlyError(error))));
     return () => { active = false; };
-  }, [application.id, application.documentCount, setAdminMessage]);
+  }, [application.id, application.documentCount, application.resultCount, setAdminMessage]);
 
   // Every staff view or download is recorded (who opened which customer's file), so a leak can be traced.
   const logOpened = (file) => (download) => logAction(currentUser, download ? 'document.downloaded' : 'document.viewed', { type: 'application', id: application.id }, { documentId: file.id });
 
+  const { submitted, results } = splitDocuments(documents || []);
+  const showMessage = text => setAdminMessage(text ? { type: 'error', text } : '');
+
   return (
+    <>
     <section className="admin-document-panel">
-      <div className="admin-document-heading"><div><strong>Customer documents</strong><small>Open the files attached to this application.</small></div><span>{documents ? documents.length : application.documentCount || 0} file(s)</span></div>
+      <div className="admin-document-heading"><div><strong>Customer documents</strong><small>Open the files attached to this application.</small></div><span>{documents ? submitted.length : application.documentCount || 0} file(s)</span></div>
       {documents === null && <Skeleton label="Loading documents…" />}
-      {documents?.length > 0 && <div className="admin-document-list">{documents.map(file => <div className="admin-document-row" key={file.id}><span className="admin-document-icon"><FileText size={16}/></span><div className="admin-document-info"><strong>{file.name}</strong><small>{file.type || 'File'} · {file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Size unavailable'} · {file.status}{file.savedDocId ? ' · from the customer’s My documents' : ''}</small></div><DocumentButtons file={file} onError={text => setAdminMessage(text ? { type: 'error', text } : '')} onOpened={logOpened(file)}/></div>)}</div>}
-      {documents?.length === 0 && <p className="admin-no-documents">No documents were attached to this application.</p>}
+      {submitted.length > 0 && <div className="admin-document-list">{submitted.map(file => <div className="admin-document-row" key={file.id}><span className="admin-document-icon"><FileText size={16}/></span><div className="admin-document-info"><strong>{file.name}</strong><small>{file.type || 'File'} · {file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Size unavailable'} · {file.status}{file.savedDocId ? ' · from the customer’s My documents' : ''}</small></div><DocumentButtons file={file} onError={showMessage} onOpened={logOpened(file)}/></div>)}</div>}
+      {documents && submitted.length === 0 && <p className="admin-no-documents">No documents were attached to this application.</p>}
+    </section>
+    {documents && (canAddResult(application.status) || results.length > 0) && (
+      <ResultDocuments application={application} results={results} onAdded={record => setDocuments(list => [...(list || []).filter(file => file.id !== record.id), record])} onError={showMessage} logOpened={logOpened} />
+    )}
+    </>
+  );
+}
+
+/** Final files for the customer (certificate, receipt). The customer sees them on their request and gets a notification. */
+function ResultDocuments({ application, results, onAdded, onError, logOpened }) {
+  const { currentUser } = useApp();
+  const { setAdminMessage } = useOutletContext();
+  const [label, setLabel] = useState(RESULT_LABELS[0]);
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [inputKey, setInputKey] = useState(0);
+
+  const upload = async (event) => {
+    event.preventDefault();
+    if (!file || !label.trim()) return;
+    setBusy(true);
+    try {
+      const record = await uploadResultDocument(application.id, file, label, currentUser.uid);
+      onAdded(record);
+      setFile(null);
+      setInputKey(key => key + 1);
+      try {
+        await announceResultDocument(application, record.docType, currentUser);
+        setAdminMessage({ type: 'success', text: `${record.docType} added. The customer has been notified.` });
+      } catch {
+        setAdminMessage({ type: 'error', text: `${record.docType} was added, but the customer could not be notified. Please tell them by phone.` });
+      }
+    } catch (error) {
+      setAdminMessage({ type: 'error', text: friendlyError(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="admin-document-panel admin-result-panel" aria-labelledby={`result-title-${application.id}`}>
+      <div className="admin-document-heading"><div><strong id={`result-title-${application.id}`}>Final documents for the customer</strong><small>The certificate, receipt or copy the customer should keep. They can view and download it from their request.</small></div><span>{results.length} file(s)</span></div>
+      {results.length > 0 && <div className="admin-document-list">{results.map(file => <div className="admin-document-row" key={file.id}><span className="admin-document-icon"><FileCheck2 size={16}/></span><div className="admin-document-info"><strong>{file.docType}</strong><small>{file.name} · {file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Size unavailable'}</small></div><DocumentButtons file={file} onError={onError} onOpened={logOpened(file)}/></div>)}</div>}
+      {canAddResult(application.status) && (
+        <form className="admin-result-form" onSubmit={upload}>
+          <label>Document name
+            <input list={`result-labels-${application.id}`} value={label} onChange={event => setLabel(event.target.value)} maxLength="80" required />
+            <datalist id={`result-labels-${application.id}`}>{RESULT_LABELS.map(item => <option key={item} value={item} />)}</datalist>
+          </label>
+          <label>File <small>PDF, JPG or PNG, up to {MAX_FILE_SIZE_TEXT}</small>
+            <input key={inputKey} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={event => setFile(event.target.files?.[0] || null)} required />
+          </label>
+          <button className="button button-primary" type="submit" disabled={busy || !file}><Upload size={15}/> {busy ? 'Uploading…' : 'Add for customer'}</button>
+          {DOCUMENT_STORAGE === 'local' && <p className="admin-result-note">Development mode: the file stays in this browser, so the customer can open it only after Cloud Storage is switched on (Blaze plan).</p>}
+        </form>
+      )}
     </section>
   );
 }

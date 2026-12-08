@@ -43,6 +43,7 @@ export default function ApplicationPage() {
   const [existing, setExisting] = useState([]);     // files already saved with the draft
   const [savedDocs, setSavedDocs] = useState([]);   // My documents (Aadhaar, photo…), reused automatically
   const [skipSaved, setSkipSaved] = useState({});   // { [document name]: true } when the customer picks another file instead
+  const [checklistOpen, setChecklistOpen] = useState(false); // phones: the checklist starts folded (the Documents section below lists the same items)
   const [saveToProfile, setSaveToProfile] = useState(true); // new files of a known kind also go to My documents
   const [docError, setDocError] = useState('');
   const [consent, setConsent] = useState(false);
@@ -97,6 +98,8 @@ export default function ApplicationPage() {
     return doc.optional ? 'optional' : 'missing';
   };
   const missing = documentList.filter(doc => statusOf(doc) === 'missing');
+  const requiredCount = documentList.filter(doc => !doc.optional).length;
+  const readyCount = requiredCount - missing.length;
   // Another open request for the same service (PRD C-13). Drafts and finished requests do not count.
   const duplicates = applications.filter(app => app.id !== draftId && app.status !== 'Draft' && !CLOSED_STATUSES.includes(app.status)
     && (service.id && app.serviceId ? app.serviceId === service.id : app.service === service.name));
@@ -246,7 +249,7 @@ export default function ApplicationPage() {
         <CheckCircle2 size={34}/>
         <h2>Request submitted</h2>
         <p>Your reference number is <strong>{result.referenceNo}</strong>. Keep it for any call or visit. You will see every update in My Account.</p>
-        {bring.length > 0 && <p>Please bring these to the centre: {bring.join('; ')}.</p>}
+        {bring.length > 0 && <div className="submitted-bring"><p><strong>Please bring these to the centre:</strong></p><ul>{bring.map(item => <li key={item}>{item}</li>)}</ul></div>}
         <div className="portal-form-actions"><Link className="button button-primary" to="/customer/dashboard">Go to My Account <ArrowRight size={16}/></Link><Link className="button button-outline" to="/customer/apply">Apply for another service</Link></div>
       </section>
     </>);
@@ -301,10 +304,13 @@ export default function ApplicationPage() {
     <Link className="application-back" to={draft ? '/customer/applications' : '/customer/apply'}>← {draft ? 'My applications' : 'Back to services'}</Link>
     {heading}
     <div className="application-layout">
-      <aside className="requirements-card">
+      <aside className={`requirements-card${checklistOpen ? ' is-open' : ''}`}>
         <div className="requirements-title"><span><FileCheck2 size={19}/></span><div><h2>Document checklist</h2><p>{missing.length ? `${missing.length} required item${missing.length === 1 ? '' : 's'} still to attach or mark.` : 'All required items are covered.'}</p></div></div>
+        <button type="button" className="requirements-toggle" aria-expanded={checklistOpen} aria-controls="requirements-body" onClick={() => setChecklistOpen(open => !open)}>{checklistOpen ? 'Hide the list' : `Show all ${documentList.length} documents`}</button>
+        <div id="requirements-body" className="requirements-body">
         <ul>{documentList.map((doc, index) => <li key={doc.name} className={`doc-check doc-${statusOf(doc)}`}><span>{String(index + 1).padStart(2, '0')}</span>{doc.name}{doc.optional && <small> (optional)</small>}</li>)}</ul>
         <div className="requirements-note"><ShieldCheck size={16}/><p>This is a general guidance checklist. Exact requirements, formats, eligibility and fees can change by department and applicant category. Confirm the latest official requirements with SevaPoint before submitting.</p></div>
+        </div>
       </aside>
       <section className="application-form-card">
         <div className="application-form-heading"><div className="eyebrow">Your details</div><h2>Applicant information</h2><p>We have filled in details from your profile where available. You can edit them for this request.</p></div>
@@ -363,7 +369,11 @@ export default function ApplicationPage() {
           <label className="portal-field portal-field-wide">Additional information (optional)<textarea name="notes" rows="3" value={values.notes} onChange={setValue('notes')} maxLength="1000" placeholder="Any details SevaPoint should know about this request"/></label>
           <div className="portal-field-wide">{flash}</div>
           <div className="portal-form-actions">
-            <p>{missing.length ? `Still needed: ${missing.length} required document${missing.length === 1 ? '' : 's'}.` : 'Next you can review everything before submitting.'}</p>
+            <div className="application-doc-progress">
+              {requiredCount > 0 && <p><strong>{readyCount} of {requiredCount}</strong> required documents ready{missing.length ? ` · ${missing.length} still needed` : ''}</p>}
+              {requiredCount > 0 && <progress max={requiredCount} value={readyCount} aria-label="Required documents ready">{readyCount} of {requiredCount}</progress>}
+              <p>{missing.length ? 'Attach a file or tick “I will bring it to the centre” for each one.' : 'Next you can review everything before submitting.'}</p>
+            </div>
             <div className="application-actions">
               {draft && <button type="button" className="application-discard" disabled={Boolean(busy)} onClick={discardDraft}>{busy === 'discard' ? 'Discarding…' : 'Discard draft'}</button>}
               <button type="button" className="button button-outline" disabled={Boolean(busy)} onClick={() => persist(false)}>{busy === 'draft' ? 'Saving…' : 'Save as draft'}</button>

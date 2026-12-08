@@ -71,8 +71,8 @@ function NoticeRow({ n, hidden = false }) {
       </div>
       <div className="sp-notice-end">
           {safeExternalUrl(n.link)
-          ? <a className="sp-notice-link" href={safeExternalUrl(n.link)} tabIndex={hidden ? -1 : undefined} target="_blank" rel="noopener noreferrer" aria-label={`Official notice: ${n.title}`}>Official notice <ExternalLink size={15} /></a>
-          : <Link className="sp-notice-link" to="/contact#enquiry" tabIndex={hidden ? -1 : undefined} aria-label={`Ask about ${n.title}`}>Ask about it <ArrowRight size={15} /></Link>}
+          ? <a className="sp-notice-link" href={safeExternalUrl(n.link)} tabIndex={hidden ? -1 : undefined} target="_blank" rel="noopener noreferrer">Official notice<span className="sr-only">: {n.title}</span> <ExternalLink size={15} aria-hidden="true" /></a>
+          : <Link className="sp-notice-link" to="/contact#enquiry" tabIndex={hidden ? -1 : undefined}>Ask about it<span className="sr-only">: {n.title}</span> <ArrowRight size={15} aria-hidden="true" /></Link>}
       </div>
     </li>
   );

@@ -44,6 +44,13 @@ export default function ServiceDetailPage() {
             <h1 className="info-title">{service.name}</h1>
             <p className="info-lead">{service.shortDescription || category.text || 'Application assistance at the SevaPoint centre.'}</p>
             {service.code && <p className="service-code">Service code: <strong>{service.code}</strong></p>}
+            {/* Phones/tablets: the full apply card sits below the documents list, so offer "Apply now" right here too. */}
+            {isOpen && (
+              <div className="service-apply-inline">
+                <button type="button" className="button button-primary" onClick={() => startApplication(service.name)}>Apply now <ArrowRight size={16} /></button>
+                {charge && <span>Service charge <strong>{charge}</strong> · pay at the centre</span>}
+              </div>
+            )}
 
             {service.fullDescription && (
               <section className="service-detail-block">

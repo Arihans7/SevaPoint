@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { iconForName } from '../data/services';
 import * as authService from '../services/authService';
 import { defaultCatalog, watchCatalog } from '../services/catalogService';
-import { watchAllApplications, watchCustomerApplications } from '../services/applicationService';
+import { ADMIN_PAGE_SIZE, watchAllApplications, watchCustomerApplications } from '../services/applicationService';
 import { logAction } from '../services/auditService';
 import { watchBusinessSettings } from '../services/settingsService';
 import { site } from '../data/site';
@@ -23,6 +23,10 @@ export function AppProvider({ children }) {
   const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [applications, setApplications] = useState([]);
   const [applicationsLoaded, setApplicationsLoaded] = useState(false);
+  // Admin: open applications always, plus this many of the newest ("Load older" adds a page).
+  const [applicationsPage, setApplicationsPage] = useState(ADMIN_PAGE_SIZE);
+  const [hasOlderApplications, setHasOlderApplications] = useState(false);
+  const loadOlderApplications = useCallback(() => setApplicationsPage(size => size + ADMIN_PAGE_SIZE), []);
   const [dataError, setDataError] = useState('');
   const [business, setBusiness] = useState(site);
   // While registering, the auth listener fires before users/{uid} exists; ignore it until register() finishes.
@@ -45,15 +49,15 @@ export function AppProvider({ children }) {
 
   // Applications: the customer's own, or all of them for the admin
   useEffect(() => {
-    setApplications([]);
-    setApplicationsLoaded(false);
     if (!currentUser) return undefined;
     const onError = (error) => { setDataError(friendlyError(error)); setApplicationsLoaded(true); };
-    const receive = (list) => { setApplications(list); setApplicationsLoaded(true); };
+    const receive = (list, hasOlder = false) => { setApplications(list); setHasOlderApplications(hasOlder); setApplicationsLoaded(true); };
     return currentUser.role === 'admin'
-      ? watchAllApplications(receive, onError)
+      ? watchAllApplications(receive, onError, applicationsPage)
       : watchCustomerApplications(currentUser.uid, receive, onError);
-  }, [currentUser?.uid, currentUser?.role]);
+  }, [currentUser?.uid, currentUser?.role, applicationsPage]);
+  // A different person (or signed out): start empty. "Load older" keeps the current list on screen.
+  useEffect(() => { setApplications([]); setApplicationsLoaded(false); setApplicationsPage(ADMIN_PAGE_SIZE); }, [currentUser?.uid, currentUser?.role]);
 
   /** Each returns an error message, or null on success. */
   const register = useCallback(async (fields) => {
@@ -114,10 +118,10 @@ export function AppProvider({ children }) {
 
   const value = useMemo(() => ({
     authReady, currentUser, profile, updateCurrentUser,
-    applications, applicationsLoaded, dataError,
+    applications, applicationsLoaded, dataError, hasOlderApplications, loadOlderApplications,
     serviceCatalog, catalogSeeded, catalogLoaded, findService, findServiceBySlug, business,
     register, login, logout, startApplication,
-  }), [authReady, currentUser, profile, updateCurrentUser, applications, applicationsLoaded, dataError, serviceCatalog, catalogSeeded, catalogLoaded, findService, findServiceBySlug, business, register, login, logout, startApplication]);
+  }), [authReady, currentUser, profile, updateCurrentUser, applications, applicationsLoaded, dataError, hasOlderApplications, loadOlderApplications, serviceCatalog, catalogSeeded, catalogLoaded, findService, findServiceBySlug, business, register, login, logout, startApplication]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

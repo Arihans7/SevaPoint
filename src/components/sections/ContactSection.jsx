@@ -47,6 +47,7 @@ export default function ContactSection({ asPage = false }) {
 
   const sending = status.state === 'sending';
   const Title = asPage ? 'h1' : 'h2';
+  const FormTitle = asPage ? 'h2' : 'h3'; // headings must not skip a level
   const tel = phoneLink(site.phone);
   const wa = whatsappLink(site.whatsapp, 'Hello SevaPoint, I need help with a service.');
 
@@ -63,7 +64,7 @@ export default function ContactSection({ asPage = false }) {
           </div>
         </div>
         <form className="sp-form" id="enquiry" onSubmit={submit} noValidate>
-          <h3>Tell us what you need</h3>
+          <FormTitle>Tell us what you need</FormTitle>
           <p>We use your details only to reply to this enquiry.</p>
           <fieldset className="sp-fieldset" disabled={sending}>
             <div className="sp-fields">

@@ -18,6 +18,7 @@ export async function loadUser(firebaseUser) {
   return {
     uid: firebaseUser.uid,
     email: firebaseUser.email,
+    emailVerified: Boolean(firebaseUser.emailVerified),
     fullName: profile?.fullName || firebaseUser.displayName || '',
     mobile: profile?.mobile || '',
     role: profile?.role || 'customer',
@@ -37,7 +38,7 @@ export function watchAuth(callback) {
       callback(user);
     } catch (error) {
       console.error('Could not load the user profile', error);
-      callback({ uid: firebaseUser.uid, email: firebaseUser.email, fullName: firebaseUser.displayName || '', role: 'customer', status: 'active', profile: {} });
+      callback({ uid: firebaseUser.uid, email: firebaseUser.email, emailVerified: Boolean(firebaseUser.emailVerified), fullName: firebaseUser.displayName || '', role: 'customer', status: 'active', profile: {} });
     }
   });
 }

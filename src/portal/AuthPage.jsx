@@ -12,13 +12,12 @@ import { MIN_PASSWORD, passwordProblem } from '../lib/password';
 
 /** Login and registration. One login for everyone: admins go to the admin console, customers to their account. `mode` is 'login' | 'register'. */
 export default function AuthPage({ mode }) {
-  const { register, login } = useApp();
+  const { register, login, findService } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const [authMessage, setAuthMessage] = useState(searchParams.get('reason') === 'idle'
-    ? 'You were logged out because there was no activity for a while. Please log in again.'
-    : location.state?.pendingService ? 'Please log in or create an account to continue with this application.' : '');
+  const [authMessage, setAuthMessage] = useState(''); // problems (shown in red)
+  const [authInfo, setAuthInfo] = useState(''); // good news (shown in blue)
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   usePageTitle(mode === 'register' ? 'Create account' : 'Login');
@@ -27,6 +26,15 @@ export default function AuthPage({ mode }) {
   const pendingService = nextPath?.startsWith('/customer/applications/new')
     ? new URLSearchParams(nextPath.split('?')[1]).get('service')
     : null;
+  // Why the visitor is here: friendly information, not an error.
+  const notice = searchParams.get('reason') === 'idle'
+    ? 'You were logged out because there was no activity for a while. Please log in again.'
+    : (pendingService || location.state?.pendingService)
+      // The name comes from the link, so it is shown only when it is one of our services.
+      ? (findService(pendingService || location.state.pendingService).id
+          ? `To apply for ${findService(pendingService || location.state.pendingService).name}, log in or create a free account. You will come straight back to the form.`
+          : 'To continue with your application, log in or create a free account. You will come straight back to the form.')
+      : '';
   const withNext = (path) => (nextPath ? `${path}?next=${encodeURIComponent(nextPath)}` : path);
 
   const finish = (fallback) => navigate(nextPath || fallback, { replace: true });
@@ -72,13 +80,14 @@ export default function AuthPage({ mode }) {
     if (!email) { setAuthMessage('Enter your email address above, then click “Forgot password?” again.'); return; }
     try {
       await sendPasswordReset(email);
-      setAuthMessage(`If an account exists for ${email}, a password reset link has been sent. Please check your inbox and spam folder.`);
+      setAuthMessage('');
+      setAuthInfo(`If an account exists for ${email}, a password reset link has been sent. Please check your inbox and spam folder.`);
     } catch (error) {
       setAuthMessage(friendlyError(error));
     }
   };
 
-  const switchMode = (path) => { setAuthMessage(''); setShowPassword(false); navigate(withNext(path)); };
+  const switchMode = (path) => { setAuthMessage(''); setAuthInfo(''); setShowPassword(false); navigate(withNext(path)); };
 
   return (
     <div className="auth-page sp-site">
@@ -115,7 +124,9 @@ export default function AuthPage({ mode }) {
             {mode === 'register' && <label>Confirm password<span className="auth-password-wrap"><input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter your password" required minLength={mode === 'register' ? MIN_PASSWORD : undefined}/></span></label>}
             {mode === 'register' && <label className="auth-terms"><input name="acceptTerms" type="checkbox" required/><span>I agree to the <Link to="/terms" target="_blank" rel="noopener">Terms and Conditions</Link> and <Link to="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</Link>.</span></label>}
             {mode === 'login' && <button className="auth-forgot" type="button" onClick={handleForgotPassword}>Forgot password?</button>}
-            {authMessage && <div className="auth-error" role="alert">{authMessage}</div>}
+            {authMessage
+              ? <div className="auth-error" role="alert">{authMessage}</div>
+              : (authInfo || notice) && <div className="auth-info" role="status">{authInfo || notice}</div>}
             <button className="button button-primary auth-submit" type="submit" disabled={busy}>
               {busy ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Login to account'} <ArrowRight size={16}/>
             </button>

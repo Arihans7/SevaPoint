@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, FileCheck2, Home, LogOut, Phone, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import Brand from '../components/Brand';
@@ -12,6 +12,7 @@ import { isStandalone } from '../lib/pwa';
 import IdleWarning from '../components/IdleWarning';
 import AppUpdateBanner from '../components/AppUpdateBanner';
 import OfflineBanner from '../components/OfflineBanner';
+import Skeleton from '../components/Skeleton';
 
 const nav = [
   { to: '/customer/dashboard', label: 'Overview', short: 'Home', title: 'Overview', icon: Home },
@@ -112,7 +113,7 @@ export default function CustomerLayout() {
         </header>
         <OfflineBanner />
         <AppUpdateBanner />
-        <Outlet context={{ notifications, notificationsError }} />
+        <Suspense fallback={<Skeleton label="Loading…" />}><Outlet context={{ notifications, notificationsError }} /></Suspense>
         <div className="cust-dev-note"><ShieldCheck size={16}/><p><strong>Development version:</strong> your details are saved to the SevaPoint test system. Please do not upload real Aadhaar, PAN, bank or other sensitive documents yet.</p></div>
       </main>
       {idle.secondsLeft !== null && <IdleWarning secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => logout()} />}

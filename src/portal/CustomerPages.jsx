@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { changePassword, saveProfile as saveProfileToServer } from '../services/authService';
 import { ACTIVE_STATUSES, cancelApplication, CUSTOMER_CANCELLABLE, respondToActionRequired } from '../services/applicationService';
 import { listDocuments } from '../services/documentService';
+import { splitDocuments } from '../lib/resultDocuments';
 import { markAllNotificationsRead, markNotificationRead } from '../services/notificationService';
 import { formatDateTime, friendlyError } from '../services/helpers';
 import { formatRupees } from '../lib/format';
@@ -50,7 +51,7 @@ function ApplicationRow({ item }) {
         {item.status === 'Action required' && <em className="cust-app-alert"><AlertCircle size={13}/> {item.customerRemark || 'SevaPoint needs something from you.'}</em>}
       </span>
       <span className="cust-app-side"><span className={statusClass(item.status)}>{item.status}</span><ArrowRight size={15} aria-hidden="true"/></span>
-      <span className="cust-app-progress"><Progress status={item.status} compact/></span>
+      <span className="cust-app-progress"><Progress status={item.status} compact/>{item.resultCount > 0 && <small className="cust-result-note"><FileCheck2 size={13} aria-hidden="true"/> Document ready to download</small>}</span>
     </Link>
   );
 }
@@ -188,13 +189,14 @@ export function CustomerApplicationDetail() {
   const [sending, setSending] = useState(false);
   const [documents, setDocuments] = useState(null);
   const [docError, setDocError] = useState('');
+  const [resultError, setResultError] = useState('');
 
   useEffect(() => {
     if (!item) return undefined;
     let active = true;
     listDocuments(item.id).then(list => active && setDocuments(list)).catch(() => active && setDocuments([]));
     return () => { active = false; };
-  }, [item?.id, item?.documentCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [item?.id, item?.documentCount, item?.resultCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!applicationsLoaded) return <Skeleton />;
   if (!item) return <section className="cust-card"><h2>Request not found</h2><p className="cust-empty-line">The link may be wrong.</p><Link className="text-link" to="/customer/applications"><ArrowLeft size={14}/> My applications</Link></section>;
@@ -216,6 +218,7 @@ export function CustomerApplicationDetail() {
   };
   const ended = ['Rejected', 'Cancelled'].includes(item.status) && (item.statusReason || item.cancelReason);
   const bring = item.formData?.bringToCentre || [];
+  const { submitted, results } = splitDocuments(documents || []);
 
   return (
     <div className="cust-stack">
@@ -239,6 +242,14 @@ export function CustomerApplicationDetail() {
       )}
       {replyState && <div className={replyState.type === 'error' ? 'application-error' : 'application-success'} role={replyState.type === 'error' ? 'alert' : 'status'}>{replyState.text}</div>}
       {ended && <div className="cust-card cust-ended"><strong>{item.status === 'Rejected' ? 'Reason for rejection' : 'Cancellation reason'}</strong><p>{item.statusReason || item.cancelReason}</p></div>}
+      {results.length > 0 && (
+        <section className="cust-card cust-result-card" aria-labelledby="result-title">
+          <h3 id="result-title"><FileCheck2 size={18}/> Your documents are ready</h3>
+          <p>Keep a copy safe. You can open or download them here at any time.</p>
+          <ul className="cust-doc-list">{results.map(file => <li key={file.id}><FileCheck2 size={14}/><span><strong>{file.docType}</strong><small>{file.name}</small></span><DocumentButtons file={file} onError={setResultError}/></li>)}</ul>
+          {resultError && <div className="application-error" role="alert">{resultError}</div>}
+        </section>
+      )}
       {item.customerRemark && item.status !== 'Action required' && <div className="cust-card cust-message"><strong>Latest message from SevaPoint</strong><p>{item.customerRemark}</p></div>}
 
       <div className="cust-two-col">
@@ -257,8 +268,8 @@ export function CustomerApplicationDetail() {
           <section className="cust-card">
             <h3>Documents</h3>
             {documents === null && <Skeleton />}
-            {documents?.length === 0 && !bring.length && <p className="cust-empty-line">No documents attached.</p>}
-            {documents?.length > 0 && <ul className="cust-doc-list">{documents.map(file => <li key={file.id}><Paperclip size={14}/><span><strong>{file.docType || 'Document'}</strong><small>{file.name}{file.savedDocId ? ' · from My documents' : ''}</small></span><em>{file.status || 'Uploaded'}</em><DocumentButtons file={file} onError={setDocError}/></li>)}</ul>}
+            {documents && submitted.length === 0 && !bring.length && <p className="cust-empty-line">No documents attached.</p>}
+            {submitted.length > 0 && <ul className="cust-doc-list">{submitted.map(file => <li key={file.id}><Paperclip size={14}/><span><strong>{file.docType || 'Document'}</strong><small>{file.name}{file.savedDocId ? ' · from My documents' : ''}</small></span><em>{file.status || 'Uploaded'}</em><DocumentButtons file={file} onError={setDocError}/></li>)}</ul>}
             {docError && <div className="application-error" role="alert">{docError}</div>}
             {bring.length > 0 && <p className="cust-bring">To bring to the centre: {bring.join('; ')}</p>}
           </section>
