@@ -13,6 +13,7 @@ import IdleWarning from '../components/IdleWarning';
 import AppUpdateBanner from '../components/AppUpdateBanner';
 import OfflineBanner from '../components/OfflineBanner';
 import Skeleton from '../components/Skeleton';
+import { IS_PRODUCTION } from '../lib/appEnv';
 
 const nav = [
   { to: '/customer/dashboard', label: 'Overview', short: 'Home', title: 'Overview', icon: Home },
@@ -114,7 +115,7 @@ export default function CustomerLayout() {
         <OfflineBanner />
         <AppUpdateBanner />
         <Suspense fallback={<Skeleton label="Loading…" />}><Outlet context={{ notifications, notificationsError }} /></Suspense>
-        <div className="cust-dev-note"><ShieldCheck size={16}/><p><strong>Development version:</strong> your details are saved to the SevaPoint test system. Please do not upload real Aadhaar, PAN, bank or other sensitive documents yet.</p></div>
+        {!IS_PRODUCTION && <div className="cust-dev-note"><ShieldCheck size={16}/><p><strong>Development version:</strong> your details are saved to the SevaPoint test system. Please do not upload real Aadhaar, PAN, bank or other sensitive documents yet.</p></div>}
       </main>
       {idle.secondsLeft !== null && <IdleWarning secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => logout()} />}
       {showLogout && <LogoutModal message="You can log in again any time to follow your requests." onCancel={() => setShowLogout(false)} onConfirm={() => { setShowLogout(false); logout(); }} />}

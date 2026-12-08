@@ -9,6 +9,7 @@ import { safeNextPath } from '../lib/storage';
 import OfflineBanner from '../components/OfflineBanner';
 import usePageTitle from '../lib/usePageTitle';
 import { isStaffRole } from '../lib/roles';
+import { IS_PRODUCTION } from '../lib/appEnv';
 import { MIN_PASSWORD, passwordProblem } from '../lib/password';
 
 /** Login and registration. One login for everyone: admins go to the admin console, customers to their account. `mode` is 'login' | 'register'. */
@@ -138,7 +139,7 @@ export default function AuthPage({ mode }) {
               {mode === 'register' ? 'Log in' : 'Create account'}
             </button>
           </div>
-          <p className="auth-demo-note">Development version: accounts are stored in the SevaPoint test system. Please do not enter real Aadhaar, PAN, bank or other sensitive information yet.</p>
+          {!IS_PRODUCTION && <p className="auth-demo-note">Development version: accounts are stored in the SevaPoint test system. Please do not enter real Aadhaar, PAN, bank or other sensitive information yet.</p>}
         </section>
       </div>
       <div className="auth-footer">© {new Date().getFullYear()} SevaPoint Digital Service Centre</div>

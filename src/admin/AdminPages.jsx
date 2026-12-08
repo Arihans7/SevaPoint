@@ -243,7 +243,7 @@ function ResultDocuments({ application, results, onAdded, onError, logOpened }) 
             <input key={inputKey} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={event => setFile(event.target.files?.[0] || null)} required />
           </label>
           <button className="button button-primary" type="submit" disabled={busy || !file}><Upload size={15}/> {busy ? 'Uploading…' : 'Add for customer'}</button>
-          {DOCUMENT_STORAGE === 'local' && <p className="admin-result-note">Development mode: the file stays in this browser, so the customer can open it only after Cloud Storage is switched on (Blaze plan).</p>}
+          {DOCUMENT_STORAGE === 'local' && <p className="admin-result-note">This file is saved only in this browser, so the customer cannot open it yet. It will reach the customer once online file storage is switched on.</p>}
         </form>
       )}
     </section>

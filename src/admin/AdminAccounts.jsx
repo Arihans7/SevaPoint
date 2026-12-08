@@ -202,7 +202,7 @@ export default function AdminAccounts() {
             })}
           </tbody></table></div>
         )}
-        <p className="admin-edit-hint">You cannot change your own role or suspend yourself, and the last active superadmin cannot be removed, so the console is never left without one. Suspending signs the person out of the website; fully disabling their login needs the Blaze plan (Cloud Functions).</p>
+        <p className="admin-edit-hint">You cannot change your own role or suspend yourself, and the last active superadmin cannot be removed, so the console is never left without one. Suspending signs the person out straight away and stops them using their account until you activate it again.</p>
       </section>
     </>
   );

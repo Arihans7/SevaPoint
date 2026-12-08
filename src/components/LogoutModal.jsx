@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function LogoutModal({ title = 'Log out of SevaPoint?', message = 'Your saved profile and demo application history will remain in this browser.', onCancel, onConfirm }) {
+export default function LogoutModal({ title = 'Log out of SevaPoint?', message = 'You can log in again any time.', onCancel, onConfirm }) {
   return (
     <div className="portal-modal-backdrop" role="presentation">
       <section className="portal-modal logout-modal" role="alertdialog" aria-modal="true" aria-labelledby="logout-title">

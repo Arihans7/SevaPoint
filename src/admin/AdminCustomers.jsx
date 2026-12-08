@@ -188,7 +188,6 @@ export function AdminCustomerProfile() {
               {requests.map(item => <tr key={item.id}><td><Link to={`/admin/applications/${item.id}`}><strong>{item.reference}</strong></Link>{item.source === 'walk-in' && <small>Walk-in</small>}</td><td>{item.service}</td><td>{item.submittedAtText}</td><td><span className={statusClass(item.status)}>{item.status}</span></td></tr>)}
             </tbody></table></div>
             : <p className="admin-no-documents">No submitted requests yet.</p>}
-          <p className="admin-no-documents">Payments will appear here once payment entry (T-34) is built.</p>
         </section>
         <section className="admin-panel"><CustomerNotes customerId={id} /></section>
       </div>
