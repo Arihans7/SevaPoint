@@ -23,8 +23,14 @@ npm run preview
 - Project: `sevapoint-dev` (Auth + Firestore in `asia-south1`). Plan and data structure: `doc/firebase-plan.md`.
 - Only `src/firebase/` and `src/services/` import Firebase, so the backend can be replaced later.
 - Security rules: `firestore.rules`, `storage.rules`. Deploy with `npx firebase-tools deploy --only firestore`.
-- Make an admin: register on the site, then in Firestore set `users/{uid}.role` to `"admin"`.
+- Make the first superadmin: register on the site, then in Firestore set `users/{uid}.role` to `"superadmin"`. After that, the superadmin creates staff and changes roles from Admin → Accounts (roles: `customer`, `staff`, `superadmin`; old `admin` accounts count as superadmin).
+- Staff find customers by search (`searchKeys` on each user, see `src/lib/searchKeys.js`), so admin pages never load every account.
 - Uploaded files stay in the browser (IndexedDB) until Cloud Storage is enabled (Blaze plan) and `VITE_DOCUMENT_STORAGE=firebase` is set.
+
+## Tests
+
+- `npm test`: unit tests for the helpers in `src/lib/` (`tests/`).
+- `npm run test:rules`: Firestore security rules tests (`tests-rules/`) on the local emulator with a demo project, so the real database is never touched. Needs Java 21 (`winget install Microsoft.OpenJDK.21`). Run it after every change to `firestore.rules`.
 
 ## Project structure
 

@@ -689,7 +689,7 @@ Live: https://seva-point.vercel.app (Arihans ka Vercel account, `main` par push 
 ### [ ] T-49 · Automated Tests Repo mein 🟠 P2 · M 🟡 (06 Dec 2026)
 Abhi ek end-to-end test script hai jo **project ke bahar** (scratchpad) hai: register → apply → cancel → admin → Rules check, aur end mein test data delete.
 
-**Ho gaya / baki:** `tests/` mein 8 unit test files (`npm test`, 38 tests). **Baki:** e2e (Playwright) aur Rules tests (Emulator, Java chahiye).
+**Ho gaya / baki:** `tests/` mein unit tests (`npm test`, 98 tests). **08 Dec 2026:** Firestore Rules tests `tests-rules/` mein (`npm run test:rules`, 28 tests, Emulator + demo project, Java 21 install ho gaya): accounts, roles, suspend, services/fees, notices, enquiries, applications, documents, notifications, audit log. Jaan-boojh kar rule kamzor karke check kiya, tests ne pakda. **Baki:** e2e (Playwright), GitHub Actions.
 1. Use `tests/e2e/` mein laana (Playwright).
 2. Firestore Rules ke liye `@firebase/rules-unit-testing` + Emulator. Iske liye Java install karna padega.
 3. `npm test`, aur chaho to GitHub Actions mein.
