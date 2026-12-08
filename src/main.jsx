@@ -11,6 +11,7 @@ import './styles/site.css';
 import './styles/pages.css';
 import './styles/portal.css';
 import './styles/admin.css';
+import './styles/touch.css';
 import ErrorBoundary from './components/ErrorBoundary';
 
 // Customer app: offline shell + updates. Production only, so the dev server never serves stale files.

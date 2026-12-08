@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import RequireAuth from './components/RequireAuth';
@@ -15,25 +15,44 @@ import FaqPage from './pages/FaqPage';
 import PolicyPage from './pages/PolicyPage';
 import { policyOrder } from './data/policies';
 import AuthPage from './portal/AuthPage';
-import CustomerLayout from './portal/CustomerLayout';
-import { CustomerApplicationDetail, CustomerApplications, CustomerNotifications, CustomerOverview, CustomerProfile } from './portal/CustomerPages';
-import ApplicationPage from './portal/ApplicationPage';
-import CustomerApply from './portal/CustomerApply';
-import AdminLayout from './admin/AdminLayout';
-import { AdminOverview, AdminServices } from './admin/AdminPages';
-import { AdminCustomerList, AdminCustomerProfile } from './admin/AdminCustomers';
-import { AdminApplicationDetail, AdminApplicationList } from './admin/AdminApplications';
-import AdminWalkIn from './admin/AdminWalkIn';
-import { AdminCategoryEdit, AdminServiceEdit } from './admin/AdminServiceEdit';
-import AdminNotices from './admin/AdminNotices';
-import AdminEnquiries from './admin/AdminEnquiries';
-import AdminSettings from './admin/AdminSettings';
-import AdminAccounts from './admin/AdminAccounts';
+import Skeleton from './components/Skeleton';
+
+// The customer portal and the admin console load only when someone opens them,
+// so a visitor reading the public site downloads far less JavaScript.
+const page = (load, name = 'default') => lazy(() => load().then(module => ({ default: module[name] })));
+const customerPages = () => import('./portal/CustomerPages');
+const adminPages = () => import('./admin/AdminPages');
+const adminCustomers = () => import('./admin/AdminCustomers');
+const adminApplications = () => import('./admin/AdminApplications');
+const adminServiceEdit = () => import('./admin/AdminServiceEdit');
+const CustomerLayout = page(() => import('./portal/CustomerLayout'));
+const CustomerOverview = page(customerPages, 'CustomerOverview');
+const CustomerApplications = page(customerPages, 'CustomerApplications');
+const CustomerApplicationDetail = page(customerPages, 'CustomerApplicationDetail');
+const CustomerNotifications = page(customerPages, 'CustomerNotifications');
+const CustomerProfile = page(customerPages, 'CustomerProfile');
+const ApplicationPage = page(() => import('./portal/ApplicationPage'));
+const CustomerApply = page(() => import('./portal/CustomerApply'));
+const AdminLayout = page(() => import('./admin/AdminLayout'));
+const AdminOverview = page(adminPages, 'AdminOverview');
+const AdminServices = page(adminPages, 'AdminServices');
+const AdminCustomerList = page(adminCustomers, 'AdminCustomerList');
+const AdminCustomerProfile = page(adminCustomers, 'AdminCustomerProfile');
+const AdminApplicationList = page(adminApplications, 'AdminApplicationList');
+const AdminApplicationDetail = page(adminApplications, 'AdminApplicationDetail');
+const AdminWalkIn = page(() => import('./admin/AdminWalkIn'));
+const AdminServiceEdit = page(adminServiceEdit, 'AdminServiceEdit');
+const AdminCategoryEdit = page(adminServiceEdit, 'AdminCategoryEdit');
+const AdminNotices = page(() => import('./admin/AdminNotices'));
+const AdminEnquiries = page(() => import('./admin/AdminEnquiries'));
+const AdminSettings = page(() => import('./admin/AdminSettings'));
+const AdminAccounts = page(() => import('./admin/AdminAccounts'));
 
 export default function App() {
   return (
     <>
       <ScrollManager />
+      <Suspense fallback={<Skeleton label="Loading…" />}>
       <Routes>
         {/* Public website */}
         <Route element={<Layout />}>
@@ -89,6 +108,7 @@ export default function App() {
           <Route path="accounts" element={<AdminAccounts />} />
         </Route>
       </Routes>
+      </Suspense>
     </>
   );
 }

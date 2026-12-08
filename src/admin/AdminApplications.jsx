@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, ArrowRight, FileCheck2, Lock, Plus, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { addInternalNote, nextStatusesForAdmin, STATUSES, STATUSES_NEEDING_MESSAGE, updateApplicationByAdmin, watchInternalNotes } from '../services/applicationService';
+import { addInternalNote, nextStatusesForAdmin, watchApplication, STATUSES, STATUSES_NEEDING_MESSAGE, updateApplicationByAdmin, watchInternalNotes } from '../services/applicationService';
 import { formatDateTime } from '../services/helpers';
 import { friendlyError } from '../services/helpers';
 import StatusTimeline from '../components/StatusTimeline';
@@ -41,7 +41,7 @@ const submittedDate = (item) => item.submittedAt || item.createdAt || null;
 
 /** /admin/applications — table with search, quick views and filters kept in the URL. */
 export function AdminApplicationList() {
-  const { applications, dataError } = useApp();
+  const { applications, dataError, hasOlderApplications, loadOlderApplications } = useApp();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -129,6 +129,8 @@ export function AdminApplicationList() {
             </tbody></table></div>
             {shown < filtered.length && <button type="button" className="button button-outline admin-show-more" onClick={() => setShown(value => value + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, filtered.length - shown)} more</button>}
           </>}
+      {hasOlderApplications && <p className="admin-result-count">All open applications are listed. Older finished ones load on request; filters and search cover only what is loaded.</p>}
+      {hasOlderApplications && <button type="button" className="button button-outline admin-show-more" onClick={loadOlderApplications}>Load older applications</button>}
     </section>
   );
 }
@@ -140,9 +142,15 @@ export function AdminApplicationDetail() {
   const { setAdminMessage } = useOutletContext();
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
-  const item = applications.find(app => app.id === id);
+  const listed = applications.find(app => app.id === id);
+  // An older application outside the loaded list (e.g. opened from a customer's page): read just that one.
+  const [single, setSingle] = useState(undefined);
+  const isListed = Boolean(listed);
+  useEffect(() => (isListed ? undefined : watchApplication(id, setSingle, () => setSingle(null))), [id, isListed]);
+  const item = listed || single;
   const clock = useOverdue();
 
+  if (!item && single === undefined) return <Skeleton label="Loading application…" />;
   if (!item) {
     return <section className="admin-panel"><h2>Application not found</h2><p className="admin-no-documents">It may still be loading, or the link is wrong.</p><Link className="admin-text-button" to="/admin/applications"><ArrowLeft size={15}/> Back to applications</Link></section>;
   }

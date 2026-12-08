@@ -59,6 +59,13 @@ service cloud.firestore {
           || (d.storage == 'local' && d.localId is string && d.localId.matches(appId + '-DOC-[A-Za-z0-9]{20}')
               && !('storagePath' in d) && !('savedDocId' in d));
     }
+    // A final file from staff (certificate, receipt): inside final/{appId}/ in Storage, or "{appId}-RES-…" locally.
+    function resultFileLocation(d, appId) {
+      return (d.storage == 'firebase' && d.storagePath is string && d.storagePath.matches('final/' + appId + '/[A-Za-z0-9]{20}-[A-Za-z0-9._-]{1,80}')
+              && !('localId' in d) && !('savedDocId' in d))
+          || (d.storage == 'local' && d.localId is string && d.localId.matches(appId + '-RES-[A-Za-z0-9]{20}')
+              && !('storagePath' in d) && !('savedDocId' in d));
+    }
     // A saved document reused: it must be the customer's own, still in My documents, and point at the same file.
     function linksOwnSavedFile(d, uid) {
       let saved = get(/databases/$(database)/documents/users/$(uid)/documents/$(d.savedDocId)).data;
@@ -232,12 +239,16 @@ service cloud.firestore {
                       && request.resource.data.docType is string && request.resource.data.docType.size() <= 300
                       && request.resource.data.uploadedBy == request.auth.uid
                       && request.resource.data.uploadedAt == request.time
-                      && request.resource.data.status == 'Uploaded' && request.resource.data.kind == 'customer'
-                      && ((isAdmin() && appFileLocation(request.resource.data, appId))
-                          || (ownsAppActive(appId)
-                              && (('savedDocId' in request.resource.data)
-                                    ? linksOwnSavedFile(request.resource.data, request.auth.uid)
-                                    : appFileLocation(request.resource.data, appId))));
+                      && request.resource.data.status == 'Uploaded'
+                      && ((request.resource.data.kind == 'customer'
+                           && ((isAdmin() && appFileLocation(request.resource.data, appId))
+                               || (ownsAppActive(appId)
+                                   && (('savedDocId' in request.resource.data)
+                                         ? linksOwnSavedFile(request.resource.data, request.auth.uid)
+                                         : appFileLocation(request.resource.data, appId)))))
+                          // Final files for the customer: staff only.
+                          || (request.resource.data.kind == 'result' && isAdmin()
+                              && resultFileLocation(request.resource.data, appId)));
         // Staff can review a file (status, notes) but never point the record at another file.
         allow update: if isAdmin()
                       && !request.resource.data.diff(resource.data).affectedKeys()

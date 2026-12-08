@@ -275,7 +275,8 @@ Task poora ho to `[ ]` ko `[x]` karo aur `progress.md` mein bhi status update ka
 ---
 
 ### [ ] T-11 · SEO: Meta Tags, Sitemap, Pre-render 🟠 P2 · M
-> **Launch checklist (07 Dec 2026, reel se), 15 points:** ✅ 01 Custom 404 · ✅ 02 Page titles · 🟡 03 Meta description (abhi ek hi, har page ka alag chahiye) · ❌ 04 Preview image (og:image/og:title) · ✅ 05 Alt text · ✅ 06 Internal links · ❌ 07 sitemap.xml · ❌ 08 robots.txt · ✅ 09 HTTPS (Vercel + HSTS) · 🟡 10 Spam protection (honeypot + 3 sec + 60 sec rok ho gaye; App Check key permanent deploy ke baad) · ✅ 11 Thank-you page (/contact/thank-you) · ❌ 12 Google Analytics (client ka Google account) · ✅ 13 Privacy policy · ✅ 14 FAQ · ❌ 15 Testimonials (asli reviews chahiye).
+> **Launch checklist (07 Dec 2026, reel se), 15 points:** (Lighthouse 07 Dec: robots.txt na hone se SEO 91; baaki SEO items isi task mein) ✅ 01 Custom 404 · ✅ 02 Page titles · 🟡 03 Meta description (abhi ek hi, har page ka alag chahiye) · ❌ 04 Preview image (og:image/og:title) · ✅ 05 Alt text · ✅ 06 Internal links · ❌ 07 sitemap.xml · ❌ 08 robots.txt · ✅ 09 HTTPS (Vercel + HSTS) · 🟡 10 Spam protection (honeypot + 3 sec + 60 sec rok ho gaye; App Check key permanent deploy ke baad) · ✅ 11 Thank-you page (/contact/thank-you) · ❌ 12 Google Analytics (client ka Google account) · ✅ 13 Privacy policy · ✅ 14 FAQ · ❌ 15 Testimonials (asli reviews chahiye).
+> **Aur (reels, 08 Dec 2026):** Google Search Console + Bing Webmaster Tools mein site jodna (Bing ka data ChatGPT/Copilot jaise AI tools bhi use karte hain) · `llms.txt` (AI tools ke liye site ka saar: services, pages) · Google core update: content insaan ke kaam ka ho (har service ka asli documents list, fees, steps), About page par centre aur kaun chalata hai, "fresh" dikhane ke liye date mat badlo, keywords mat thoonso.
 **PRD:** R1-14 (SEO wala hissa)
 
 **Steps:**
@@ -432,10 +433,12 @@ Draft → Submitted → Under review → Accepted for processing → In progress
 
 ---
 
-### [ ] T-24 · Final Documents 🔴 P1 · M
+### [ ] T-24 · Final Documents 🔴 P1 · M 🟡 (08 Dec 2026: UI + local mode ready; cloud Blaze ke baad)
 **PRD:** C-26
 
 **Steps:** Admin application par final files upload kare (acknowledgement, certificate) → Storage path `final/{appId}/…`, jiske rules already likhe hain. Customer ki application detail mein "Final documents" section aur download. Har download log ho.
+
+**Ho gaya (08 Dec):** admin detail par "Final documents for the customer" (Accepted for processing / In progress / Completed / Closed par), record `kind: 'result'`, application par `resultCount`, customer ko notification; customer detail par "Your documents are ready" card, list par "Document ready to download". `firestore.rules` mein `resultFileLocation` (sirf admin), deploy ho gaya (08 Dec). **Blaze par baaki:** `VITE_DOCUMENT_STORAGE=firebase` (tab customer doosre phone se bhi khol payega), customer ke download ka log.
 
 ---
 
@@ -752,3 +755,26 @@ Sab pass hone ke baad hi asli customers.
 3. **T-07** Enquiry inbox → **T-06** Notices → **T-05** Home search
 4. Blaze plan milte hi **T-21** Storage → **T-22/T-23** Document review → **T-24** Final documents
 5. Uske baad **T-34** Payments → **T-35** Receipt → **T-38** Notifications
+
+### [ ] T-51 Signup par email OTP (baad mein, Blaze ke baad)
+> Plan 07 Dec 2026 ko tay hua. Firebase email OTP nahi deta, aur OTP browser mein banana asurakshit hai, isliye server chahiye.
+- **Server (Firebase Cloud Functions, Blaze plan; budget alert ₹100):**
+  - `sendSignupOtp`: server par random 6 ankon ka OTP; Firestore mein sirf HMAC hash (browser se padhna rules se band); email bhejna.
+  - `verifySignupOtp`: sahi OTP par Admin SDK se account `emailVerified: true`; client token refresh karta hai.
+  - Seema: OTP 10 minute; 5 galat try ke baad naya OTP; resend 60 second baad, ghante mein max 5.
+- **Email:** abhi centre ka Gmail + App password (nodemailer, ~500/din, muft). Permanent domain ke baad Brevo/Resend ka muft plan, apne domain se.
+- **Register page par popup (naya page nahi):** "We sent a 6-digit code to …"; 6 box, auto-next, paste, number keyboard; Resend par 60 second ka timer; galat OTP par halka shake aur bachi try.
+- **Stamp animation:** SevaPoint ki mohar "VERIFIED" chhaapti hai (~1 second, logo wala stamp, three.js nahi); reduced motion par seedha "Verified ✓"; phir dashboard.
+- Popup band kiya toh portal mein "Enter code" se wahi popup dobara.
+- **User tay karega:** bina verify kiye application submit rokna hai ya nahi (rules mein `email_verified`).
+- **User ke kaam:** Blaze on, Gmail App password, `firebase deploy --only functions`.
+
+## Blaze ke baad (08 Dec 2026 ko tay hua)
+> Saara bacha hua kaam Firebase Blaze plan lene ke baad. SEO/GEO/AEO bhi Blaze ke baad (aur permanent domain chahiye).
+1. [ ] **Service content report:** 132 services mein se jinki fees, documents list, din ya steps khaali ya generic hain, unki list client ke liye.
+2. [ ] **`firebase.json` hosting setting:** headers, rewrites, cache (Vercel se Firebase Hosting par jaane ke liye).
+3. [ ] **`doc/handover.md` checklist:** accounts, Blaze, region asia-south1, domain, pehla admin, deploy steps, kharcha, client ko kya dena.
+4. [ ] **DPDP:** consent checkbox + 18+ pushti, consent waapas / account delete request, cookies section, data leak plan.
+5. [ ] **Storage (asia-south1) on**, documents cloud mein (final documents T-24 bhi isi se chalu: `VITE_DOCUMENT_STORAGE=firebase`); **email OTP + stamp animation (T-51)**; Firestore ka automatic backup; documents purane hone par hatane ka niyam.
+6. [ ] **Status update email/WhatsApp par:** status badalne ya final document aane par customer ko email (OTP wale Gmail setup se, Cloud Function). WhatsApp ke liye Business API (paid) — tab decide karna.
+7. [ ] **SEO/GEO/AEO (T-11)** + **reCAPTCHA / App Check:** permanent domain ke baad.

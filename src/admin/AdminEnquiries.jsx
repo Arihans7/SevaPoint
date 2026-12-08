@@ -11,7 +11,7 @@ const statusClass = { New: 'admin-popular-tag', Replied: 'admin-open-tag', Close
 /** /admin/enquiries — contact-form enquiries: New → Replied → Closed, with a private note. */
 export default function AdminEnquiries() {
   const { currentUser } = useApp();
-  const { setAdminMessage, enquiries, enquiriesError } = useOutletContext();
+  const { setAdminMessage, enquiries, enquiriesError, hasOlderEnquiries, loadOlderEnquiries } = useOutletContext();
   const [filter, setFilter] = useState('Open');
   const [saving, setSaving] = useState('');
   // Opened from the header bell (#enquiry-<id>): make sure that enquiry is in the list, then bring it into view.
@@ -76,6 +76,7 @@ export default function AdminEnquiries() {
           </article>
         ))}
       </div>
+      {hasOlderEnquiries && <button type="button" className="button button-outline admin-show-more" onClick={loadOlderEnquiries}>Load older enquiries</button>}
     </section>
   );
 }
