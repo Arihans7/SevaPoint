@@ -14,6 +14,7 @@ import EnquiryBell from './EnquiryBell';
 import Skeleton from '../components/Skeleton';
 import { DOCUMENT_STORAGE } from '../services/documentService';
 import { isSuperadminRole, roleLabel } from '../lib/roles';
+import { backfillSearchKeys } from '../services/userService';
 
 const ENQUIRY_PAGE = 100;
 
@@ -41,6 +42,11 @@ export default function AdminLayout() {
     const timer = setTimeout(() => setAdminMessage(''), 6000);
     return () => clearTimeout(timer);
   }, [adminMessage]);
+  // Superadmin, once ever: search keys for accounts made before customer search existed (userService).
+  useEffect(() => {
+    if (!isSuperadminRole(currentUser?.role)) return;
+    backfillSearchKeys().catch(error => console.error('Could not prepare customer search', error));
+  }, [currentUser?.role]);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   // Enquiries are watched here so the sidebar can show the number of new ones.
   const [enquiries, setEnquiries] = useState(null);

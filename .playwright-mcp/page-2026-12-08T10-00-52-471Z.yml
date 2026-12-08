@@ -1,0 +1,64 @@
+- generic [ref=f15e3]:
+  - generic [ref=f15e4]:
+    - link "SevaPoint home" [ref=f15e5] [cursor=pointer]:
+      - /url: /
+      - generic [ref=f15e10]:
+        - text: SevaPoint
+        - generic [ref=f15e11]: Digital Service Centre
+    - link "Back to website" [ref=f15e12] [cursor=pointer]:
+      - /url: /
+  - generic [ref=f15e15]:
+    - generic [ref=f15e16]:
+      - generic [ref=f15e17]: Your digital service companion
+      - heading "Get started with SevaPoint." [level=1] [ref=f15e21]: Get started withSevaPoint.
+      - paragraph [ref=f15e22]: Keep your service journey organised. Create your account to prepare for applications, save your basic details and access your services in one place.
+      - generic [ref=f15e23]:
+        - generic [ref=f15e24]: Explore services and application assistance
+        - generic [ref=f15e29]: Save your basic details for future forms
+        - generic [ref=f15e34]: Keep track of your service requests
+      - generic [ref=f15e42]:
+        - strong [ref=f15e43]: Need help?
+        - generic [ref=f15e44]: Visit or contact the SevaPoint service centre.
+    - generic [ref=f15e45]:
+      - generic [ref=f15e50]: Create your account
+      - heading "Create an account" [level=2] [ref=f15e51]
+      - paragraph [ref=f15e52]: A few details to get your SevaPoint account ready.
+      - generic [ref=f15e53]:
+        - generic [ref=f15e54]:
+          - text: Full name
+          - textbox "Full name" [ref=f15e55]:
+            - /placeholder: Enter your full name
+        - generic [ref=f15e56]:
+          - text: Mobile number
+          - textbox "Mobile number" [ref=f15e57]:
+            - /placeholder: Enter mobile number
+        - generic [ref=f15e58]:
+          - text: Email address
+          - textbox "Email address" [ref=f15e59]:
+            - /placeholder: you@example.com
+        - generic [ref=f15e60]:
+          - text: Password
+          - generic [ref=f15e61]:
+            - textbox "Password Show password" [ref=f15e62]:
+              - /placeholder: Enter your password
+            - button "Show password" [ref=f15e63] [cursor=pointer]
+        - generic [ref=f15e67]:
+          - text: Confirm password
+          - textbox "Confirm password" [ref=f15e69]:
+            - /placeholder: Re-enter your password
+        - generic [ref=f15e70]:
+          - checkbox "I agree to the Terms and Conditions and Privacy Policy." [ref=f15e71]
+          - generic [ref=f15e72]:
+            - text: I agree to the
+            - link "Terms and Conditions" [ref=f15e73] [cursor=pointer]:
+              - /url: /terms
+            - text: and
+            - link "Privacy Policy" [ref=f15e74] [cursor=pointer]:
+              - /url: /privacy-policy
+            - text: .
+        - button "Create account" [ref=f15e75] [cursor=pointer]
+      - generic [ref=f15e78]:
+        - text: Already have an account?
+        - button "Log in" [ref=f15e79] [cursor=pointer]
+      - paragraph [ref=f15e80]: "Development version: accounts are stored in the SevaPoint test system. Please do not enter real Aadhaar, PAN, bank or other sensitive information yet."
+  - generic [ref=f15e81]: © 2026 SevaPoint Digital Service Centre

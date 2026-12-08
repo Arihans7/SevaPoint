@@ -127,6 +127,13 @@ describe('user accounts', () => {
     await assertFails(updateDoc(doc(as('boss'), 'users/cust1'), { role: 'god' }));
   });
 
+  test('the superadmin can add search keys to old accounts; staff cannot', async () => {
+    await assertSucceeds(updateDoc(doc(as('boss'), 'users/cust2'), { searchKeys: ['cu', 'cust2'] }));
+    await assertSucceeds(setDoc(doc(as('boss'), 'settings/searchIndex'), { version: 1 }));
+    await assertFails(updateDoc(doc(as('staff1'), 'users/cust2'), { searchKeys: ['cu'] }));
+    await assertFails(setDoc(doc(as('staff1'), 'settings/searchIndex'), { version: 1 }));
+  });
+
   test('old "admin" accounts still count as superadmin', async () => {
     await assertSucceeds(updateDoc(doc(as('oldadmin'), 'users/cust1'), { status: 'suspended' }));
     await assertSucceeds(getDocs(collection(as('oldadmin'), 'auditLogs')));

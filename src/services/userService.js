@@ -1,11 +1,11 @@
 // User accounts for the admin console.
-import { addDoc, collection, doc, documentId, getCountFromServer, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, startAfter, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, doc, documentId, getCountFromServer, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { fromDoc } from './helpers';
 import { logAction } from './auditService';
 
 import { ROLES } from '../lib/roles.js';
-import { matchesSearch, searchKeyFor } from '../lib/searchKeys.js';
+import { buildSearchKeys, matchesSearch, searchKeyFor, searchKeysStale } from '../lib/searchKeys.js';
 
 export { ROLES };
 
@@ -65,6 +65,37 @@ export async function getUsersByIds(ids) {
   for (let i = 0; i < unique.length; i += 30) chunks.push(unique.slice(i, i + 30));
   const snapshots = await Promise.all(chunks.map(chunk => getDocs(query(usersRef, where(documentId(), 'in', chunk)))));
   return snapshots.flatMap(snapshot => snapshot.docs.map(fromDoc)).sort(byName);
+}
+
+// Bump when buildSearchKeys changes, so every account gets the new keys once.
+const SEARCH_KEYS_VERSION = 1;
+let backfillRun = null;
+
+/**
+ * Superadmin, once ever (per SEARCH_KEYS_VERSION): gives every account that has no (or old) search keys
+ * its keys, so customers who have not logged in since 8 Dec 2026 can still be found. Reads the users
+ * collection one time; settings/searchIndex remembers that it is done, so later visits cost one read.
+ * Resolves to the number of accounts updated.
+ */
+export function backfillSearchKeys() {
+  if (!backfillRun) {
+    backfillRun = (async () => {
+      const flagRef = doc(db, 'settings', 'searchIndex');
+      const flag = await getDoc(flagRef);
+      if ((flag.data()?.version || 0) >= SEARCH_KEYS_VERSION) return 0;
+      const snapshot = await getDocs(usersRef);
+      const stale = snapshot.docs.filter(item => searchKeysStale(item.data()));
+      for (let i = 0; i < stale.length; i += 400) {
+        const batch = writeBatch(db);
+        stale.slice(i, i + 400).forEach(item => batch.update(item.ref, { searchKeys: buildSearchKeys(item.data()) }));
+        await batch.commit();
+      }
+      await setDoc(flagRef, { version: SEARCH_KEYS_VERSION, updatedAccounts: stale.length, doneAt: serverTimestamp() });
+      return stale.length;
+    })();
+    backfillRun.catch(() => { backfillRun = null; });
+  }
+  return backfillRun;
 }
 
 /** Superadmin: staff and superadmin accounts, live (a handful of documents, not every customer). */
