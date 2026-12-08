@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, Bell, CheckCheck, CheckCircle2, FileCheck2, FilePen, FileText, Paperclip, Search, UserRound } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Bell, CheckCheck, CheckCircle2, FileCheck2, FilePen, FileText, Paperclip, RefreshCw, Search, UserRound } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { changePassword, saveProfile as saveProfileToServer } from '../services/authService';
-import { ACTIVE_STATUSES, cancelApplication, CUSTOMER_CANCELLABLE, respondToActionRequired } from '../services/applicationService';
-import { listDocuments } from '../services/documentService';
+import { ACTIVE_STATUSES, cancelApplication, CUSTOMER_CANCELLABLE, replaceDocument, respondToActionRequired } from '../services/applicationService';
+import { listDocuments, MAX_FILE_SIZE_TEXT, prepareFiles } from '../services/documentService';
+import { CUSTOMER_DOC_STATUS, currentDocuments, rejectedDocuments } from '../lib/documentReview';
 import { splitDocuments } from '../lib/resultDocuments';
 import { markAllNotificationsRead, markNotificationRead } from '../services/notificationService';
 import { formatDateTime, friendlyError } from '../services/helpers';
@@ -190,13 +191,14 @@ export function CustomerApplicationDetail() {
   const [documents, setDocuments] = useState(null);
   const [docError, setDocError] = useState('');
   const [resultError, setResultError] = useState('');
+  const [docsVersion, setDocsVersion] = useState(0); // bumped after a replacement, to reload the list
 
   useEffect(() => {
     if (!item) return undefined;
     let active = true;
     listDocuments(item.id).then(list => active && setDocuments(list)).catch(() => active && setDocuments([]));
     return () => { active = false; };
-  }, [item?.id, item?.documentCount, item?.resultCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [item?.id, item?.documentCount, item?.resultCount, item?.status, docsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!applicationsLoaded) return <Skeleton />;
   if (!item) return <section className="cust-card"><h2>Request not found</h2><p className="cust-empty-line">The link may be wrong.</p><Link className="text-link" to="/customer/applications"><ArrowLeft size={14}/> My applications</Link></section>;
@@ -218,7 +220,11 @@ export function CustomerApplicationDetail() {
   };
   const ended = ['Rejected', 'Cancelled'].includes(item.status) && (item.statusReason || item.cancelReason);
   const bring = item.formData?.bringToCentre || [];
-  const { submitted, results } = splitDocuments(documents || []);
+  const { submitted: allSubmitted, results } = splitDocuments(documents || []);
+  const submitted = currentDocuments(allSubmitted);
+  const toReplace = rejectedDocuments(submitted);
+  // A new copy can be sent while the centre is still working on the request.
+  const canReplace = !['Draft', 'Completed', 'Closed', 'Rejected', 'Cancelled'].includes(item.status);
 
   return (
     <div className="cust-stack">
@@ -233,6 +239,7 @@ export function CustomerApplicationDetail() {
         <section className="cust-card cust-action-card" aria-labelledby="action-title">
           <h3 id="action-title"><AlertCircle size={18}/> SevaPoint needs something from you</h3>
           <p className="cust-action-message">{item.customerRemark || 'Please contact the centre.'}</p>
+          {toReplace.length > 0 && <p className="cust-replace-hint"><RefreshCw size={14} aria-hidden="true"/> {toReplace.length === 1 ? 'One document needs' : `${toReplace.length} documents need`} a new copy. Use “Replace” in the Documents section below first, then send your reply.</p>}
           <form onSubmit={sendReply}>
             <label htmlFor="reply">Your reply <small>For example, which document you will bring or have corrected.</small></label>
             <textarea id="reply" rows="3" maxLength="1000" value={reply} onChange={event => setReply(event.target.value)} required/>
@@ -269,7 +276,15 @@ export function CustomerApplicationDetail() {
             <h3>Documents</h3>
             {documents === null && <Skeleton />}
             {documents && submitted.length === 0 && !bring.length && <p className="cust-empty-line">No documents attached.</p>}
-            {submitted.length > 0 && <ul className="cust-doc-list">{submitted.map(file => <li key={file.id}><Paperclip size={14}/><span><strong>{file.docType || 'Document'}</strong><small>{file.name}{file.savedDocId ? ' · from My documents' : ''}</small></span><em>{file.status || 'Uploaded'}</em><DocumentButtons file={file} onError={setDocError}/></li>)}</ul>}
+            {submitted.length > 0 && <ul className="cust-doc-list">{submitted.map(file => (
+              <li key={file.id} className={file.status === 'Rejected' ? 'is-rejected' : ''}>
+                <Paperclip size={14}/>
+                <span><strong>{file.docType || 'Document'}</strong><small>{file.name}{file.savedDocId ? ' · from My documents' : ''}</small>{file.status === 'Rejected' && file.reviewNote && <small className="cust-doc-reason">Reason: {file.reviewNote}</small>}</span>
+                <em className={`cust-doc-status is-${String(file.status || 'Uploaded').toLowerCase()}`}>{CUSTOMER_DOC_STATUS[file.status] || 'Received'}</em>
+                <DocumentButtons file={file} onError={setDocError}/>
+                {file.status === 'Rejected' && canReplace && <ReplaceDocument application={item} file={file} onReplaced={() => setDocsVersion(value => value + 1)} onError={setDocError}/>}
+              </li>
+            ))}</ul>}
             {docError && <div className="application-error" role="alert">{docError}</div>}
             {bring.length > 0 && <p className="cust-bring">To bring to the centre: {bring.join('; ')}</p>}
           </section>
@@ -287,6 +302,38 @@ export function CustomerApplicationDetail() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** "Replace" for a file the centre rejected (T-23): picks a new file, checks it, uploads it as a new copy. */
+function ReplaceDocument({ application, file, onReplaced, onError }) {
+  const { currentUser } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const pick = async (event) => {
+    const chosen = event.target.files?.[0];
+    event.target.value = '';
+    if (!chosen) return;
+    setBusy(true);
+    onError('');
+    try {
+      const { files, error } = await prepareFiles([chosen]);
+      if (error) { onError(error); return; }
+      await replaceDocument(application, file, files[0], currentUser);
+      setDone(true);
+      onReplaced();
+    } catch (error) {
+      onError(friendlyError(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (done) return null;
+  return (
+    <label className={`doc-button cust-replace-button${busy ? ' is-busy' : ''}`}>
+      <RefreshCw size={14} aria-hidden="true"/> {busy ? 'Uploading…' : 'Replace'}
+      <input type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={pick} disabled={busy} aria-label={`Replace ${file.docType || file.name} (PDF, JPG or PNG, up to ${MAX_FILE_SIZE_TEXT})`}/>
+    </label>
   );
 }
 

@@ -5,6 +5,7 @@ import {
 import { db } from '../firebase/config';
 import { logAction } from './auditService';
 import { uploadDocuments } from './documentService';
+import { rejectedMessage, rejectionSteps } from '../lib/documentReview';
 import { notify, notifyApplicationUpdate } from './notificationService';
 import { formatDateTime, fromDoc, watchOpenAndRecent } from './helpers';
 import { addWorkingDays, endOfDay, pausesOf, workingDaysBetween } from '../lib/workingDays';
@@ -282,6 +283,45 @@ export async function updateApplicationByAdmin(application, { status, customerRe
 export async function assignApplication(application, staffId, user) {
   await updateDoc(doc(db, 'applications', application.id), { assignedTo: staffId || null, updatedAt: serverTimestamp() });
   await logAction(user, 'application.assigned', { type: 'application', id: application.id }, { from: application.assignedTo || null, to: staffId || null });
+}
+
+/**
+ * Staff: accept or reject one customer file (T-22). Rejecting needs a reason; the customer is then asked for a
+ * new copy: the application moves to "Action required" when it is still being checked (through "Under review"
+ * if it was only submitted), otherwise they get a message. `documents` is the application's current file list.
+ */
+export async function reviewDocument(application, file, { decision, note = '' }, documents, user) {
+  if (!['Accepted', 'Rejected'].includes(decision)) throw new Error('Choose Accept or Reject.');
+  const reason = String(note || '').trim().slice(0, 300);
+  if (decision === 'Rejected' && !reason) throw new Error('Choose or write why this file is not OK, so the customer knows what to fix.');
+  await updateDoc(doc(db, 'applications', application.id, 'documents', file.id), {
+    status: decision, reviewNote: decision === 'Rejected' ? reason : '', reviewedBy: user.uid, reviewedAt: serverTimestamp(),
+  });
+  await logAction(user, decision === 'Accepted' ? 'document.accepted' : 'document.rejected', { type: 'application', id: application.id }, { document: file.docType || file.name, reason: reason || null });
+  if (decision !== 'Rejected') return;
+
+  const message = rejectedMessage(documents.map(item => (item.id === file.id ? { ...item, status: 'Rejected', reviewNote: reason } : item)));
+  const steps = rejectionSteps(normaliseStatus(application.status));
+  let current = application;
+  for (const status of steps) {
+    await updateApplicationByAdmin(current, { status, customerRemark: status === 'Action required' ? message : current.customerRemark || '' }, user);
+    current = { ...current, status, customerRemark: status === 'Action required' ? message : current.customerRemark, assignedTo: current.assignedTo || user.uid, pausedAt: status === 'Action required' ? new Date() : current.pausedAt };
+  }
+  if (!steps.length) {
+    await notify(application.customerId, { type: 'document', title: `${application.reference}: new copy needed`, body: message, applicationId: application.id });
+  }
+}
+
+/**
+ * Customer: a new copy of a file the centre rejected (T-23). The old record stays as "Replaced" (history,
+ * never deleted) and points at the new one. The customer then sends their reply to go back for review.
+ */
+export async function replaceDocument(application, oldFile, file, user) {
+  if (oldFile.status !== 'Rejected') throw new Error('Only a file marked “New copy needed” can be replaced.');
+  const [record] = await uploadDocuments(application.id, [{ file, docType: oldFile.docType || oldFile.name, replaces: oldFile.id }], user.uid);
+  await updateDoc(doc(db, 'applications', application.id, 'documents', oldFile.id), { status: 'Replaced', replacedBy: record.id, replacedAt: serverTimestamp() });
+  await logAction(user, 'document.replaced', { type: 'application', id: application.id }, { document: oldFile.docType || oldFile.name });
+  return record;
 }
 
 /** Staff added a final file: count it on the application (so open screens reload) and tell the customer. */

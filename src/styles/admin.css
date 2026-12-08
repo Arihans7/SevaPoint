@@ -269,3 +269,23 @@
   .is-audit td:nth-child(2) small { display: inline; margin-left: 6px; }
   .is-audit td:nth-child(4), .is-audit td:nth-child(5) { order: 4; flex-basis: 100%; }
 }
+
+/* Document review (T-22) */
+.admin-document-row.is-review { flex-wrap: wrap; }
+.admin-document-row.is-rejected { border-color: var(--danger); background: var(--danger-soft); }
+.admin-document-row.is-replaced { opacity: .75; }
+.admin-document-info strong .admin-open-tag, .admin-document-info strong .admin-closed-tag, .admin-document-info strong .admin-hidden-tag { margin-left: 6px; font-size: 12px; padding: 1px 7px; vertical-align: 1px; }
+.admin-review-note { color: var(--danger) !important; font-weight: 600; }
+.admin-review-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.admin-reject-form { flex-basis: 100%; display: grid; gap: 10px; padding-top: 10px; margin-top: 2px; border-top: 1px dashed var(--line); }
+.admin-reject-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.admin-reject-form :is(select, input) { min-height: 39px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); font: inherit; font-size: 13.5px; }
+.admin-reject-form :is(select, input):focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft-2); }
+.admin-reject-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-replaced-docs { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.admin-replaced-docs summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.admin-replaced-docs .admin-document-list { margin-top: 8px; }
+@media (max-width: 700px) {
+  .admin-document-row.is-review .doc-buttons, .admin-review-actions { margin-left: 42px; }
+  .admin-review-actions .doc-button, .admin-document-row.is-review .doc-button { min-height: 40px; }
+}

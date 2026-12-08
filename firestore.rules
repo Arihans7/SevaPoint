@@ -241,7 +241,8 @@ service cloud.firestore {
         // File details only (the file itself is in Storage). Only the app's own fields, a real PDF/JPG/PNG
         // up to 5 MB, and a location inside this application's folder or one of the customer's own saved files.
         allow create: if request.resource.data.keys().hasOnly(['name', 'docType', 'type', 'size', 'storage', 'storagePath', 'localId',
-                                                              'savedDocId', 'status', 'kind', 'uploadedBy', 'uploadedAt'])
+                                                              'savedDocId', 'status', 'kind', 'replaces', 'uploadedBy', 'uploadedAt'])
+                      && shortText(request.resource.data, 'replaces', 40)
                       && okFile(request.resource.data)
                       && request.resource.data.docType is string && request.resource.data.docType.size() <= 300
                       && request.resource.data.uploadedBy == request.auth.uid
@@ -256,10 +257,19 @@ service cloud.firestore {
                           // Final files for the customer: staff only.
                           || (request.resource.data.kind == 'result' && isAdmin()
                               && resultFileLocation(request.resource.data, appId)));
-        // Staff can review a file (status, notes) but never point the record at another file.
-        allow update: if isAdmin()
+        // Staff can review a file (Accept / Reject with a note, T-22) but never point the record at another file.
+        allow update: if (isAdmin()
                       && !request.resource.data.diff(resource.data).affectedKeys()
-                           .hasAny(['storage', 'storagePath', 'localId', 'savedDocId', 'uploadedBy', 'uploadedAt', 'size', 'type', 'name']);
+                           .hasAny(['storage', 'storagePath', 'localId', 'savedDocId', 'uploadedBy', 'uploadedAt', 'size', 'type', 'name', 'kind', 'replaces'])
+                      && request.resource.data.status in ['Uploaded', 'Accepted', 'Rejected', 'Replaced']
+                      && shortText(request.resource.data, 'reviewNote', 300))
+                    // Customer replaced a rejected file (T-23): the old record only becomes "Replaced" and must point at
+                    // the new copy, which says it replaces this one. Nothing is deleted.
+                    || (ownsAppActive(appId) && resource.data.kind == 'customer' && resource.data.status == 'Rejected'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'replacedBy', 'replacedAt'])
+                        && request.resource.data.status == 'Replaced' && request.resource.data.replacedAt == request.time
+                        && request.resource.data.replacedBy is string
+                        && get(/databases/$(database)/documents/applications/$(appId)/documents/$(request.resource.data.replacedBy)).data.get('replaces', '') == docId);
         allow delete: if false;
       }
       // Staff-only notes. Kept as a record: no edits or deletes.

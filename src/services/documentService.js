@@ -168,6 +168,7 @@ export async function removeSavedDocument(uid, id, { keepCache = false } = {}) {
  *   { file, docType }               a file for this application only;
  *   { file, docType, saveAs: kind } also saved to the customer's My documents (stored once, linked here);
  *   { saved, docType }              a saved document reused (only a link is written, no new upload).
+ * Any item may carry `replaces`: the id of the rejected file it is a new copy of (T-23).
  */
 export async function uploadDocuments(applicationId, items, uploadedBy) {
   if (!items.length) return [];
@@ -203,6 +204,7 @@ export async function uploadDocuments(applicationId, items, uploadedBy) {
       ...location,
       status: 'Uploaded',
       kind: 'customer',
+      ...(item.replaces ? { replaces: String(item.replaces) } : {}),
       uploadedBy,
       uploadedAt: serverTimestamp(),
     };

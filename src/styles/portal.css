@@ -480,3 +480,17 @@
   .cust-nav-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   .cust-nav-short { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 }
+
+/* Document review on the customer's request (T-22 / T-23) */
+.cust-doc-list li.is-rejected { border-color: var(--danger); background: var(--danger-soft); flex-wrap: wrap; }
+.cust-doc-list em.cust-doc-status.is-uploaded { color: var(--muted); background: var(--neutral-soft); }
+.cust-doc-list em.cust-doc-status.is-rejected { color: var(--danger); background: var(--white); }
+.cust-doc-reason { color: var(--danger); font-weight: 600; }
+.cust-replace-button { position: relative; color: var(--brand); border-color: var(--brand); }
+.cust-replace-button:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.cust-replace-button.is-busy { opacity: .6; cursor: default; }
+.cust-replace-hint { display: flex; gap: 8px; align-items: flex-start; margin: -4px 0 14px; font-size: 14px; font-weight: 600; color: var(--danger); }
+.cust-replace-hint svg { flex-shrink: 0; margin-top: 3px; }
+@media (max-width: 700px) {
+  .cust-shell .cust-doc-list li > .cust-replace-button { margin-left: 26px; min-height: 40px; }
+}

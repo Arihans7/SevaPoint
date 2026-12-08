@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowRight, Database, Eye, EyeOff, FileCheck2, FileText, Pencil, ShieldCheck, Upload } from 'lucide-react';
+import { ArrowRight, Check, Database, Eye, EyeOff, FileCheck2, FileText, Pencil, ShieldCheck, Upload, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { announceResultDocument, CLOSED_STATUSES, countSubmittedApplications } from '../services/applicationService';
+import { announceResultDocument, CLOSED_STATUSES, countSubmittedApplications, reviewDocument } from '../services/applicationService';
+import { currentDocuments, REJECT_REASONS } from '../lib/documentReview';
 import useOverdue from './useOverdue';
 import { addCategory, addService, hideCategory, hideService, importDefaultCatalog, showService } from '../services/catalogService';
 import { useAdminCatalog } from './AdminServiceEdit';
@@ -81,26 +82,89 @@ export function ApplicationDocuments({ application }) {
       .then(list => active && setDocuments(list))
       .catch(error => active && (setDocuments([]), setAdminMessage(friendlyError(error))));
     return () => { active = false; };
-  }, [application.id, application.documentCount, application.resultCount, setAdminMessage]);
+    // The status is a dependency too: a customer's reply (after replacing files) moves it back to Under review.
+  }, [application.id, application.documentCount, application.resultCount, application.status, setAdminMessage]);
 
   // Every staff view or download is recorded (who opened which customer's file), so a leak can be traced.
   const logOpened = (file) => (download) => logAction(currentUser, download ? 'document.downloaded' : 'document.viewed', { type: 'application', id: application.id }, { documentId: file.id });
 
   const { submitted, results } = splitDocuments(documents || []);
+  const current = currentDocuments(submitted);
+  const replaced = submitted.filter(file => file.status === 'Replaced');
   const showMessage = text => setAdminMessage(text ? { type: 'error', text } : '');
+  const reviewed = (file, changes) => setDocuments(list => list.map(item => (item.id === file.id ? { ...item, ...changes } : item)));
 
   return (
     <>
     <section className="admin-document-panel">
-      <div className="admin-document-heading"><div><strong>Customer documents</strong><small>Open the files attached to this application.</small></div><span>{documents ? submitted.length : application.documentCount || 0} file(s)</span></div>
+      <div className="admin-document-heading"><div><strong>Customer documents</strong><small>View each file, then Accept it or Reject it with a reason. Rejecting asks the customer for a new copy.</small></div><span>{documents ? current.length : application.documentCount || 0} file(s)</span></div>
       {documents === null && <Skeleton label="Loading documents…" />}
-      {submitted.length > 0 && <div className="admin-document-list">{submitted.map(file => <div className="admin-document-row" key={file.id}><span className="admin-document-icon"><FileText size={16}/></span><div className="admin-document-info"><strong>{file.name}</strong><small>{file.type || 'File'} · {file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Size unavailable'} · {file.status}{file.savedDocId ? ' · from the customer’s My documents' : ''}</small></div><DocumentButtons file={file} onError={showMessage} onOpened={logOpened(file)}/></div>)}</div>}
-      {documents && submitted.length === 0 && <p className="admin-no-documents">No documents were attached to this application.</p>}
+      {current.length > 0 && <div className="admin-document-list">{current.map(file => <ReviewRow key={file.id} file={file} application={application} documents={current} onReviewed={reviewed} onError={showMessage} onOpened={logOpened(file)}/>)}</div>}
+      {documents && current.length === 0 && <p className="admin-no-documents">No documents were attached to this application.</p>}
+      {replaced.length > 0 && (
+        <details className="admin-replaced-docs"><summary>{replaced.length} earlier cop{replaced.length === 1 ? 'y' : 'ies'} replaced by the customer</summary>
+          <div className="admin-document-list">{replaced.map(file => <div className="admin-document-row is-replaced" key={file.id}><span className="admin-document-icon"><FileText size={16}/></span><div className="admin-document-info"><strong>{file.docType || file.name}</strong><small>{file.name} · rejected: {file.reviewNote || '—'}</small></div><DocumentButtons file={file} onError={showMessage} onOpened={logOpened(file)}/></div>)}</div>
+        </details>
+      )}
     </section>
     {documents && (canAddResult(application.status) || results.length > 0) && (
       <ResultDocuments application={application} results={results} onAdded={record => setDocuments(list => [...(list || []).filter(file => file.id !== record.id), record])} onError={showMessage} logOpened={logOpened} />
     )}
     </>
+  );
+}
+
+const REVIEW_TAGS = { Accepted: 'admin-open-tag', Rejected: 'admin-closed-tag', Uploaded: 'admin-hidden-tag' };
+
+/** One customer file with View / Download and Accept / Reject (T-22). */
+function ReviewRow({ file, application, documents, onReviewed, onError, onOpened }) {
+  const { currentUser } = useApp();
+  const { setAdminMessage } = useOutletContext();
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState('');
+  const [other, setOther] = useState('');
+  const [busy, setBusy] = useState(false);
+  const note = reason === 'Other' ? other.trim() : reason;
+
+  const decide = async (decision) => {
+    setBusy(true);
+    try {
+      await reviewDocument(application, file, { decision, note }, documents, currentUser);
+      onReviewed(file, { status: decision, reviewNote: decision === 'Rejected' ? note : '' });
+      setRejecting(false);
+      setAdminMessage(decision === 'Accepted' ? `${file.docType || file.name} accepted.` : `${file.docType || file.name} rejected. The customer has been asked for a new copy.`);
+    } catch (error) {
+      setAdminMessage({ type: 'error', text: friendlyError(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const label = file.docType || file.name;
+  return (
+    <div className={`admin-document-row is-review${file.status === 'Rejected' ? ' is-rejected' : ''}`}>
+      <span className="admin-document-icon"><FileText size={16}/></span>
+      <div className="admin-document-info">
+        <strong>{label} <span className={REVIEW_TAGS[file.status] || 'admin-hidden-tag'}>{file.status || 'Uploaded'}</span></strong>
+        <small>{file.docType ? `${file.name} · ` : ''}{file.type || 'File'} · {file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Size unavailable'}{file.savedDocId ? ' · from the customer’s My documents' : ''}{file.replaces ? ' · new copy' : ''}</small>
+        {file.status === 'Rejected' && file.reviewNote && <small className="admin-review-note">Reason: {file.reviewNote}</small>}
+      </div>
+      <DocumentButtons file={file} onError={onError} onOpened={onOpened}/>
+      <span className="admin-review-actions">
+        {file.status !== 'Accepted' && <button type="button" className="doc-button" disabled={busy} onClick={() => decide('Accepted')} aria-label={`Accept ${label}`}><Check size={14} aria-hidden="true"/> Accept</button>}
+        {file.status !== 'Rejected' && !rejecting && <button type="button" className="doc-button is-danger" disabled={busy} onClick={() => setRejecting(true)} aria-label={`Reject ${label}`}><X size={14} aria-hidden="true"/> Reject</button>}
+      </span>
+      {rejecting && (
+        <form className="admin-reject-form" onSubmit={event => { event.preventDefault(); decide('Rejected'); }}>
+          <label>Why is it not OK?<select value={reason} onChange={event => setReason(event.target.value)} required autoFocus><option value="" disabled>Choose a reason</option>{REJECT_REASONS.map(text => <option key={text}>{text}</option>)}<option>Other</option></select></label>
+          {reason === 'Other' && <label>Reason for the customer<input value={other} onChange={event => setOther(event.target.value)} maxLength="300" required/></label>}
+          <span className="admin-reject-buttons">
+            <button type="submit" className="button admin-danger-button" disabled={busy || !note}>{busy ? 'Saving…' : 'Reject and ask for a new copy'}</button>
+            <button type="button" className="button button-outline" disabled={busy} onClick={() => { setRejecting(false); setReason(''); setOther(''); }}>Cancel</button>
+          </span>
+        </form>
+      )}
+    </div>
   );
 }
 
