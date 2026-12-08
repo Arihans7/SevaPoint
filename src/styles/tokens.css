@@ -5,7 +5,7 @@
   --paper: #ffffff;
   --white: #ffffff;
   --ink: #233044;
-  --muted: #64748b;
+  --muted: #566477; /* ≥ 4.5:1 on white, the blue tint and the notice yellow (WCAG AA) */
   --line: #dce3ec;
   --line-strong: #c3cdda;
   --brand: #1f658d;

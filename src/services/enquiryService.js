@@ -1,7 +1,7 @@
 // Contact-form enquiries: enquiries/{id} (PRD R1-07, R1-08). Anyone can create; only admins read and update.
-import { addDoc, collection, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { fromDoc } from './helpers';
+import { fromDoc, watchOpenAndRecent } from './helpers';
 import { logAction } from './auditService';
 
 export const ENQUIRY_STATUSES = ['New', 'Replied', 'Closed'];
@@ -24,9 +24,9 @@ export function createEnquiry({ name, phone, serviceInterest, message }) {
   });
 }
 
-/** Admin: all enquiries, newest first. */
-export function watchEnquiries(callback, onError) {
-  return onSnapshot(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc')), snapshot => callback(snapshot.docs.map(fromDoc)), onError);
+/** Admin, live: every New or Replied enquiry plus the newest `pageSize`, newest first. Calls back with (list, hasOlder). */
+export function watchEnquiries(callback, onError, pageSize = 100) {
+  return watchOpenAndRecent(collection(db, 'enquiries'), ['New', 'Replied'], pageSize, fromDoc, callback, onError);
 }
 
 /** Admin: changes status and/or the private note. */

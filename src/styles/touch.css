@@ -1,0 +1,85 @@
+/* Layout audit fixes (08 Dec 2026, Playwright at 360 / 768 / 1366 px).
+   Loaded last. Tap targets: WCAG 2.2 AA asks for 24px; on phones we aim for ~40px. */
+
+/* Tablet: the application form's checklist + form columns were too tight at 768px (page scrolled sideways). */
+@media (max-width: 960px) {
+  .application-layout { grid-template-columns: minmax(0, 1fr); }
+}
+/* Admin detail pages: one column must not grow to a wide table's width. */
+@media (max-width: 900px) {
+  .admin-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.admin-detail-grid > * { min-width: 0; }
+
+/* Small links and labels that were under 24px tall */
+nav[aria-label="Policies"] a { display: inline-flex; align-items: center; min-height: 32px; }
+.cust-card-head a, .cust-card-head .text-link { min-height: 36px; padding: 0 2px; }
+.cust-shell a[href="/customer/profile"]:has(svg) { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; }
+.cust-help a { min-height: 32px; }
+.admin-edit-checks label, .holiday-check { min-height: 32px; cursor: pointer; }
+.auth-form label.auth-terms { min-height: 32px; }
+.search-box input { min-height: 28px; font-size: 14px; }
+
+/* File pickers: match the site's buttons instead of the browser's tiny default */
+input[type=file] { max-width: 100%; font-size: 14px; color: var(--muted); }
+input[type=file]::file-selector-button {
+  min-height: 38px; margin-right: 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--white, #fff); color: var(--brand); font: inherit; font-weight: 700; cursor: pointer;
+}
+input[type=file]::file-selector-button:hover { background: var(--brand-soft); }
+
+/* Text that was under 12px */
+.walkin-form small { font-size: 12.5px; font-weight: 500; }
+.cust-doc-list small { font-size: 13px; }
+
+/* Phones: comfortable thumb targets */
+@media (max-width: 700px) {
+  .doc-button { min-height: 40px; }
+  .application-back, .cust-back, .auth-back, .admin-text-button { display: inline-flex; align-items: center; min-height: 40px; }
+  .sp-contact-card a { min-height: 40px; }
+  .admin-shell a[href^="tel:"], .admin-shell a[href^="https://wa.me"] { display: inline-flex; align-items: center; min-height: 40px; }
+  nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 36px; }
+}
+
+/* Service page: on phones/tablets an "Apply now" right under the title (the full card is far below) */
+.service-apply-inline { display: none; }
+@media (max-width: 900px) {
+  .service-apply-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 4px; }
+  .service-apply-inline .button { min-height: 46px; }
+  .service-apply-inline span { color: var(--muted); font-size: 14.5px; }
+}
+
+/* Login/register: friendly information (blue), separate from errors (red) */
+.auth-info { padding: 10px 12px; border-radius: var(--radius-sm, 8px); background: var(--brand-soft); color: var(--brand-dark, #174d6c); font-size: 14.5px; line-height: 1.5; }
+
+/* After submitting: what to bring, as a list */
+.submitted-bring { text-align: left; margin: 12px auto 0; max-width: 520px; }
+.submitted-bring p { margin: 0 0 6px; }
+.submitted-bring ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+
+/* Final documents (T-24): staff add them, the customer downloads them */
+.admin-result-panel { border-color: #b9dcc8; background: #f5fbf7; }
+.admin-result-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 12px; align-items: end; margin-top: 12px; }
+.admin-result-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.admin-result-form label small { font-weight: 400; color: var(--muted); }
+.admin-result-form .button { min-height: 42px; }
+.admin-result-note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
+@media (max-width: 900px) { .admin-result-form { grid-template-columns: minmax(0, 1fr); } }
+.cust-result-card { border: 1px solid #b9dcc8; background: #f2faf5; }
+.cust-result-card h3 { display: flex; align-items: center; gap: 8px; color: #1d6b43; }
+.cust-result-card > p { margin: 4px 0 12px; color: var(--muted); }
+.cust-result-note { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 13px; font-weight: 600; color: #1d6b43; }
+
+/* Apply form: the checklist folds on phones/tablets; a progress bar for required documents */
+.requirements-toggle { display: none; }
+@media (max-width: 960px) {
+  .requirements-toggle { display: inline-flex; align-items: center; min-height: 40px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white, #fff); color: var(--brand); font-weight: 600; font-size: 14px; cursor: pointer; }
+  .requirements-card:not(.is-open) .requirements-body { display: none; }
+}
+.application-doc-progress { display: grid; gap: 6px; min-width: 0; }
+.application-doc-progress p { margin: 0; }
+.application-doc-progress progress { width: 100%; max-width: 320px; height: 8px; border: 0; border-radius: 999px; overflow: hidden; background: var(--line); appearance: none; }
+.application-doc-progress progress::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
+.application-doc-progress progress::-webkit-progress-value { background: var(--brand); border-radius: 999px; }
+.application-doc-progress progress::-moz-progress-bar { background: var(--brand); border-radius: 999px; }
+.admin-result-form input:not([type="file"]) { min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--white, #fff); font: inherit; font-weight: 400; color: inherit; }
