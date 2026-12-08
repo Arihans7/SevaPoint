@@ -21,3 +21,6 @@ Thumbs.db
 .firebase/
 firebase-debug.log
 firestore-debug.log
+
+# Browser test logs (Playwright MCP)
+.playwright-mcp/
