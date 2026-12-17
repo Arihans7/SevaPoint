@@ -19,11 +19,11 @@
 /* Old buttons → the shared button look */
 .sp-site .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--radius-sm); border: 1.5px solid transparent; font: 600 15px/1.2 var(--text); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease); transform: none; }
 .sp-site .button:hover { transform: none; }
-.sp-site .button-primary, .sp-site .button-dark { background: var(--brand); color: var(--white); }
+.sp-site .button-primary, .sp-site .button-dark { background: var(--brand); color: var(--on-brand); }
 .sp-site .button-primary:hover, .sp-site .button-dark:hover { background: var(--brand-dark); }
 .sp-site .button-outline { background: var(--white); color: var(--ink); border-color: var(--line-strong); }
 .sp-site .button-outline:hover { border-color: var(--brand); color: var(--brand); }
-.sp-site .button-whatsapp { background: var(--ok); color: var(--white); }
+.sp-site .button-whatsapp { background: var(--ok); color: var(--on-brand); }
 .sp-site .button-whatsapp:hover { background: var(--ink); }
 .sp-site .button:disabled { opacity: .5; cursor: not-allowed; }
 .sp-site .admin-text-button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; border: 0; background: none; padding: 0; color: var(--brand); font: 600 15px var(--text); text-decoration: none; cursor: pointer; }
@@ -261,3 +261,19 @@
 :is(.sp-site, .cust-shell) .browse-group-head p { color: var(--muted); font-size: 15px; margin-top: 4px; }
 .cust-shell .browse-group-head h2 { margin: 0; }
 .cust-shell .browse-group-head p { margin: 4px 0 0; }
+
+/* Readable in both themes: the price line on service cards, the count on the selected category tab. */
+:is(.sp-site, .cust-shell) .browse-price { color: var(--muted); }
+.sp-cat-tab[aria-selected="true"] span { color: inherit; opacity: .85; }
+
+/* Dark theme: older styles.css rules with fixed colours, on pages the public website still uses. Light stays as it was. */
+:root[data-theme="dark"] .sp-site :is(.section h2, .hero h1) { color: var(--ink); }
+:root[data-theme="dark"] .sp-site :is(.about-card, .contact-holidays) { background: var(--white); border-color: var(--line); box-shadow: var(--shadow-sm); }
+:root[data-theme="dark"] .sp-site :is(.about-card strong, .contact-holidays h3) { color: var(--ink); }
+:root[data-theme="dark"] .sp-site :is(.about-card p, .contact-holidays p, .contact-holidays ul, .contact-quick-note) { color: var(--muted); }
+:root[data-theme="dark"] .sp-site .service-related { background: var(--brand-soft); }
+:root[data-theme="dark"] .sp-site .service-related strong { color: var(--ink); }
+:root[data-theme="dark"] .sp-site .service-related a { color: var(--ink); border-top-color: var(--line); }
+:root[data-theme="dark"] .sp-site .service-related a:hover { color: var(--brand); }
+:root[data-theme="dark"] .sp-site .auth-back { background: color-mix(in srgb, var(--white) 75%, transparent); }
+:root[data-theme="dark"] .sp-site .auth-back:hover { background: var(--white); }

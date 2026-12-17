@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUp, ArrowUpRight, MapPin, Menu, MessageCircle, X } from 'lucide-react';
 import Brand from './Brand';
+import ThemeToggle from './ThemeToggle';
 import { isPlaceholder, whatsappLink } from '../lib/business';
 import { useApp } from '../context/AppContext';
 import { safeExternalUrl } from '../lib/safeUrl';
@@ -62,6 +63,7 @@ export default function Layout() {
             ))}
           </nav>
           <div className="sp-header-actions">
+            <ThemeToggle />
             <Link className="ui-btn ui-btn--outline sp-login" to={accountPath}>{currentUser ? 'My account' : 'Login'}</Link>
             <Link className="ui-btn ui-btn--primary sp-enquire" to="/contact#enquiry">Send an enquiry</Link>
           </div>

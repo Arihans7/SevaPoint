@@ -7,7 +7,14 @@ import { contrastRatio } from '../src/lib/contrast.js';
 const tokensCss = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const componentsCss = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
 
-const tokens = Object.fromEntries([...tokensCss.matchAll(/--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g)].map(m => [m[1], m[2]]));
+const readTokens = (block) => Object.fromEntries([...block.matchAll(/--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g)].map(m => [m[1], m[2]]));
+const blockAfter = (selector) => {
+  const start = tokensCss.indexOf(`${selector} {`);
+  assert.ok(start >= 0, `tokens.css has no "${selector} {" block`);
+  return tokensCss.slice(start, tokensCss.indexOf('}', start));
+};
+const tokens = readTokens(blockAfter(':root'));
+const darkTokens = { ...tokens, ...readTokens(blockAfter(':root[data-theme="dark"] :is(.sp-site, .cust-shell, .admin-shell, .admin-sidebar .admin-bell-panel)')) };
 const resolve = (value) => {
   const v = value.trim();
   if (v.startsWith('#')) return v;
@@ -39,7 +46,7 @@ test('tokens: every colour named in the plan exists', () => {
 });
 
 test('tokens: main text pairs pass AA', () => {
-  const pairs = [['ink', 'paper'], ['ink', 'white'], ['muted', 'paper'], ['muted', 'white'], ['white', 'brand'], ['white', 'brand-dark'], ['brand', 'brand-soft'], ['brand', 'white'], ['ink', 'marker'], ['on-dark', 'ink'], ['on-dark-muted', 'ink'], ['on-dark', 'brand-dark'], ['on-dark-muted', 'brand-dark']];
+  const pairs = [['ink', 'paper'], ['ink', 'white'], ['muted', 'paper'], ['muted', 'white'], ['white', 'brand'], ['white', 'brand-dark'], ['brand', 'brand-soft'], ['brand', 'white'], ['ink', 'marker'], ['on-dark', 'ink'], ['on-dark-muted', 'ink'], ['on-dark', 'brand-dark'], ['on-dark-muted', 'brand-dark'], ['on-brand', 'brand'], ['on-band', 'band'], ['on-dark', 'band']];
   for (const [fg, bg] of pairs) {
     const ratio = contrastRatio(tokens[fg], tokens[bg]);
     assert.ok(ratio >= 4.5, `--${fg} on --${bg} is ${ratio.toFixed(2)}`);
@@ -47,6 +54,26 @@ test('tokens: main text pairs pass AA', () => {
 });
 
 const BADGES = ['draft', 'submitted', 'review', 'action', 'accepted', 'progress', 'completed', 'closed', 'rejected', 'cancelled'];
+
+test('dark theme: redefines every colour token and keeps the main text pairs AA', () => {
+  const dark = readTokens(blockAfter(':root[data-theme="dark"] :is(.sp-site, .cust-shell, .admin-shell, .admin-sidebar .admin-bell-panel)'));
+  for (const name of Object.keys(tokens)) assert.ok(dark[name], `dark theme does not set --${name}`);
+  const pairs = [['ink', 'paper'], ['ink', 'white'], ['muted', 'paper'], ['muted', 'white'], ['on-brand', 'brand'], ['on-brand', 'brand-dark'], ['on-brand', 'ok'], ['on-brand', 'danger'], ['brand', 'brand-soft'], ['brand', 'white'], ['brand', 'paper'], ['brand-dark', 'brand-soft'], ['ink', 'marker'], ['white', 'ink'], ['on-dark', 'band'], ['on-dark-muted', 'band'], ['on-band', 'band'], ['ok', 'ok-soft'], ['warn', 'warn-soft'], ['danger', 'danger-soft'], ['info', 'info-soft'], ['warn', 'marker-soft']];
+  for (const [fg, bg] of pairs) {
+    const ratio = contrastRatio(darkTokens[fg], darkTokens[bg]);
+    assert.ok(ratio >= 4.5, `dark: --${fg} on --${bg} is ${ratio.toFixed(2)}`);
+  }
+});
+
+test('dark theme: every status badge is readable', () => {
+  const swap = (hex) => darkTokens[Object.keys(tokens).find(name => tokens[name] === hex && darkTokens[name])] || hex;
+  for (const name of BADGES) {
+    const [fg, bg] = pairFor(`.ui-badge--${name}`).map(swap);
+    const ratio = contrastRatio(fg, bg);
+    assert.ok(ratio >= 4.5, `dark .ui-badge--${name} is ${ratio.toFixed(2)}`);
+  }
+});
+
 test('badges: every status badge is readable', () => {
   for (const name of BADGES) {
     const [fg, bg] = pairFor(`.ui-badge--${name}`);

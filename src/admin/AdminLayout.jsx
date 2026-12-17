@@ -5,6 +5,7 @@ import { watchEnquiries } from '../services/enquiryService';
 import { OPEN_STATUSES } from '../services/applicationService';
 import { friendlyError } from '../services/helpers';
 import Brand from '../components/Brand';
+import ThemeToggle from '../components/ThemeToggle';
 import LogoutModal from '../components/LogoutModal';
 import { useApp } from '../context/AppContext';
 import usePageTitle from '../lib/usePageTitle';
@@ -97,7 +98,7 @@ export default function AdminLayout() {
       </aside>
       {menuOpen && <button type="button" className="admin-menu-backdrop" aria-label="Close menu" tabIndex={-1} onClick={() => setMenuOpen(false)} />}
       <main className="admin-main">
-        <header className="admin-topbar"><div><span className="eyebrow">SevaPoint management</span><h1>{current.title}</h1></div><div className="admin-topbar-right">{!IS_PRODUCTION && <span className="admin-live"><i/> Development workspace</span>}<span className="admin-top-avatar">SP</span></div></header>
+        <header className="admin-topbar"><div><span className="eyebrow">SevaPoint management</span><h1>{current.title}</h1></div><div className="admin-topbar-right"><ThemeToggle />{!IS_PRODUCTION && <span className="admin-live"><i/> Development workspace</span>}<span className="admin-top-avatar">SP</span></div></header>
         {/* A string is a confirmation; { type: 'error', text } is shown as an error. */}
         {adminMessage && <div className={`admin-feedback${adminMessage.type === 'error' ? ' is-error' : ''}`} role={adminMessage.type === 'error' ? 'alert' : 'status'}>{adminMessage.type === 'error' ? <AlertCircle size={16}/> : <CheckCircle2 size={16}/>}{adminMessage.text ?? adminMessage}<button type="button" onClick={() => setAdminMessage('')} aria-label="Dismiss message">×</button></div>}
         <Suspense fallback={<Skeleton label="Loading…" />}><Outlet context={{ setAdminMessage, enquiries, enquiriesError, hasOlderEnquiries, loadOlderEnquiries }} /></Suspense>

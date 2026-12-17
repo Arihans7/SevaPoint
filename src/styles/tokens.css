@@ -26,6 +26,9 @@
   --on-dark: #e8f0fe;
   --on-dark-muted: #b4c0d0;
   --line-dark: #3a4a62;
+  --on-brand: #ffffff; /* text on a solid colour fill: brand, ok and danger buttons, badges */
+  --band: #233044; /* the dark bands: top strip, about band, notices aside, footer */
+  --on-band: #ffffff; /* headings on a dark band */
   --shadow-sm: 0 1px 2px rgba(35, 48, 68, .06);
   --shadow-md: 0 12px 32px rgba(35, 48, 68, .08);
   --shadow-lg: 0 24px 64px rgba(35, 48, 68, .18);
@@ -35,3 +38,80 @@
   --display: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif;
   --text: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
 }
+
+/* Dark theme for the whole app: public website (site pages, login, register), customer portal and admin console.
+   The theme button sets <html data-theme="dark">. Same token names, so every rule that uses tokens follows.
+   In dark, brand colours turn light and the text on them (--on-brand) turns dark.
+   Each text pair is checked by tests/contrast.test.mjs. The admin bell list opens out of the sidebar,
+   so it takes the dark tokens again (the sidebar below keeps light ones). */
+:root[data-theme="dark"] body:has(:is(.sp-site, .cust-shell, .admin-shell)) { background: #0e151e; }
+:root[data-theme="dark"] :is(.sp-site, .cust-shell, .admin-shell, .admin-sidebar .admin-bell-panel) {
+  color-scheme: dark;
+  --paper: #0e151e;
+  --white: #161f2b;
+  --ink: #e4ebf3;
+  --muted: #a2b0c1;
+  --line: #263344;
+  --line-strong: #36465a;
+  --brand: #6fb6e6;
+  --brand-dark: #a6d4f5;
+  --brand-soft: #142839;
+  --brand-soft-2: #1b3549;
+  --marker: #1e3b54;
+  --marker-soft: #1a2f42;
+  --neutral-soft: #121b26;
+  --ok: #63d198;
+  --ok-soft: #11291d;
+  --warn: #f2c46b;
+  --warn-soft: #2c2311;
+  --danger: #f2958a;
+  --danger-soft: #321a18;
+  --info: #7ab9ea;
+  --info-soft: #13263a;
+  --on-dark: #e4ebf3;
+  --on-dark-muted: #a2b0c1;
+  --line-dark: #2a394b;
+  --on-brand: #0a1a27;
+  --band: #0a1018;
+  --on-band: #f4f8fc;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, .38);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, .55);
+}
+
+/* Dark theme, dashboard sidebars and the customer welcome banner: in light mode they are already dark panels
+   with light text, so in dark mode they keep the light-mode colours (the sidebar panel itself gets darker). The --c-* lines repeat the customer
+   shell's names (portal.css) so they pick up these values. */
+:root[data-theme="dark"] :is(.cust-sidebar, .admin-sidebar, .cust-hero) {
+  color-scheme: dark;
+  --paper: #ffffff;
+  --white: #ffffff;
+  --ink: #233044;
+  --muted: #566477; /* ≥ 4.5:1 on white, the blue tint and the notice yellow (WCAG AA) */
+  --line: #dce3ec;
+  --line-strong: #c3cdda;
+  --brand: #1f658d;
+  --brand-dark: #174e6d;
+  --brand-soft: #e8f0fe;
+  --brand-soft-2: #d6e4f5;
+  --marker: #e8f0fe;
+  --marker-soft: #e8f0fe;
+  --neutral-soft: #f8fafc;
+  --ok: #17663f;
+  --ok-soft: #e1f2e8;
+  --warn: #7a4a00;
+  --warn-soft: #fff0c7;
+  --danger: #9b2c22;
+  --danger-soft: #fbe8e5;
+  --info: #1c5d8f;
+  --info-soft: #e3eff8;
+  --on-dark: #e8f0fe;
+  --on-dark-muted: #b4c0d0;
+  --line-dark: #3a4a62;
+  --on-brand: #ffffff;
+  --band: #233044;
+  --on-band: #ffffff;
+  --c-ink: var(--ink); --c-muted: var(--muted); --c-line: var(--line); --c-bg: var(--paper); --c-card: var(--white);
+  --c-green: var(--brand); --c-deep: var(--brand-dark); --c-lime: var(--marker); --c-alert: var(--danger); --c-wait: var(--warn);
+}
+:root[data-theme="dark"] :is(.cust-sidebar, .admin-sidebar) { --brand-dark: #0f1c28; --c-deep: #0f1c28; border-right: 1px solid #1f2c3a; }

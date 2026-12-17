@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, FileCheck2, MessageCircle, ShieldCheck, UserRound } from 'lucide-react';
 import Brand from '../components/Brand';
+import ThemeToggle from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
 import { sendPasswordReset } from '../services/authService';
 import { friendlyError } from '../services/helpers';
@@ -95,7 +96,10 @@ export default function AuthPage({ mode }) {
     <div className="auth-page sp-site">
       <div className="auth-topbar">
         <Brand />
-        <Link className="auth-back" to="/"><ArrowRight size={15}/> Back to website</Link>
+        <div className="auth-topbar-actions">
+          <ThemeToggle />
+          <Link className="auth-back" to="/"><ArrowRight size={15}/> Back to website</Link>
+        </div>
       </div>
       <div className="auth-layout">
         <section className="auth-welcome">

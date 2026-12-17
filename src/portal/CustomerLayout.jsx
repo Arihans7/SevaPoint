@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, FileCheck2, Home, LogOut, Phone, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import Brand from '../components/Brand';
+import ThemeToggle from '../components/ThemeToggle';
 import LogoutModal from '../components/LogoutModal';
 import { useApp } from '../context/AppContext';
 import { markAllNotificationsRead, markNotificationRead, watchNotifications } from '../services/notificationService';
@@ -92,6 +93,7 @@ export default function CustomerLayout() {
         <header className="cust-topbar">
           <h1>{title}</h1>
           <div className="cust-topbar-right">
+            <ThemeToggle />
             <Link className="cust-top-link" to="/">Website</Link>
             <div className="cust-bell" ref={bellRef}>
               <button type="button" className="cust-bell-button" aria-expanded={bellOpen} aria-haspopup="true" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} onClick={() => setBellOpen(open => !open)}>
