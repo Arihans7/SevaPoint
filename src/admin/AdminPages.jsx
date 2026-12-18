@@ -6,7 +6,7 @@ import { announceResultDocument, CLOSED_STATUSES, countSubmittedApplications, co
 import { startOfToday, startOfWeek, topServices } from '../lib/overviewStats';
 import { currentDocuments, REJECT_REASONS } from '../lib/documentReview';
 import useOverdue from './useOverdue';
-import { addCategory, addService, hideCategory, hideService, importDefaultCatalog, showService } from '../services/catalogService';
+import { addCategory, addService, hideCategory, hideService, importDefaultCatalog, showService, syncDefaultCatalog } from '../services/catalogService';
 import { useAdminCatalog } from './AdminServiceEdit';
 import { formatRupees } from '../lib/format';
 import { DOCUMENT_STORAGE, listDocuments, MAX_FILE_SIZE_TEXT, uploadResultDocument } from '../services/documentService';
@@ -273,6 +273,13 @@ export function AdminServices() {
 
   const importCatalog = () => run(importDefaultCatalog, (count) => `The default catalogue (${count} services) has been imported into the database.`);
 
+  const syncCatalog = () => {
+    if (!window.confirm('Add the new built-in services and categories, and hide the retired ones? Existing services, prices and edits are not changed.')) return;
+    run(syncDefaultCatalog, ({ categories, services, hidden }) => (categories || services || hidden
+      ? `Catalogue updated: ${services} services and ${categories} categories added, ${hidden} retired services hidden.`
+      : 'The catalogue already has every built-in service.'));
+  };
+
   const addServiceToCategory = (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -311,7 +318,7 @@ export function AdminServices() {
   return (
     <>
       {!catalogSeeded && <section className="admin-panel admin-import-panel"><div className="admin-panel-heading"><div><span className="eyebrow">One-time setup</span><h2>Import the service catalogue</h2><p>The database has no services yet, so the website is showing the built-in list. Import it once to manage services from here.</p></div><button type="button" className="button button-primary" onClick={importCatalog} disabled={busy}><Database size={15}/> {busy ? 'Importing…' : 'Import default catalogue'}</button></div></section>}
-      <section className="admin-panel admin-service-intro"><div className="admin-panel-heading"><div><span className="eyebrow">Manage public catalogue</span><h2>Add and organise services</h2><p>New services added here become visible in the public Services section and can be selected by customers.</p></div><span className="admin-count-pill">{serviceCatalog.reduce((sum, group) => sum + group.items.length, 0)} services</span></div>
+      <section className="admin-panel admin-service-intro"><div className="admin-panel-heading"><div><span className="eyebrow">Manage public catalogue</span><h2>Add and organise services</h2><p>New services added here become visible in the public Services section and can be selected by customers.</p></div><div className="admin-category-actions"><span className="admin-count-pill">{serviceCatalog.reduce((sum, group) => sum + group.items.length, 0)} services</span>{catalogSeeded && <button type="button" className="button button-outline" onClick={syncCatalog} disabled={busy}><Database size={15}/> {busy ? 'Updating…' : 'Add new built-in services'}</button>}</div></div>
         <fieldset className="admin-service-forms" disabled={!catalogSeeded || busy}>
           <form className="admin-form-card" onSubmit={addServiceToCategory}><h3>Add service to an existing category</h3><label>Choose category<select name="categoryId" required defaultValue=""><option value="" disabled>Select category</option>{serviceCatalog.map(group => <option key={group.id} value={group.id}>{group.title}</option>)}</select></label><label>New service name<input name="serviceName" placeholder="e.g. Residence Certificate Assistance" required maxLength="90"/></label><button type="submit" className="button button-primary">Add service <ArrowRight size={15}/></button></form>
           <form className="admin-form-card" onSubmit={addServiceCategory}><h3>Create a new category</h3><label>Category name<input name="newCategoryTitle" placeholder="e.g. Business Services" required maxLength="60"/></label><label>Short description<input name="newCategoryDescription" placeholder="Describe the services in this category" required maxLength="140"/></label><label>First service name<input name="firstCategoryService" placeholder="e.g. Business registration assistance" required maxLength="90"/></label><label>Category label<input name="newCategoryTag" placeholder="e.g. Business" maxLength="24"/></label><button type="submit" className="button button-outline">Create category <ArrowRight size={15}/></button></form>

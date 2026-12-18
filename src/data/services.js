@@ -1,6 +1,6 @@
 import {
-  BadgeCheck, BriefcaseBusiness, Calculator, FileCheck2, FileText, GraduationCap,
-  Landmark, MapPin, Printer, ShieldCheck
+  BadgeCheck, BriefcaseBusiness, Calculator, ClipboardList, FileCheck2, FileText, GraduationCap,
+  House, Landmark, MapPin, Printer, ShieldCheck
 } from 'lucide-react';
 
 // Default service catalogue (category → list of service names).
@@ -14,7 +14,6 @@ export const services = [
     text: 'Online government applications, registrations and renewals.',
     tag: 'Government',
     items: [
-      'Online government forms',
       'Government registrations',
       'Application submissions',
       'Application corrections',
@@ -34,8 +33,7 @@ export const services = [
       'PAN Card correction',
       'Aadhaar-related assistance',
       'Voter ID application',
-      'Passport application assistance',
-      'Identity document updates'
+      'Passport application assistance'
     ]
   },
   {
@@ -71,7 +69,60 @@ export const services = [
       'UPSC applications',
       'Admit card downloads',
       'Exam registrations',
-      'Government job applications'
+      'Government job applications',
+      'Maharashtra Chief Minister Fellowship Program',
+      'Mukhyamantri Yuva Karyaprashikshan Yojana (Ladka Bhau Yojana)'
+    ]
+  },
+  {
+    icon: ClipboardList,
+    iconName: 'ClipboardList',
+    slug: 'examination-forms',
+    title: 'Examination Forms',
+    text: 'Application forms for national and state competitive, entrance and recruitment exams.',
+    tag: 'Exams',
+    items: [
+      'UPSC Civil Services (IAS / IPS) exam form',
+      'UPSC Indian Forest Service (IFS) exam form',
+      'SSC CGL exam form',
+      'SSC CHSL exam form',
+      'SSC MTS exam form',
+      'SSC GD Constable exam form',
+      'IBPS PO / Clerk exam form',
+      'SBI PO / Clerk exam form',
+      'RBI Grade B / Assistant exam form',
+      'NABARD Grade A / Development Assistant exam form',
+      'RRB NTPC exam form',
+      'RRB ALP (Assistant Loco Pilot) exam form',
+      'RRB Group D exam form',
+      'NDA exam form',
+      'CDS exam form',
+      'AFCAT exam form',
+      'Agniveer (Army / Navy / Air Force) application',
+      'CTET exam form',
+      'UGC NET exam form',
+      'KVS teacher recruitment form',
+      'State TET (MAHA TET) exam form',
+      'MPSC Rajyaseva exam form',
+      'BPSC exam form',
+      'UPPSC (UPPCS) exam form',
+      'Other State PSC exam forms',
+      'JEE Main exam form',
+      'JEE Advanced exam form',
+      'BITSAT exam form',
+      'NEET UG exam form',
+      'NEET PG exam form',
+      'AIIMS exam form (INI-CET / Nursing / Paramedical)',
+      'CLAT exam form',
+      'AILET exam form',
+      'Judiciary (Civil Judge / PCS-J) exam form',
+      'CAT exam form',
+      'MAT exam form',
+      'XAT exam form',
+      'GMAT registration',
+      'Maharashtra Police Bharti application',
+      'SSC CPO (Delhi Police & CAPF SI) exam form',
+      'UPSC CAPF (Assistant Commandant) exam form'
     ]
   },
   {
@@ -87,7 +138,16 @@ export const services = [
       'University examination forms',
       'Student registrations',
       'Education scheme applications',
-      'Online result assistance'
+      'Online result assistance',
+      'Maharashtra Savitribai Phule Scholarship Scheme',
+      'Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulk Scholarship',
+      'Bharat Ratna Dr. Babasaheb Ambedkar Swadhar Yojana',
+      'Gyan Jyoti Savitribai Phule Aadhar Yojana',
+      'Pandit Deendayal Upadhyay Swayam Yojana',
+      'Eklavya Scholarship Scheme',
+      'Rajmata Jijau Scholarship Scheme',
+      'Vidyarthi Vigyan Vari Scheme',
+      'Swapnapurti Scheme'
     ]
   },
   {
@@ -103,7 +163,29 @@ export const services = [
       'Agriculture scheme applications',
       'Farmer document assistance',
       'PM-KISAN application assistance',
-      'Scheme status checking'
+      'Scheme status checking',
+      'Mukhyamantri Saur Krushi Pump Yojana',
+      'Magel Tyala Saur Krushi Pump Yojana',
+      'Namo Shetkari Maha Samman Nidhi Yojana',
+      'Mukhyamantri Baliraja Vij Savlat Yojana (free farm electricity)',
+      'Punyashlok Ahilyadevi Holkar Shetkari Karjmafi Yojana',
+      'Birsa Munda Krishi Kranti Yojana',
+      'Atal Bamboo Samruddhi Yojana',
+      'Gopinath Munde Shetkari Apghat Suraksha Sanugrah Anudan Yojana',
+      'Chief Minister Rural Livestock Entrepreneurship Scheme',
+      'Anathancha Nath Dushkalgrast Shetkari Rickshaw Sanman Yojana',
+      'Mukhyamantri Majhi Ladki Bahin Yojana',
+      'Lek Ladki Yojana',
+      'Majhi Kanya Bhagyashree Yojana',
+      'Krantijyoti Savitribai Phule Bal Sangopan Yojana',
+      'Rani Durgavati Adivasi Mahila Sakshamikaran Yojana',
+      'Sanjay Gandhi Niradhar Anudan Yojana',
+      'Mukhyamantri Vayoshri Yojana',
+      'Mukhyamantri Teerth Darshan Yojana',
+      'Mukhyamantri Annapurna Yojana',
+      'Akshay Anna Yojana',
+      'Divyang Shaadi Protsahan Yojana',
+      'Nivrutti Sanman Yojana (transport drivers)'
     ]
   },
   {
@@ -119,7 +201,10 @@ export const services = [
       'Loan application assistance',
       'Insurance application assistance',
       'Financial scheme applications',
-      'Online payment assistance'
+      'Online payment assistance',
+      'Annasaheb Patil Loan Yojana',
+      'Punyashlok Ahilyadevi Holkar Women Start-up Scheme',
+      'Pink E-Rickshaw Scheme'
     ]
   },
   {
@@ -134,7 +219,27 @@ export const services = [
       'Health scheme applications',
       'Health card assistance',
       'Medical registration assistance',
-      'Health benefit scheme applications'
+      'Health benefit scheme applications',
+      'Mahatma Jyotirao Phule Jan Arogya Yojana (MJPJAY)',
+      'Aapla Dawakhana Yojana',
+      'Mata Surakshit Tar Ghar Surakshit Abhiyan',
+      'Swami Vivekananda Youth Health Card Scheme',
+      'Baby Care Kit Scheme'
+    ]
+  },
+  {
+    icon: House,
+    iconName: 'House',
+    slug: 'housing-schemes',
+    title: 'Housing Schemes',
+    text: 'Applications for state housing (gharkul) schemes for families who need a home.',
+    tag: 'Housing',
+    items: [
+      'Modi Awas Gharkul Yojana',
+      'Ramai Awas Yojana',
+      'Aadim Awas Yojana',
+      'Yashwantrao Chavan Mukta Vasahat Yojana',
+      'Atal Bandhkam Kamgar Awas Yojana'
     ]
   },
   {
@@ -174,7 +279,10 @@ export const services = [
   }
 ];
 
-export const categoryIcons = { BadgeCheck, BriefcaseBusiness, Calculator, FileCheck2, FileText, GraduationCap, Landmark, MapPin, Printer, ShieldCheck };
+export const categoryIcons = { BadgeCheck, BriefcaseBusiness, Calculator, ClipboardList, FileCheck2, FileText, GraduationCap, House, Landmark, MapPin, Printer, ShieldCheck };
+
+// Built-in services taken off the catalogue. A synced database hides them (they are kept for old applications).
+export const retiredServices = ['Online government forms', 'Identity document updates'];
 export const iconForName = (name) => categoryIcons[name] || FileText;
 
 /** Turns a title into a URL-safe slug, e.g. "Identity & ID Services" → "identity-and-id-services". */
@@ -204,7 +312,6 @@ const SIGNATURE = 'Signature on white paper (black ink)';
 const MARKSHEETS = 'Educational qualification marksheets and certificates';
 
 const DOCS = {
-  formGeneral: [AADHAAR, PHOTO, SIGNATURE, ADDRESS_PROOF, 'Other documents named in the form or notice, if any'],
   registration: [AADHAAR, ADDRESS_PROOF, PHOTO, 'Documents named in the registration notice, if any'],
   submission: ['The official notice, form or link you want to apply on', AADHAAR, PHOTO, SIGNATURE, 'Supporting documents named in the notice, if any'],
   correction: ['Application or registration number of the earlier application', 'Proof of the correct detail (for example, birth certificate for a date-of-birth correction)', AADHAAR, 'Login ID and password of the portal, if you created one'],
@@ -216,7 +323,6 @@ const DOCS = {
   aadhaar: [`${AADHAAR} or Aadhaar number`, 'Proof of the detail being updated — PAN or passport for name, birth certificate for date of birth, electricity bill or bank passbook for address', 'Mobile number linked to Aadhaar, if the update is done online (OTP)'],
   voter: [PHOTO, 'Proof of age — birth certificate, 10th marksheet, Aadhaar, PAN or passport (any one)', 'Proof of address — Aadhaar, bank passbook, electricity / water / gas bill, ration card or rent agreement (any one)', 'Voter ID (EPIC) number of a family member at the same address, if available', 'Existing voter ID, if you are correcting or shifting it'],
   passport: ['Proof of present address — Aadhaar, electricity / water bill, bank passbook with photo or registered rent agreement (any one)', AGE_PROOF, AADHAAR, 'Old passport, if this is a re-issue', 'Marriage certificate, if the name changed after marriage', 'Annexures (for example, parents’ consent for a minor), if applicable'],
-  idUpdate: ['The document to be updated, or its number', AADHAAR, 'Proof of the correct detail being updated', 'Passport-size photograph, if the photo is being changed'],
 
   income: [`${AADHAAR} of the applicant`, RATION, 'Address proof — electricity bill, property tax receipt or rent agreement (any one)', 'Income proof — salary slip or Form 16, Talathi’s income report, or 7/12 extract for farm income', 'Self-declaration of family income (we give you the format at the centre)', PHOTO],
   caste: [AADHAAR, 'School leaving certificate of the applicant', 'Proof of caste of the father or a paternal relative — school leaving certificate, birth register extract or old revenue record showing the caste', 'Record showing the family lived in Maharashtra before the cut-off date for your category (1950 for SC / ST, 1961 for VJ / NT, 1967 for OBC / SBC)', RATION, SELF_DECLARATION, PHOTO, 'Caste certificate of the father or a blood relative, if available'],
@@ -279,12 +385,79 @@ const DOCS = {
   imageToPdf: ['The images or photos to convert', 'Required file size limit, if any'],
   pdf: ['The PDF file to edit'],
 
+  // ----- Maharashtra state schemes (Sources: myScheme, MahaDBT, Aaple Sarkar, SJSA, MSEDCL, mahaswayam, district portals) -----
+  cmFellowship: [AADHAAR, PHOTO, 'Degree certificate and marksheets (graduation with at least 60%)', 'Work experience certificate (at least one year, including internship or apprenticeship)', 'Statement of purpose / essay (as asked in the online form)', 'Domicile certificate, if you have one', 'Valid email ID and mobile number'],
+  yuvaKaryaprashikshan: [AADHAAR, 'Domicile certificate or SSC passing certificate (proof of residence in Maharashtra)', 'Proof of age — birth certificate or school leaving certificate', 'Educational certificates (12th, ITI, diploma or degree)', 'Bank passbook (for the monthly stipend)', PHOTO, 'Registration on rojgar.mahaswayam.gov.in (we help you register)'],
+
+  saurPump: [AADHAAR, `${LAND} (well / borewell / water source shown on it)`, BANK, PHOTO, 'Caste certificate, if SC / ST', 'NOC from co-owners, if the land or water source is shared', 'NOC from the water resources department, if the source is a river or canal'],
+  namoShetkari: [AADHAAR, MOBILE_OTP, `${LAND} (land in your name)`, BANK, 'PM-KISAN registration number (the benefit goes to PM-KISAN beneficiaries)'],
+  freeFarmPower: ['Latest agricultural pump electricity bill (consumer number)', AADHAAR, LAND, 'Sanctioned pump load (7.5 HP or less) shown on the bill'],
+  loanWaiver: [AADHAAR, 'Crop loan account details and loan passbook / statement', LAND, BANK, 'Mobile number', 'Self-declaration of eligibility (we give you the format at the centre)'],
+  birsaMunda: ['Scheduled Tribe caste certificate', AADHAAR, `${LAND} (land in your name)`, 'Income certificate (Tahsildar, current year)', BANK, PHOTO, 'Quotation for the well, pump or equipment, if applicable'],
+  bamboo: [AADHAAR, LAND, BANK, PHOTO, 'Caste certificate, if applying under a category quota', 'Consent of co-owners, if the land is jointly owned'],
+  farmerAccident: ['Death certificate or disability certificate of the farmer', 'FIR / panchnama and post-mortem report (for an accident)', 'Spot panchnama or police report', `${LAND} in the farmer’s name`, 'Aadhaar card of the farmer and of the claimant', 'Bank passbook of the claimant', 'Proof of age of the farmer (10 to 75 years)', 'Varas (heir) certificate or relation proof of the claimant'],
+  livestock: [AADHAAR, BANK, PHOTO, `${LAND} or a lease agreement for the shed land`, 'Caste certificate, if applying under a category quota', 'Project report / quotation for the animals or shed', 'Training certificate in animal husbandry, if you have one'],
+  droughtRickshaw: [AADHAAR, `${LAND} (small or marginal farmer in a drought-affected taluka)`, 'Driving licence (with badge for a transport vehicle)', 'Income certificate', BANK, PHOTO, 'Quotation for the rickshaw from an authorised dealer'],
+  ladkiBahin: [AADHAAR, 'Domicile certificate, or birth certificate / school leaving certificate / ration card issued 15 years ago (any one)', 'Income certificate (family income up to ₹2.5 lakh), not needed for yellow or orange ration card holders', 'Ration card (yellow or orange)', 'Bank passbook (account in her own name, linked to Aadhaar)', PHOTO, 'Marriage certificate, if married after moving from another state', 'Mobile number linked to Aadhaar (for e-KYC)'],
+  lekLadki: ['Birth certificate of the girl', 'Aadhaar card of the girl and of the parents', 'Yellow or orange ration card', 'Income certificate (family income up to ₹1 lakh)', 'Bank passbook of the girl or the mother', 'Proof of residence in Maharashtra', 'Family planning (sterilisation) certificate of the parents, if applicable', 'School bonafide certificate (for the instalments in Class 1, 6 and 11)'],
+  kanyaBhagyashree: ['Birth certificate of the girl', 'Aadhaar card of the girl and of the mother', 'Family planning (sterilisation) certificate of the parents', 'Income certificate (family income up to ₹7.5 lakh)', 'Joint bank account of the mother and the girl', 'Proof of residence in Maharashtra', PHOTO],
+  balSangopan: ['Death certificate of the parent(s), or proof of the child’s situation (divorce, hospitalisation, imprisonment)', 'Birth certificate or school bonafide of the child', 'Aadhaar card of the child and of the guardian', 'Income certificate of the guardian', 'Bank passbook of the child or joint account with the guardian', 'Passport-size photographs of the child and the guardian', 'Residence proof of the guardian'],
+  adivasiMahila: ['Scheduled Tribe caste certificate', AADHAAR, 'Income certificate', BANK, PHOTO, 'Proof of residence in Maharashtra', 'Self-help group membership certificate or project quotation, if applicable'],
+  niradhar: [AADHAAR, 'Residence certificate (15 years in Maharashtra)', 'Proof of age', 'Income certificate (Tahsildar)', 'BPL certificate or ration card', 'Disability certificate, medical certificate of serious illness, or husband’s death certificate (for widows), as applicable', BANK, PHOTO],
+  vayoshri: [AADHAAR, 'Proof of age (65 years or above)', 'Income certificate or self-declaration of income (family income up to ₹2 lakh)', BANK, PHOTO, RATION, 'Mobile number'],
+  teerthDarshan: [AADHAAR, 'Proof of age (60 years or above)', 'Income certificate (family income up to ₹2.5 lakh)', 'Domicile certificate or ration card', PHOTO, 'Medical fitness certificate from a government doctor', 'Name and Aadhaar of the companion, if one travels with you'],
+  annapurna: ['Ration card', 'Aadhaar card of the woman in whose name the LPG connection is', 'LPG consumer number', BANK, 'Ladki Bahin Yojana or PM Ujjwala beneficiary number, if available'],
+  akshayAnna: [AADHAAR, RATION, 'Income certificate', 'Mobile number', 'Address proof'],
+  divyangShaadi: ['Disability (UDID) certificate — 40% or more, of the bride or groom', 'Marriage registration certificate', 'Aadhaar cards of the bride and groom', 'Domicile certificate', 'Joint bank account of the couple', 'Wedding photograph', 'Age proof of the bride and groom'],
+  nivruttiSanman: ['Driving licence (transport / badge)', 'Welfare Board membership registration number', AADHAAR, 'Proof of age (65 years or above)', BANK, PHOTO],
+
+  annasahebPatil: [AADHAAR, 'Caste certificate (Maratha / Kunbi) or non-backward class certificate', 'Domicile certificate', 'Income certificate (family income up to ₹8 lakh)', 'Project report of the business', 'Bank loan sanction letter (for interest refund)', PAN, BANK, 'Registration on udyog.mahaswayam.gov.in (we help you register)'],
+  womenStartup: ['Company / LLP / partnership registration certificate (DPIIT recognised)', 'Aadhaar and PAN of the woman founder(s)', 'Proof that women hold at least 51% of the shares', 'Business plan / pitch deck', 'Turnover proof (₹10 lakh to ₹1 crore)', 'Domicile certificate of the founder', 'Bank statement of the start-up'],
+  pinkRickshaw: [AADHAAR, 'Domicile certificate', 'Income certificate (family income up to ₹3 lakh)', 'Driving licence with badge, or learner licence', BANK, PHOTO, RATION, 'Ladki Bahin Yojana beneficiary details, if applicable'],
+
+  mjpjay: [RATION, AADHAAR, 'Photo ID — PAN, voter ID, driving licence or school ID (any one)', 'Doctor’s referral and medical reports', 'Domicile certificate, if you have no ration card', 'Patient’s photograph'],
+  aaplaDawakhana: [AADHAAR, 'Mobile number', 'Previous prescriptions or reports, if any'],
+  mataSurakshit: [AADHAAR, 'Mobile number', 'Previous medical reports, if any'],
+  youthHealthCard: [AADHAAR, 'School / college bonafide or ID card', PHOTO, 'Mobile number'],
+  babyCareKit: ['Birth discharge card of the baby (delivery in a government hospital)', 'Aadhaar card of the mother', 'Mother and child protection (MCP) card', 'Mobile number'],
+
+  housing: [AADHAAR, 'Caste certificate (for the category of the scheme)', 'Income certificate (Tahsildar)', 'Proof of 15 years’ residence in Maharashtra — voter list extract, voter ID or ration card', '7/12 extract / 8-A, property card or gram panchayat Namuna 8 (proof of land for the house)', 'Self-declaration of not owning a pucca house (we give you the format at the centre)', BANK, PHOTO],
+  buildingWorkerHouse: ['Construction worker registration (Bandhkam Kamgar) card — live registration', AADHAAR, 'Proof of land / plot in your name', 'Self-declaration of not owning a pucca house', BANK, PHOTO, RATION],
+
+  savitribaiScholarship: [`${AADHAAR} of the student`, 'Caste certificate (VJNT / SBC)', 'Income certificate of the parents', 'Previous year marksheet', 'School bonafide certificate', 'Bank passbook of the student'],
+  swadhar: ['Caste certificate (SC / Neo-Buddhist)', `${AADHAAR} of the student`, 'Income certificate of the parents (up to ₹2.5 lakh)', 'Previous year marksheet (at least 60%, 40% for disabled)', 'Admission receipt / bonafide of the current year', 'Rent agreement or proof of living outside the hostel', 'Bank passbook of the student', 'Domicile certificate'],
+  swayam: ['Scheduled Tribe caste certificate', `${AADHAAR} of the student`, 'Income certificate of the parents (up to ₹2.5 lakh)', 'Previous year marksheet', 'Admission receipt / bonafide of the current year', 'Proof of living outside the hostel (rent agreement)', 'Bank passbook of the student'],
+  sciencePrize: ['School bonafide certificate', 'Marksheet of the previous year', `${AADHAAR} of the student`, PHOTO, 'School project or science exhibition details, if asked'],
+
+  // ----- Examination forms (Sources: UPSC, SSC, IBPS, SBI, RBI, NABARD, RRB, joinindianarmy, CTET / NTA, MPSC, BPSC, UPPSC, JoSAA, BITS, NBEMS, AIIMS, CLAT consortium, NLU Delhi, IIM CAT, AIMA, XLRI, mba.com, mahapolice notices) -----
+  upscCse: ['Recent photograph as per the UPSC notice (taken within 10 days, with your name and date printed on it)', SIGNATURE, 'Photo ID — Aadhaar, PAN, voter ID, passport or driving licence (any one)', '10th certificate (proof of date of birth)', 'Degree certificate or final-year marksheet', 'One Time Registration (OTR) ID, if already created', CATEGORY, PWD],
+  ifs: ['Recent photograph as per the UPSC notice', SIGNATURE, 'Photo ID (any one)', '10th certificate (proof of date of birth)', 'Degree with Animal Husbandry, Botany, Chemistry, Geology, Maths, Physics, Statistics, Zoology, Agriculture, Forestry or Engineering', 'One Time Registration (OTR) ID, if already created', CATEGORY, PWD],
+  capf: ['Recent photograph and signature (as per the UPSC notice)', 'Photo ID (any one)', '10th certificate (proof of date of birth)', 'Degree certificate or final-year marksheet', 'NCC certificate, if any', CATEGORY, 'Ex-serviceman certificate, if applicable'],
+  sscExam: ['Recent photograph (taken live on the SSC app / webcam, as per the notice)', SIGNATURE, AADHAAR, '10th marksheet (proof of date of birth)', MARKSHEETS, 'SSC One Time Registration (OTR) ID, if already created', CATEGORY, PWD],
+  sscGd: ['Recent photograph (live photo, as per the SSC notice)', SIGNATURE, AADHAAR, '10th marksheet and passing certificate', 'Domicile certificate (for the state quota)', 'NCC certificate, if any (bonus marks)', CATEGORY, 'Ex-serviceman certificate, if applicable'],
+  bankExam: ['Recent photograph (digital, as per the notice)', SIGNATURE, 'Left thumb impression on white paper', 'Handwritten declaration (text given in the notice)', AADHAAR, '10th marksheet (proof of date of birth)', 'Degree certificate or marksheet', CATEGORY, PWD],
+  rrb: ['Recent photograph (digital, as per the RRB notice)', SIGNATURE, AADHAAR, '10th marksheet (proof of date of birth)', MARKSHEETS, 'ITI / diploma / degree certificate, if the post asks for it', 'Bank account details (for the exam fee refund)', CATEGORY, PWD],
+  defenceOfficer: ['Recent photograph (as per the UPSC / IAF notice)', SIGNATURE, '10th certificate (proof of date of birth)', '12th marksheet (Physics & Maths for Air Force / Navy) or degree certificate', 'Photo ID (any one)', 'NCC certificate, if any', CATEGORY],
+  agniveer: [AADHAAR, 'Recent photograph (white background, as per the notice)', SIGNATURE, '10th marksheet and certificate', '12th marksheet, if the trade asks for it', 'Domicile certificate', 'Caste certificate', 'Character certificate from the school / sarpanch', 'NCC or sports certificate, if any', 'Valid email ID and mobile number'],
+  teachingExam: ['Recent photograph (digital, as per the notice)', SIGNATURE, AADHAAR, '10th marksheet (proof of date of birth)', '12th and graduation marksheets', 'D.El.Ed / B.Ed certificate or marksheet (or proof of appearing)', CATEGORY, PWD],
+  ugcNet: ['Recent photograph (digital, as per the NTA notice)', SIGNATURE, AADHAAR, '10th marksheet (proof of date of birth)', 'Post-graduation marksheet (55%, 50% for reserved) or proof of appearing', CATEGORY, PWD],
+  statePsc: ['Recent photograph and signature (as per the commission’s notice)', AADHAAR, '10th certificate (proof of date of birth)', 'Degree certificate or marksheet', 'Domicile certificate of that state (for the state quota)', 'Caste / category certificate of that state, if applicable', 'EWS, sports, ex-serviceman or PwD certificate, if applicable'],
+  jee: ['Recent photograph (digital, as per the NTA notice)', SIGNATURE, AADHAAR, '10th marksheet (proof of date of birth)', '12th marksheet (or 12th roll number while appearing)', CATEGORY, PWD],
+  jeeAdvanced: ['JEE Main application number and result', 'Recent photograph and signature', '10th marksheet (proof of date of birth)', '12th marksheet or admit card', AADHAAR, CATEGORY, PWD],
+  neetUg: ['Passport-size colour photograph (JPG, as per the NTA notice)', 'Postcard-size (4×6 inch) colour photograph', SIGNATURE, 'Left and right hand thumb impressions', AADHAAR, '10th marksheet / passing certificate', '12th marksheet (or proof of appearing)', 'Proof of address (for the state / city choice)', CATEGORY, PWD],
+  neetPg: ['MBBS degree or provisional pass certificate', 'Permanent or provisional medical registration certificate (NMC / State Medical Council)', 'Internship completion certificate (or proof that it will be done by the cut-off date)', 'Recent photograph, signature and thumb impression', AADHAAR, CATEGORY, PWD],
+  aiims: ['Recent photograph, signature and thumb impression', AADHAAR, '10th marksheet (proof of date of birth)', '12th marksheet, or MBBS / BDS degree for INI-CET', 'Medical registration and internship certificate (for INI-CET)', CATEGORY, PWD],
+  law: ['Recent photograph (digital, as per the notice)', SIGNATURE, AADHAAR, '10th marksheet (proof of date of birth)', '12th marksheet (for UG) or LLB marksheet (for LLM)', CATEGORY, PWD],
+  judiciary: ['Recent photograph and signature', AADHAAR, '10th certificate (proof of date of birth)', 'LLB degree and marksheets', 'Bar Council enrolment certificate, if required by the state', 'Domicile certificate of that state', 'Knowledge of local language certificate (for example, Marathi), if asked', CATEGORY, PWD],
+  mba: ['Recent photograph (digital, as per the notice)', SIGNATURE, AADHAAR, '10th and 12th marksheets', 'Graduation marksheets (or proof of final year)', 'Work experience details, if any', CATEGORY, PWD],
+  gmat: ['Valid passport (needed for registration and the test in India)', 'Valid email ID and mobile number', 'Graduation details', 'Debit / credit card for the exam fee (US $)'],
+  policeBharti: ['Recent passport-size photograph (JPG)', 'Signature on white paper (scanned)', AADHAAR, '12th marksheet (minimum qualification)', '10th marksheet or school leaving certificate (proof of date of birth)', 'Domicile certificate (Maharashtra)', 'Caste certificate and non-creamy layer certificate, if applicable', 'Heavy vehicle driving licence, if applying for the driver post', 'Sports, ex-serviceman, home guard or project-affected certificate, if applicable', 'Valid email ID and mobile number'],
+
   general: [AADHAAR, ADDRESS_PROOF, PHOTO, 'Other documents the office asks for this service, if any'],
 };
 
 // The list for every built-in service, by name.
 const DOCS_BY_SERVICE = {
-  'online government forms': DOCS.formGeneral,
   'government registrations': DOCS.registration,
   'application submissions': DOCS.submission,
   'application corrections': DOCS.correction,
@@ -295,7 +468,6 @@ const DOCS_BY_SERVICE = {
   'aadhaar-related assistance': DOCS.aadhaar,
   'voter id application': DOCS.voter,
   'passport application assistance': DOCS.passport,
-  'identity document updates': DOCS.idUpdate,
   'income certificate': DOCS.income,
   'caste certificate': DOCS.caste,
   'non-creamy layer certificate': DOCS.nonCreamy,
@@ -350,6 +522,97 @@ const DOCS_BY_SERVICE = {
   'photo and signature resizing': DOCS.resize,
   'image to pdf conversion': DOCS.imageToPdf,
   'pdf editing assistance': DOCS.pdf,
+
+  // Maharashtra schemes
+  'maharashtra chief minister fellowship program': DOCS.cmFellowship,
+  'mukhyamantri yuva karyaprashikshan yojana (ladka bhau yojana)': DOCS.yuvaKaryaprashikshan,
+  'mukhyamantri saur krushi pump yojana': DOCS.saurPump,
+  'magel tyala saur krushi pump yojana': DOCS.saurPump,
+  'namo shetkari maha samman nidhi yojana': DOCS.namoShetkari,
+  'mukhyamantri baliraja vij savlat yojana (free farm electricity)': DOCS.freeFarmPower,
+  'punyashlok ahilyadevi holkar shetkari karjmafi yojana': DOCS.loanWaiver,
+  'birsa munda krishi kranti yojana': DOCS.birsaMunda,
+  'atal bamboo samruddhi yojana': DOCS.bamboo,
+  'gopinath munde shetkari apghat suraksha sanugrah anudan yojana': DOCS.farmerAccident,
+  'chief minister rural livestock entrepreneurship scheme': DOCS.livestock,
+  'anathancha nath dushkalgrast shetkari rickshaw sanman yojana': DOCS.droughtRickshaw,
+  'mukhyamantri majhi ladki bahin yojana': DOCS.ladkiBahin,
+  'lek ladki yojana': DOCS.lekLadki,
+  'majhi kanya bhagyashree yojana': DOCS.kanyaBhagyashree,
+  'krantijyoti savitribai phule bal sangopan yojana': DOCS.balSangopan,
+  'rani durgavati adivasi mahila sakshamikaran yojana': DOCS.adivasiMahila,
+  'sanjay gandhi niradhar anudan yojana': DOCS.niradhar,
+  'mukhyamantri vayoshri yojana': DOCS.vayoshri,
+  'mukhyamantri teerth darshan yojana': DOCS.teerthDarshan,
+  'mukhyamantri annapurna yojana': DOCS.annapurna,
+  'akshay anna yojana': DOCS.akshayAnna,
+  'divyang shaadi protsahan yojana': DOCS.divyangShaadi,
+  'nivrutti sanman yojana (transport drivers)': DOCS.nivruttiSanman,
+  'annasaheb patil loan yojana': DOCS.annasahebPatil,
+  'punyashlok ahilyadevi holkar women start-up scheme': DOCS.womenStartup,
+  'pink e-rickshaw scheme': DOCS.pinkRickshaw,
+  'mahatma jyotirao phule jan arogya yojana (mjpjay)': DOCS.mjpjay,
+  'aapla dawakhana yojana': DOCS.aaplaDawakhana,
+  'mata surakshit tar ghar surakshit abhiyan': DOCS.mataSurakshit,
+  'swami vivekananda youth health card scheme': DOCS.youthHealthCard,
+  'baby care kit scheme': DOCS.babyCareKit,
+  'modi awas gharkul yojana': DOCS.housing,
+  'ramai awas yojana': DOCS.housing,
+  'aadim awas yojana': DOCS.housing,
+  'yashwantrao chavan mukta vasahat yojana': DOCS.housing,
+  'atal bandhkam kamgar awas yojana': DOCS.buildingWorkerHouse,
+  'maharashtra savitribai phule scholarship scheme': DOCS.savitribaiScholarship,
+  'rajarshi chhatrapati shahu maharaj shikshan shulk scholarship': DOCS.scholarship,
+  'bharat ratna dr. babasaheb ambedkar swadhar yojana': DOCS.swadhar,
+  'gyan jyoti savitribai phule aadhar yojana': DOCS.swadhar,
+  'pandit deendayal upadhyay swayam yojana': DOCS.swayam,
+  'eklavya scholarship scheme': DOCS.scholarship,
+  'rajmata jijau scholarship scheme': DOCS.scholarship,
+  'vidyarthi vigyan vari scheme': DOCS.sciencePrize,
+  'swapnapurti scheme': DOCS.scholarship,
+
+  // Examination forms
+  'upsc civil services (ias / ips) exam form': DOCS.upscCse,
+  'upsc indian forest service (ifs) exam form': DOCS.ifs,
+  'ssc cgl exam form': DOCS.sscExam,
+  'ssc chsl exam form': DOCS.sscExam,
+  'ssc mts exam form': DOCS.sscExam,
+  'ssc gd constable exam form': DOCS.sscGd,
+  'ibps po / clerk exam form': DOCS.bankExam,
+  'sbi po / clerk exam form': DOCS.bankExam,
+  'rbi grade b / assistant exam form': DOCS.bankExam,
+  'nabard grade a / development assistant exam form': DOCS.bankExam,
+  'rrb ntpc exam form': DOCS.rrb,
+  'rrb alp (assistant loco pilot) exam form': DOCS.rrb,
+  'rrb group d exam form': DOCS.rrb,
+  'nda exam form': DOCS.defenceOfficer,
+  'cds exam form': DOCS.defenceOfficer,
+  'afcat exam form': DOCS.defenceOfficer,
+  'agniveer (army / navy / air force) application': DOCS.agniveer,
+  'ctet exam form': DOCS.teachingExam,
+  'ugc net exam form': DOCS.ugcNet,
+  'kvs teacher recruitment form': DOCS.teachingExam,
+  'state tet (maha tet) exam form': DOCS.teachingExam,
+  'mpsc rajyaseva exam form': DOCS.mpsc,
+  'bpsc exam form': DOCS.statePsc,
+  'uppsc (uppcs) exam form': DOCS.statePsc,
+  'other state psc exam forms': DOCS.statePsc,
+  'jee main exam form': DOCS.jee,
+  'jee advanced exam form': DOCS.jeeAdvanced,
+  'bitsat exam form': DOCS.jee,
+  'neet ug exam form': DOCS.neetUg,
+  'neet pg exam form': DOCS.neetPg,
+  'aiims exam form (ini-cet / nursing / paramedical)': DOCS.aiims,
+  'clat exam form': DOCS.law,
+  'ailet exam form': DOCS.law,
+  'judiciary (civil judge / pcs-j) exam form': DOCS.judiciary,
+  'cat exam form': DOCS.mba,
+  'mat exam form': DOCS.mba,
+  'xat exam form': DOCS.mba,
+  'gmat registration': DOCS.gmat,
+  'maharashtra police bharti application': DOCS.policeBharti,
+  'ssc cpo (delhi police & capf si) exam form': DOCS.sscExam,
+  'upsc capf (assistant commandant) exam form': DOCS.capf,
 };
 
 // For a service the admin adds later: keyword rules, in order.

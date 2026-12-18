@@ -3,7 +3,7 @@
 import { collection, doc, getDoc, getDocs, increment, onSnapshot, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { readCatalogCache, writeCatalogCache } from '../lib/catalogCache';
-import { getRequiredDocuments, services as defaultCategories, slugify } from '../data/services';
+import { getRequiredDocuments, retiredServices, services as defaultCategories, slugify } from '../data/services';
 import { fromDoc } from './helpers';
 import { logAction } from './auditService';
 
@@ -142,6 +142,58 @@ export async function importDefaultCatalog() {
   bumpCatalogVersion(batch);
   await batch.commit();
   return usedServiceIds.size;
+}
+
+/**
+ * Admin: brings an already-imported database up to date with the built-in catalogue.
+ * Adds missing categories and services (appended after the existing ones) and hides retired services.
+ * Never overwrites an existing category or service, so prices and admin edits are kept.
+ * @returns {{ categories: number, services: number, hidden: number }} how many were added / hidden
+ */
+export async function syncDefaultCatalog() {
+  const [categorySnap, serviceSnap] = await Promise.all([getDocs(collection(db, 'categories')), getDocs(collection(db, 'services'))]);
+  const categories = new Map(categorySnap.docs.map(item => [item.id, item.data()]));
+  const services = new Map(serviceSnap.docs.map(item => [item.id, item.data()]));
+  const maxOrder = (values) => values.reduce((max, value) => Math.max(max, Number(value.order) || 0), 0);
+  const writes = [];
+  const added = { categories: 0, services: 0, hidden: 0 };
+  let categoryOrder = maxOrder([...categories.values()]);
+
+  for (const category of defaultCategories) {
+    if (!categories.has(category.slug)) {
+      categoryOrder += 1;
+      writes.push(batch => batch.set(doc(db, 'categories', category.slug), {
+        slug: category.slug, title: category.title, description: category.text, tag: category.tag, iconName: category.iconName,
+        order: categoryOrder, isVisible: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      }));
+      added.categories += 1;
+    }
+    let serviceOrder = maxOrder([...services.values()].filter(service => service.categoryId === category.slug));
+    for (const name of category.items) {
+      const id = slugify(name);
+      if (services.has(id)) continue;
+      serviceOrder += 1;
+      services.set(id, { categoryId: category.slug, order: serviceOrder });
+      writes.push(batch => batch.set(doc(db, 'services', id), newServiceRecord({ name, category: { id: category.slug, title: category.title }, order: serviceOrder })));
+      added.services += 1;
+    }
+  }
+  for (const name of retiredServices) {
+    const id = slugify(name);
+    if (services.get(id)?.isVisible === false || !serviceSnap.docs.some(item => item.id === id)) continue;
+    writes.push(batch => batch.update(doc(db, 'services', id), { isVisible: false, updatedAt: serverTimestamp() }));
+    added.hidden += 1;
+  }
+
+  if (!writes.length) return added;
+  // A Firestore batch takes at most 500 writes; the last one also bumps the catalogue version.
+  for (let start = 0; start < writes.length; start += 400) {
+    const batch = writeBatch(db);
+    writes.slice(start, start + 400).forEach(write => write(batch));
+    if (start + 400 >= writes.length) bumpCatalogVersion(batch);
+    await batch.commit();
+  }
+  return added;
 }
 
 /** Admin: adds a service to a category. Re-shows it if a hidden service with the same id exists. */
