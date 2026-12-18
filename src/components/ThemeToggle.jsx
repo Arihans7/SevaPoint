@@ -1,25 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { currentTheme, applyTheme, storedTheme, switchTheme, systemTheme } from '../lib/theme';
+import { currentTheme, switchTheme } from '../lib/theme';
 
 /** Sun / moon button that switches the website between light and dark. The icon morphs; the page spreads from the button. */
 export default function ThemeToggle({ className = '' }) {
   const [theme, setTheme] = useState(currentTheme);
   const dark = theme === 'dark';
-
-  // Until the visitor picks one, follow the device setting live (e.g. phone switches to dark at sunset).
-  useEffect(() => {
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!media) return undefined;
-    const onChange = () => {
-      if (storedTheme()) return;
-      const next = systemTheme();
-      applyTheme(next);
-      setTheme(next);
-    };
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, []);
 
   const toggle = (event) => {
     const next = dark ? 'light' : 'dark';

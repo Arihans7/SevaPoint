@@ -1,6 +1,6 @@
 // Light / dark theme for the whole app: public website, login and register, customer portal and admin console.
 // The choice lives on <html data-theme>, so index.html can set it before the first paint (no flash).
-// A visitor who never pressed the button follows the phone or computer setting.
+// Default is light, whatever the phone or computer setting; dark only after the visitor presses the button.
 
 export const THEME_KEY = 'sevapoint-theme';
 const THEME_COLOR = { light: '#1f658d', dark: '#0b1119' };
@@ -12,10 +12,6 @@ export function storedTheme() {
   } catch {
     return null;
   }
-}
-
-export function systemTheme() {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 export function currentTheme() {
